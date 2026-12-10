@@ -2,14 +2,6 @@ import path from "path";
 
 import * as dotenv from "dotenv";
 
-export interface QaseReporterConfig {
-  apiToken: string;
-  projectCode: string;
-  runName: string;
-  environment: string;
-  rootSuiteTitle: string;
-  runComplete: boolean;
-}
 
 const ENV = process.env.ENV || "dev";
 dotenv.config({ path: path.resolve(__dirname, `../.env.${ENV}`) });
@@ -30,13 +22,6 @@ dotenv.config({ path: path.resolve(__dirname, `../.env.${ENV}`) });
  * @property authAdminFilePath - Path (relative to project root) to the file where the authenticated admin state is stored.
  * @property dataFolderPath - Path (relative to project root) to the folder where test data files are stored.
  * @property s3DefaultBlockSize - Default block size in bytes for multipart uploads to S3-compatible storage.
- * @property qase - Configuration options for Qase TestOps integration. See {@link https://developers.qase.io/docs/configuration-options Qase Configuration Options}.
- * @property qase.apiToken - API token used to authenticate with Qase TestOps.
- * @property qase.projectCode - Project identifier within Qase TestOps.
- * @property qase.runName - Display name assigned to the Qase test run.
- * @property qase.environment - Target environment label reported to Qase.
- * @property qase.rootSuiteTitle - Root suite title for Qase test suites.
- * @property qase.runComplete - Whether to automatically close runs in Qase upon completion.
  */
 export const appConfig = {
   baseURL: process.env.BASE_URL || "https://127.0.0.1:5000",
@@ -55,14 +40,6 @@ export const appConfig = {
   s3DefaultBlockSize: process.env.S3_DEFAULT_BLOCK_SIZE
     ? parseInt(process.env.S3_DEFAULT_BLOCK_SIZE)
     : 5 * 1024 * 1024,
-  qase: {
-    apiToken: process.env.QASE_TESTOPS_API_TOKEN || "",
-    projectCode: process.env.QASE_TESTOPS_PROJECT || "",
-    runName: process.env.QASE_TESTOPS_RUN_TITLE,
-    environment: process.env.QASE_ENVIRONMENT || "development",
-    rootSuiteTitle: process.env.QASE_ROOT_SUITE || "Playwright E2E",
-    runComplete: process.env.QASE_RUN_COMPLETE === "true", // auto-close run in Qase
-  },
 };
 
 console.log("[ENV] Loaded from .env:", {
