@@ -9,14 +9,14 @@ jobs:
   lint-prettify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         uses: ./.github/actions/install_dependencies
 
       - name: Build the project
         run: pnpm run build
-      
+
       - name: Run ESLint
         run: pnpm run lint
 
