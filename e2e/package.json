@@ -18,7 +18,6 @@
     "@playwright/test": "^1.54.1",
     "@types/node": "^24.0.13",
     "ts-deepmerge": "^7.0.3",
-    "playwright-qase-reporter": "^2.1.5",
     "typescript": "^5.8.3"
   },
   "dependencies": {

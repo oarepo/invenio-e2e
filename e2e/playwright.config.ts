@@ -20,25 +20,10 @@ export default defineConfig({
   /* Abort expect after this timeout */
   expect: { timeout: 10_000 },
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  // Multiple reporters (console + HTML + Qase)
+  // Multiple reporters (console + HTML)
   reporter: [
     ["list"],
     ["html", { outputFolder: "playwright-report", open: "never" }],
-    // ...(appConfig.qase
-    //   ? [
-    //       [
-    //         'playwright-qase-reporter',
-    //         {
-    //           apiToken: appConfig.qase.apiToken,
-    //           projectCode: appConfig.qase.projectCode,
-    //           runName: appConfig.qase.runName || `E2E Run - ${new Date().toISOString()}`,
-    //           environment: appConfig.qase.environment,
-    //           rootSuiteTitle: appConfig.qase.rootSuiteTitle,
-    //           runComplete: appConfig.qase.runComplete,
-    //         },
-    //       ] as const,
-    //     ]
-    //   : []),
   ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
