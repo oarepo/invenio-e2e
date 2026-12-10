@@ -412,7 +412,7 @@ export const test: InvenioTest = new Proxy(_test as InvenioTest, {
           }
         };
       default:
-        return target[prop];
+        return Reflect.get(target, prop);
     }
   },
 
