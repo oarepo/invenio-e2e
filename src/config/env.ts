@@ -2,7 +2,6 @@ import path from "path";
 
 import * as dotenv from "dotenv";
 
-
 const ENV = process.env.ENV || "dev";
 dotenv.config({ path: path.resolve(__dirname, `../.env.${ENV}`) });
 

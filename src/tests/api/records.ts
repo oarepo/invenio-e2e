@@ -849,7 +849,7 @@ export function recordsApiTests(
         expect(
           newDraftVersion.metadata.publication_date as string,
           "new draft version should carry publication_date in metadata set to today"
-        ).not.toBe(firstPublishedVersion.metadata.publication_date as string);
+        ).not.toBe(firstPublishedVersion.metadata.publication_date);
         expect(
           newDraftVersion,
           "new draft version should not carry metadata.version"
