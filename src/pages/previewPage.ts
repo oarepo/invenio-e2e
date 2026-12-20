@@ -1,7 +1,6 @@
 import { expect } from "@playwright/test";
 
 import type { Creator, RecordForm } from "../fixtures/depositionData";
-import { Locators } from "../locators";
 import { FileObject } from "../types";
 import { BasePage } from "./basePage";
 
@@ -10,7 +9,7 @@ import { BasePage } from "./basePage";
  * Provides methods for verifying record details, uploaded files, metadata, and creator information.
  */
 
-export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
+export class PreviewPage extends BasePage {
   // VALIDATION ------------------------------------------------------------------------
 
   /**

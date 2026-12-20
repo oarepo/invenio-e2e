@@ -1,4 +1,3 @@
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 import { DepositPage } from "./depositPage";
 import { SearchPage } from "./searchPage";
@@ -8,7 +7,7 @@ import { SearchPage } from "./searchPage";
  * Provides navigation, validation, and quick access to search or content creation.
  */
 
-export class HomePage<T extends Locators = Locators> extends BasePage<T> {
+export class HomePage extends BasePage {
   // NAVIGATION -------------------------------------------------------------------------
 
   /**

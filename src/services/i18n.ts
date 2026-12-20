@@ -30,16 +30,16 @@ export interface Translations {
 /**
  * Service for handling internationalization (i18n) in E2E tests
  */
-export class I18nService<L extends Locators> {
+export class I18nService {
   private page: Page;
-  private locators: L;
+  private locators: Locators;
   private currentLocaleValue: string;
   private i18nextInstances: Map<string, typeof i18next> = new Map();
   public translations: Translations;
 
   constructor(
     page: Page,
-    locators: L,
+    locators: Locators,
     initialLocale: string = "en",
     translations: Translations = {}
   ) {

@@ -1,4 +1,3 @@
-import { Locators } from "../locators";
 import { AdministrationPage } from "./administrationPage";
 import { BasePage } from "./basePage";
 import { CommunitiesPage } from "./communitiesPage";
@@ -17,7 +16,7 @@ import { SearchPage } from "./searchPage";
  * Re-export the core and specific pages of the application.
  * Allows convenient import of pages from a single location.
  */
-export { BasePage } from "./basePage";
+export { BasePage, type PageParams } from "./basePage";
 export { HomePage } from "./homePage";
 export { SearchPage } from "./searchPage";
 export { DepositPage } from "./depositPage";
@@ -35,19 +34,19 @@ export { AdministrationPage } from "./administrationPage";
  * All available pages, by fixture name. An interface, so a repository can add its
  * own pages: `declare module "@inveniosoftware/invenio-e2e" { interface AllPages { myPage: MyPage } }`.
  */
-export interface AllPages<L extends Locators = Locators> {
-  homePage: HomePage<L>;
-  searchPage: SearchPage<L>;
-  loginPage: LoginPage<L>;
-  communitiesPage: CommunitiesPage<L>;
-  communityDetailPage: CommunityDetailPage<L>;
-  communitySearchPage: CommunitySearchPage<L>;
-  myDashboardPage: MyDashboardPage<L>;
-  newCommunityPage: NewCommunityPage<L>;
-  depositPage: DepositPage<L>;
-  previewPage: PreviewPage<L>;
-  recordDetailPage: RecordDetailPage<L>;
-  administrationPage: AdministrationPage<L>;
+export interface AllPages {
+  homePage: HomePage;
+  searchPage: SearchPage;
+  loginPage: LoginPage;
+  communitiesPage: CommunitiesPage;
+  communityDetailPage: CommunityDetailPage;
+  communitySearchPage: CommunitySearchPage;
+  myDashboardPage: MyDashboardPage;
+  newCommunityPage: NewCommunityPage;
+  depositPage: DepositPage;
+  previewPage: PreviewPage;
+  recordDetailPage: RecordDetailPage;
+  administrationPage: AdministrationPage;
 }
 
 export type AllPagesKeys = Extract<keyof AllPages, string>;

@@ -1,6 +1,5 @@
 import { expect } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -8,7 +7,7 @@ import { BasePage } from "./basePage";
  * Provides methods to navigate, search, and verify communities.
  */
 
-export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> {
+export class CommunitiesPage extends BasePage {
   // NAVIGATION ------------------------------------------------------------------------
 
   /**

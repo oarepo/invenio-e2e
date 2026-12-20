@@ -1,14 +1,12 @@
 import { Locator } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
  * Page object representing the Administration page and its related functionality.
  * Provides methods for navigating, validating, and interacting with administration features like banners.
- * @template T - The locators type, defaults to Locators.
  */
-export class AdministrationPage<T extends Locators = Locators> extends BasePage<T> {
+export class AdministrationPage extends BasePage {
   // NAVIGATION -------------------------------------------------------------------------
 
   /**

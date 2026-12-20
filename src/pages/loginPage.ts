@@ -1,4 +1,3 @@
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 import { HomePage } from "./homePage";
 
@@ -7,7 +6,7 @@ import { HomePage } from "./homePage";
  * Provides methods for navigating, filling fields, and logging in.
  */
 
-export class LoginPage<T extends Locators = Locators> extends BasePage<T> {
+export class LoginPage extends BasePage {
   /**
    * Navigate to the Login page.
    * @param options Optional parameters.
@@ -62,7 +61,7 @@ export class LoginPage<T extends Locators = Locators> extends BasePage<T> {
    * @param afterLoginPage Page instance expected after login.
    * @returns The expected page after performing the login.
    */
-  async submitLogin<S extends BasePage<T>>(afterLoginPage: S): Promise<S> {
+  async submitLogin<S extends BasePage>(afterLoginPage: S): Promise<S> {
     const submitButton = this.page.locator(this.locators.loginPage.submitButton);
     await submitButton.click();
     await this.page.waitForLoadState("networkidle");
@@ -80,7 +79,7 @@ export class LoginPage<T extends Locators = Locators> extends BasePage<T> {
    * @param afterLoginPage The page instance expected after login.
    * @returns The expected page after performing the login.
    */
-  async loginUser<S extends BasePage<T>>(
+  async loginUser<S extends BasePage>(
     username: string,
     password: string,
     afterLoginPage: S
@@ -93,7 +92,7 @@ export class LoginPage<T extends Locators = Locators> extends BasePage<T> {
   /**
    * Logs out the currently authenticated user via the header profile menu.
    */
-  async logout(): Promise<HomePage<T>> {
+  async logout(): Promise<HomePage> {
     const profileButton = this.page.locator(
       this.locators.header.userProfileDropdownButton
     );

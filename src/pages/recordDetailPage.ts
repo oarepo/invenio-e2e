@@ -1,6 +1,5 @@
 import { Locator } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -8,7 +7,7 @@ import { BasePage } from "./basePage";
  * Provides navigation, actions (edit/new version/export/share), and verifications
  * for versions, access-status labels, citation section, and file preview UI.
  */
-export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T> {
+export class RecordDetailPage extends BasePage {
   /**
    * Opens the landing page of a record directly by id.
    * @param id Id (PID) of the published record.

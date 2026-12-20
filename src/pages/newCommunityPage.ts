@@ -1,4 +1,3 @@
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -7,7 +6,7 @@ import { BasePage } from "./basePage";
  * and verifying the created community name.
  */
 
-export class NewCommunityPage<T extends Locators = Locators> extends BasePage<T> {
+export class NewCommunityPage extends BasePage {
   // NAVIGATION --------------------------------------------------------------------------
 
   // FIELDS ------------------------------------------------------------------------------

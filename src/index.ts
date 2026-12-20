@@ -18,7 +18,26 @@ export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";
 export * from "./fixtures/seed";
 
 // default locators
-export { locators, Locators, updateLocators } from "./locators";
+export { locators, updateLocators } from "./locators";
+export type {
+  Locators,
+  LocatorOverrides,
+  GlobalLocators,
+  HeaderLocators,
+  HomePageLocators,
+  SearchPageLocators,
+  UploadPageLocators,
+  PreviewPageLocators,
+  NewCommunityPageLocators,
+  CommunitiesPageLocators,
+  CommunitySearchPageLocators,
+  CommunityDetailPageLocators,
+  MyDashboardPageLocators,
+  RecordDetailPageLocators,
+  LoginPageLocators,
+  AdministrationPageLocators,
+  FooterLocators,
+} from "./locators";
 
 // pages
 export * from "./pages";

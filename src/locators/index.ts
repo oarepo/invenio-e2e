@@ -1,62 +1,115 @@
 import { merge } from "ts-deepmerge";
 
-import { locators } from "./defaultLocators";
+import { locators as defaultLocators } from "./defaultLocators";
 
-export { locators } from "./defaultLocators";
-
-/**
- * Type definition for the locators object.
+/*
+ * The locator types are interfaces, so that a repository can add its own locators by
+ * declaration merging (see the README, "Adding locators"):
+ *
+ *   declare module "@inveniosoftware/invenio-e2e" {
+ *     interface UploadPageLocators { tab: (name: string) => string } // to a section
+ *     interface Locators { myPage: { something: string } }           // a new section
+ *   }
+ *
+ * Interfaces merge only at the top level, so every section has its own named
+ * interface. A new section in `defaultLocators.ts` needs one here too.
  */
-export type Locators = typeof locators;
 
-type UseLocators<L> = (r: L & Locators) => Promise<void>;
+type Defaults = typeof defaultLocators;
+// interfaces can only extend named types
+type DefaultGlobal = Defaults["global"];
+type DefaultHeader = Defaults["header"];
+type DefaultHomePage = Defaults["homePage"];
+type DefaultSearchPage = Defaults["searchPage"];
+type DefaultUploadPage = Defaults["uploadPage"];
+type DefaultPreviewPage = Defaults["previewPage"];
+type DefaultNewCommunityPage = Defaults["newCommunityPage"];
+type DefaultCommunitiesPage = Defaults["communitiesPage"];
+type DefaultCommunitySearchPage = Defaults["communitySearchPage"];
+type DefaultCommunityDetailPage = Defaults["communityDetailPage"];
+type DefaultMyDashboardPage = Defaults["myDashboardPage"];
+type DefaultRecordDetailPage = Defaults["recordDetailPage"];
+type DefaultLoginPage = Defaults["loginPage"];
+type DefaultAdministrationPage = Defaults["administrationPage"];
+type DefaultFooter = Defaults["footer"];
+
+/* eslint-disable @typescript-eslint/no-empty-object-type -- empty on purpose: open for declaration merging */
+export interface GlobalLocators extends DefaultGlobal {}
+export interface HeaderLocators extends DefaultHeader {}
+export interface HomePageLocators extends DefaultHomePage {}
+export interface SearchPageLocators extends DefaultSearchPage {}
+/** used by `DepositPage` */
+export interface UploadPageLocators extends DefaultUploadPage {}
+export interface PreviewPageLocators extends DefaultPreviewPage {}
+export interface NewCommunityPageLocators extends DefaultNewCommunityPage {}
+export interface CommunitiesPageLocators extends DefaultCommunitiesPage {}
+export interface CommunitySearchPageLocators extends DefaultCommunitySearchPage {}
+export interface CommunityDetailPageLocators extends DefaultCommunityDetailPage {}
+export interface MyDashboardPageLocators extends DefaultMyDashboardPage {}
+export interface RecordDetailPageLocators extends DefaultRecordDetailPage {}
+export interface LoginPageLocators extends DefaultLoginPage {}
+export interface AdministrationPageLocators extends DefaultAdministrationPage {}
+export interface FooterLocators extends DefaultFooter {}
+/* eslint-enable @typescript-eslint/no-empty-object-type */
 
 /**
- * Function to update locators if user wants to override the default locators inside fixtures.
+ * All locators, by section. A repository adds its own with `declare module`
+ * (top-level `Locators` for a new section, `XxxLocators` to add to a section)
+ * and provides their values with `updateLocators`.
+ */
+export interface Locators {
+  global: GlobalLocators;
+  header: HeaderLocators;
+  homePage: HomePageLocators;
+  searchPage: SearchPageLocators;
+  uploadPage: UploadPageLocators;
+  previewPage: PreviewPageLocators;
+  newCommunityPage: NewCommunityPageLocators;
+  communitiesPage: CommunitiesPageLocators;
+  communitySearchPage: CommunitySearchPageLocators;
+  communityDetailPage: CommunityDetailPageLocators;
+  myDashboardPage: MyDashboardPageLocators;
+  recordDetailPage: RecordDetailPageLocators;
+  loginPage: LoginPageLocators;
+  administrationPage: AdministrationPageLocators;
+  footer: FooterLocators;
+}
+
+/**
+ * The default locators. Typed as `Locators`: the locators a repository declares
+ * are added at run time by `updateLocators`.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- needed once a repository declares more locators
+export const locators = defaultLocators as Locators;
+
+/** Changed and new locators: any part of `Locators`, at any depth. */
+export type LocatorOverrides = {
+  [K in keyof Locators]?: Partial<Locators[K]>;
+};
+
+/**
+ * The `locators` fixture with the repository's locators deep-merged over the
+ * defaults:
  *
  * ```typescript
- * import { updateLocators } from '@inveniosoftware/invenio-e2e';
- *
- * myLocators = { ... }
- *
  * export const test = invenio_test.extend({
  *   locators: updateLocators(myLocators),
- * })
+ * });
  * ```
  *
- * If you extend the locators with new properties and you need to use them in your page classes, define a new type that extends the Locators type:
- *
- * ```typescript
- *
- * import { Locators } from '@inveniosoftware/invenio-e2e';
- * import {myLocators} from './myLocators';
- *
- * export type MyLocators = Locators & typeof myLocators;
- *
- * ```
- *
- * Then, create your page class with the new type:
- *
- * ```typescript
- *
- * import { BasePage } from '@inveniosoftware/invenio-e2e';
- * class MyPage extends BasePage<MyLocators> {
- *   blah() {
- *     console.log(this.locators.myPage.something);
- *   }
- * }
- * ```
- * @param locators the new locators to be merged with the existing ones.
- * @returns A function that takes the original locators and
- * merges them with the new ones, to be used in the test
- * fixture definition.
+ * New locators must also be declared (`declare module`, see `Locators`), which
+ * types them here and in every page.
+ * @param overrides The changed and new locators.
+ * @returns The `locators` fixture.
  */
-export function updateLocators<T extends Record<string, unknown>>(
-  locators: T
-): (params: { locators: Locators }, use: UseLocators<T & Locators>) => Promise<void> {
+export function updateLocators(
+  overrides: LocatorOverrides
+): (
+  params: { locators: Locators },
+  use: (r: Locators) => Promise<void>
+) => Promise<void> {
   return async ({ locators: origLocators }, use) => {
-    // NOTE: https://github.com/voodoocreation/ts-deepmerge/issues/30: When working with generic declared types/interfaces
-    // TODO: Create a type-safe interfaces like ILocatorsObject
-    await use(merge(origLocators, locators as object) as T & Locators);
+    const merged: unknown = merge(origLocators, overrides as object);
+    await use(merged as Locators);
   };
 }

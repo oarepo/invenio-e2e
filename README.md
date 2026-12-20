@@ -245,16 +245,68 @@ get doiBadge(): Locator {
 await expect(recordDetailPage.doiBadge).toContainText("10.");
 ```
 
-In a repository, overriding a selector is enough to make the bundled tests work with your UI. The overrides are deep-merged into the defaults:
+In this package, a new locator in an existing section needs nothing else. A new **section** in `defaultLocators.ts` also needs its interface in `src/locators/index.ts` (`XxxLocators` and its entry in `Locators`), and its export in `src/index.ts`.
+
+### Locators in a repository
+
+Your locators live in `e2e/locators/index.ts` and are deep-merged over the defaults by `updateLocators(locators)` in `e2e/fixtures/index.ts`.
+
+**Changing a selector** is enough to make the bundled tests work with your UI:
 
 ```ts
 // e2e/locators/index.ts
-export const locators = {
+import type { LocatorOverrides } from "@inveniosoftware/invenio-e2e";
+
+export const locators: LocatorOverrides = {
   recordDetailPage: { doiBadge: ".my-theme .doi" },
 };
 ```
 
-For checks that only your repository needs, add the selector to the same file and use it in your own tests through the `locators` fixture: `await expect(page.locator(locators.recordDetailPage.myField)).toBeVisible()`.
+`LocatorOverrides` checks the names and types: a misspelled section or locator, or a string where the default is a function, is a compile error.
+
+**Adding locators** (for your own pages and tests): give them a value in `locators` as above, and declare their types in the same file. TypeScript then knows them everywhere — in the `locators` fixture, in your page subclasses and in the bundled pages:
+
+```ts
+// e2e/locators/index.ts
+import type { LocatorOverrides } from "@inveniosoftware/invenio-e2e";
+
+declare module "@inveniosoftware/invenio-e2e" {
+  // add to an existing section: use the section's interface
+  interface UploadPageLocators {
+    tab: (name: string) => string;
+  }
+  // add a new section: use `Locators`
+  interface Locators {
+    myPage: { banner: string };
+  }
+}
+
+export const locators: LocatorOverrides = {
+  uploadPage: { tab: (name) => `.form-tabs [data-tab="${name}"]` },
+  myPage: { banner: "#my-banner" },
+};
+```
+
+```ts
+// a page subclass: no type parameters needed
+class MyDepositPage extends DepositPage {
+  async openTab(name: string): Promise<void> {
+    await this.page.locator(this.locators.uploadPage.tab(name)).click();
+  }
+}
+
+// a test
+await expect(page.locator(locators.myPage.banner)).toBeVisible();
+```
+
+Each section has its own interface, named after it: `global` → `GlobalLocators`, `header` → `HeaderLocators`, `uploadPage` → `UploadPageLocators` (used by `DepositPage`), …, `footer` → `FooterLocators`. Add to a section through its interface, not by repeating the section in `interface Locators { uploadPage: {…} }` — that is a compile error ("Subsequent property declarations must have the same type").
+
+Pitfalls:
+
+- The module name in `declare module` must be exactly the package name you import from (`"@inveniosoftware/invenio-e2e"`), and the file must be included by your `tsconfig.json`. Otherwise the declaration is silently ignored and the new locators are "unknown properties".
+- The declaration is a promise to the compiler only: a declared locator without a value in `locators` compiles, and fails at run time (`locator(undefined)`). Keep the declaration and the value side by side in this file.
+
+### Pages
 
 Adding a page:
 

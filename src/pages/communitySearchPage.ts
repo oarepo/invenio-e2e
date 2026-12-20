@@ -1,6 +1,5 @@
 import { Locator } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -8,7 +7,7 @@ import { BasePage } from "./basePage";
  * Provides methods to interact with sorting and verify selected options.
  */
 
-export class CommunitySearchPage<T extends Locators = Locators> extends BasePage<T> {
+export class CommunitySearchPage extends BasePage {
   // NAVIGATION -------------------------------------------------------------------------
 
   /**

@@ -40,7 +40,7 @@ export const test = base.extend<
 
     translations: Translations;
 
-    i18nService: I18nService<Locators>;
+    i18nService: I18nService;
     defaultUserLoggedIn: true;
 
     communityData: CommunityData;

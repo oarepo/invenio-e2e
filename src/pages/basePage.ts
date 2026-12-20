@@ -7,25 +7,24 @@ import { I18nExpected } from "../services";
 import { HomePage } from "./homePage";
 
 /** What a page gets when it is created (by the `availablePages` registry). */
-export interface PageParams<L extends Locators = Locators> {
+export interface PageParams {
   page: Page;
-  locators: L;
-  availablePages: AllPages<L>;
+  locators: Locators;
+  availablePages: AllPages;
   expect: Expect<I18nExpected>;
 }
 
 /**
  * Base class of all pages: common checks, the header (login / logout) and helpers.
- * `L` is the type of the locators (a repository's extended locators).
  */
-export class BasePage<L extends Locators = Locators> {
+export class BasePage {
   protected page: Page;
-  protected locators: L;
+  protected locators: Locators;
   /** the pages of this test, created when first used; see the `availablePages` fixture */
-  readonly availablePages: AllPages<L>;
+  readonly availablePages: AllPages;
   protected expect: Expect<I18nExpected>;
 
-  constructor({ page, locators, availablePages, expect }: PageParams<L>) {
+  constructor({ page, locators, availablePages, expect }: PageParams) {
     this.page = page;
     this.locators = locators;
     this.availablePages = availablePages;
@@ -101,7 +100,7 @@ export class BasePage<L extends Locators = Locators> {
    * Logs out (if logged in) through the header menu.
    * @returns The home page shown after logout.
    */
-  async logout(): Promise<HomePage<L>> {
+  async logout(): Promise<HomePage> {
     if (!(await this.isUserLoggedIn())) return this.availablePages.homePage;
     const homePage = await this.availablePages.loginPage.logout();
     this.expect(await this.isUserLoggedIn(), "User should be logged out").toBe(false);

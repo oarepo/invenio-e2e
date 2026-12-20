@@ -5,7 +5,6 @@ import type {
   ExpectedError as ErrorWithLocation,
   RecordForm,
 } from "../fixtures/depositionData";
-import { Locators } from "../locators";
 import type { FileObject } from "../types";
 import { BasePage } from "./basePage";
 import { PreviewPage } from "./previewPage";
@@ -15,7 +14,7 @@ import { PreviewPage } from "./previewPage";
  * Provides methods to interact with fields, buttons, and verify system messages.
  */
 
-export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
+export class DepositPage extends BasePage {
   // NAVIGATION ------------------------------------------------------------------------
 
   /**

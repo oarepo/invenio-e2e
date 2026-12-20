@@ -1,6 +1,5 @@
 import { Locator } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -8,7 +7,7 @@ import { BasePage } from "./basePage";
  * Provides navigation, button actions, and verifications for dashboard content.
  */
 
-export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> {
+export class MyDashboardPage extends BasePage {
   // NAVIGATION ------------------------------------------------------------------------
 
   /**

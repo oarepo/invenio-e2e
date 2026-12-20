@@ -1,4 +1,3 @@
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -6,7 +5,7 @@ import { BasePage } from "./basePage";
  * Provides navigation and validation of search results page.
  */
 
-export class SearchPage<T extends Locators = Locators> extends BasePage<T> {
+export class SearchPage extends BasePage {
   /*
    * Navigate to the search results page.
    */

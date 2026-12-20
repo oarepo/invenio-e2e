@@ -1,6 +1,5 @@
 import { Locator, expect } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /** Community sections that have their own URL (`/communities/<slug>/<section>`). */
@@ -20,7 +19,7 @@ export type CommunitySection =
  * Provides methods to interact with and verify elements of a specific community.
  */
 
-export class CommunityDetailPage<T extends Locators = Locators> extends BasePage<T> {
+export class CommunityDetailPage extends BasePage {
   // NAVIGATION --------------------------------------------------------
 
   /**
