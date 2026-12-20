@@ -342,6 +342,9 @@ export async function waitForCommunityRecords(
     .toBe(count);
 }
 
+/** Title of the read-only record loaded from the app_data fixtures (fixtures/records.yaml). */
+export const FIXTURE_RECORD = "E2E fixture record: landing page";
+
 /**
  * Find a published record by its exact title (e.g. records loaded from app_data fixtures).
  * @param api Any API context that can see the record.

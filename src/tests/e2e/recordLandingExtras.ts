@@ -1,10 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
-import { createRecord, findRecordByTitle } from "../../fixtures/seed";
-
-/** read-only record loaded from the app_data fixtures (fixtures/records.yaml) */
-const FIXTURE_RECORD = "E2E fixture record: landing page";
+import { FIXTURE_RECORD, createRecord, findRecordByTitle } from "../../fixtures/seed";
 
 export function recordLandingExtrasTests(test: InvenioTest) {
   test.describe("Record Landing Page – Extras", () => {

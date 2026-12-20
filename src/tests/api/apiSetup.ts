@@ -1,10 +1,13 @@
 import fs from "fs";
 import path from "path";
 
+import { expect } from "@playwright/test";
+
 import { ROLES, workerUser } from "../../../scripts/users";
 import { appConfig, testConfig } from "../../config";
 import { test as setup } from "../../fixtures";
 import { TestUser, adminUser, anonymous, apiUser, authFile } from "../../fixtures/auth";
+import { FIXTURE_RECORD } from "../../fixtures/seed";
 
 /**
  * Everyone the tests log in as: the API tests' user, the admin and, for each
@@ -54,6 +57,48 @@ export function authenticateUsers() {
         await api.dispose();
       })
     );
+  });
+}
+
+/**
+ * Registers a setup test that fails at once, with instructions, when the read-only
+ * data of the app_data fixtures (README step 5) is missing, instead of letting the
+ * tests that use it fail one by one. Celery creates the data after
+ * `invenio-cli services setup`, so it waits for it up to 30 s.
+ * Call it from a `*.setup.ts` file of a setup project.
+ */
+export function checkFixtures() {
+  setup("Check the app_data fixtures", async ({ playwright, communityData }) => {
+    const api = await playwright.request.newContext({
+      baseURL: testConfig.baseURL,
+      ignoreHTTPSErrors: true,
+      storageState: anonymous,
+    });
+    const community = communityData.public.identifier;
+    const missing = async () => {
+      const found = await Promise.all([
+        api.get(`/api/communities/${community}`).then((r) => r.ok()),
+        api
+          .get("/api/records", { params: { q: `metadata.title:"${FIXTURE_RECORD}"` } })
+          .then(
+            async (r) =>
+              r.ok() && ((await r.json()) as { hits: { total: number } }).hits.total > 0
+          ),
+      ]);
+      return [`community "${community}"`, `record "${FIXTURE_RECORD}"`].filter(
+        (_, i) => !found[i]
+      );
+    };
+    await expect
+      .poll(missing, {
+        timeout: 30_000,
+        message:
+          "The app_data fixtures are not loaded: run `npx invenio-e2e-prepare-fixtures` " +
+          "and `invenio-cli services setup` (README steps 5 and 6), with the Celery " +
+          "worker running (`npx invenio-e2e-run-server`). Missing: see Received.",
+      })
+      .toEqual([]);
+    await api.dispose();
   });
 }
 

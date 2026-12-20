@@ -165,7 +165,9 @@ How a test run works:
 
 - The `setup` project (`tests/auth.setup.ts`) logs in every test user once (via the
   REST API, for as many user sets as there are workers) and stores the sessions in
-  `playwright/.auth/`. The `teardown` project logs them out at the end.
+  `playwright/.auth/`. It also checks that the `app_data` fixture data is loaded
+  (`checkFixtures()`; waits up to 30 s for Celery) and fails with instructions if not.
+  The `teardown` project logs them out at the end.
 - Every worker has its own users (`users` fixture: `users.reader.email`, `users.member.name`, …).
   UI tests start logged in as their worker's `user`. Suites that need another user use
   `test.use({ storageState: authFile("admin") })`, and tests switch users with the
