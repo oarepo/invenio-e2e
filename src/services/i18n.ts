@@ -216,9 +216,14 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
 
         if (expectedText.startsWith("[MISSING:")) {
           const packageInfo = options.package ? ` in package "${options.package}"` : "";
+          const hint =
+            Object.keys(i18nService.translations).length === 0
+              ? ". No translations loaded: generate them with " +
+                "`npm run build-translations -- -l en -l de -l cs` in the e2e folder"
+              : "";
           return {
             message: () =>
-              `Translation key "${translationKey}"${packageInfo} not found for locale "${targetLocale}"`,
+              `Translation key "${translationKey}"${packageInfo} not found for locale "${targetLocale}"${hint}`,
             pass: false,
           };
         }

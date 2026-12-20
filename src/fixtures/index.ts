@@ -107,22 +107,16 @@ const _test = base.extend<
   // initial locale (do not limit the locale by default)
   initialLocale: undefined,
 
-  // translations loaded from pre-compiled file
+  // translations from `translations/translations.json` (`npm run build-translations`);
+  // empty if not generated: only `toHaveI18nText` needs them, and fails then
   translations: async ({}, use) => {
     let translations: Translations = {};
     try {
-      const translationsFile =
+      translations =
         // eslint-disable-next-line @typescript-eslint/no-require-imports -- we cannot use import here because "@collected-translations" alias is registered when Playwright is run inside an external/tested repository
         require("@collected-translations/translations.json") as Translations;
-      translations = translationsFile;
     } catch {
-      throw new Error(
-        "Pre-compiled translations not found. Please generate translations first:\n\n" +
-          "run: npm run collect-translations\n" +
-          "or specify packages: npm run collect-translations invenio-app-rdm repository-tugraz\n" +
-          "then rebuild: npm run build\n\n" +
-          "this will create src/translations/translations.json with actual translations from your Invenio packages.\n"
-      );
+      // not generated
     }
     await use(translations);
   },
