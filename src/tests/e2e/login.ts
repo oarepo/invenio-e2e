@@ -9,7 +9,7 @@ import { anonymous } from "../../fixtures/auth";
  * @param test The InvenioTest instance to use for the tests.
  */
 export function loginTests(test: InvenioTest) {
-  test.describe("Login Tests", () => {
+  test.describe("Login Tests", { tag: "@readonly" }, () => {
     // these tests exercise the real UI login, so start without a stored session
     test.use({ storageState: anonymous });
 

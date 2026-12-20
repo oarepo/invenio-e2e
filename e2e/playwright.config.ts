@@ -1,5 +1,5 @@
 import "module-alias/register";
-import { appConfig } from "@inveniosoftware/invenio-e2e";
+import { appConfig, skipTitles } from "@inveniosoftware/invenio-e2e";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -7,6 +7,12 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests",
+  /* Which tests run, for local runs and CI alike (see README "Choosing the tests"):
+     E2E_READ_ONLY=1 runs only the tests that change no data (tag @readonly),
+     e.g. against a production instance. */
+  grep: /^(1|true)$/i.test(process.env.E2E_READ_ONLY ?? "") ? /@readonly/ : undefined,
+  /* Tests of the invenio-e2e suites that don't apply to this repository, by title. */
+  grepInvert: skipTitles(),
   /* Run tests in parallel. Tests use stored sessions and their own data, so they
      do not interfere; suites that must run in order configure it themselves. */
   fullyParallel: true,

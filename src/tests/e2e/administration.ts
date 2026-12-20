@@ -26,23 +26,27 @@ export function administrationPageTests(test: InvenioTest) {
       bannerMessage = undefined;
     });
 
-    test("Access Administration page as admin", async ({ administrationPage }) => {
-      await administrationPage.openPage();
-    });
+    test(
+      "Access Administration page as admin",
+      { tag: "@readonly" },
+      async ({ administrationPage }) => {
+        await administrationPage.openPage();
+      }
+    );
 
-    test("Accessing Administration page as anonym should fail", async ({
-      loginAs,
-      page,
-      locators,
-    }) => {
-      await loginAs("anonymous");
-      // Try to access administration page as anonymous user
-      await page.goto("/administration");
-      await page.waitForLoadState("networkidle");
-      await expect(
-        page.locator(locators.global.permisionRequiredMessage)
-      ).toBeVisible();
-    });
+    test(
+      "Accessing Administration page as anonym should fail",
+      { tag: "@readonly" },
+      async ({ loginAs, page, locators }) => {
+        await loginAs("anonymous");
+        // Try to access administration page as anonymous user
+        await page.goto("/administration");
+        await page.waitForLoadState("networkidle");
+        await expect(
+          page.locator(locators.global.permisionRequiredMessage)
+        ).toBeVisible();
+      }
+    );
 
     test("Create a new banner and validate it appears in the list and on site", async ({
       administrationPage,

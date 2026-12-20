@@ -33,31 +33,35 @@ function allUsers(workers: number): [TestUser, string][] {
  * Call it from a `*.setup.ts` file of a setup project.
  */
 export function authenticateUsers() {
-  setup("Log in the test users", async ({ playwright }, testInfo) => {
-    await Promise.all(
-      allUsers(testInfo.config.workers).map(async ([user, file]) => {
-        const api = await playwright.request.newContext({
-          baseURL: testConfig.baseURL,
-          ignoreHTTPSErrors: true,
-          extraHTTPHeaders: { Referer: testConfig.baseURL },
-          // (otherwise it inherits the test's storageState: the session being created)
-          storageState: anonymous,
-        });
-        const response = await api.post("/api/login", {
-          form: { email: user.email, password: user.password },
-        });
-        if (!response.ok()) {
-          throw new Error(
-            `Login of ${user.email} failed (${response.status()}). Are the e2e users ` +
-              `loaded, for ${testInfo.config.workers} workers? See ` +
-              "`npx invenio-e2e-prepare-fixtures` in the README."
-          );
-        }
-        await api.storageState({ path: file });
-        await api.dispose();
-      })
-    );
-  });
+  setup(
+    "Log in the test users",
+    { tag: "@readonly" },
+    async ({ playwright }, testInfo) => {
+      await Promise.all(
+        allUsers(testInfo.config.workers).map(async ([user, file]) => {
+          const api = await playwright.request.newContext({
+            baseURL: testConfig.baseURL,
+            ignoreHTTPSErrors: true,
+            extraHTTPHeaders: { Referer: testConfig.baseURL },
+            // (otherwise it inherits the test's storageState: the session being created)
+            storageState: anonymous,
+          });
+          const response = await api.post("/api/login", {
+            form: { email: user.email, password: user.password },
+          });
+          if (!response.ok()) {
+            throw new Error(
+              `Login of ${user.email} failed (${response.status()}). Are the e2e users ` +
+                `loaded, for ${testInfo.config.workers} workers? See ` +
+                "`npx invenio-e2e-prepare-fixtures` in the README."
+            );
+          }
+          await api.storageState({ path: file });
+          await api.dispose();
+        })
+      );
+    }
+  );
 }
 
 /**
@@ -68,38 +72,45 @@ export function authenticateUsers() {
  * Call it from a `*.setup.ts` file of a setup project.
  */
 export function checkFixtures() {
-  setup("Check the app_data fixtures", async ({ playwright, communityData }) => {
-    const api = await playwright.request.newContext({
-      baseURL: testConfig.baseURL,
-      ignoreHTTPSErrors: true,
-      storageState: anonymous,
-    });
-    const community = communityData.public.identifier;
-    const missing = async () => {
-      const found = await Promise.all([
-        api.get(`/api/communities/${community}`).then((r) => r.ok()),
-        api
-          .get("/api/records", { params: { q: `metadata.title:"${FIXTURE_RECORD}"` } })
-          .then(
-            async (r) =>
-              r.ok() && ((await r.json()) as { hits: { total: number } }).hits.total > 0
-          ),
-      ]);
-      return [`community "${community}"`, `record "${FIXTURE_RECORD}"`].filter(
-        (_, i) => !found[i]
-      );
-    };
-    await expect
-      .poll(missing, {
-        timeout: 30_000,
-        message:
-          "The app_data fixtures are not loaded: run `npx invenio-e2e-prepare-fixtures` " +
-          "and `invenio-cli services setup` (README steps 5 and 6), with the Celery " +
-          "worker running (`npx invenio-e2e-run-server`). Missing: see Received.",
-      })
-      .toEqual([]);
-    await api.dispose();
-  });
+  setup(
+    "Check the app_data fixtures",
+    { tag: "@readonly" },
+    async ({ playwright, communityData }) => {
+      const api = await playwright.request.newContext({
+        baseURL: testConfig.baseURL,
+        ignoreHTTPSErrors: true,
+        storageState: anonymous,
+      });
+      const community = communityData.public.identifier;
+      const missing = async () => {
+        const found = await Promise.all([
+          api.get(`/api/communities/${community}`).then((r) => r.ok()),
+          api
+            .get("/api/records", {
+              params: { q: `metadata.title:"${FIXTURE_RECORD}"` },
+            })
+            .then(
+              async (r) =>
+                r.ok() &&
+                ((await r.json()) as { hits: { total: number } }).hits.total > 0
+            ),
+        ]);
+        return [`community "${community}"`, `record "${FIXTURE_RECORD}"`].filter(
+          (_, i) => !found[i]
+        );
+      };
+      await expect
+        .poll(missing, {
+          timeout: 30_000,
+          message:
+            "The app_data fixtures are not loaded: run `npx invenio-e2e-prepare-fixtures` " +
+            "and `invenio-cli services setup` (README steps 5 and 6), with the Celery " +
+            "worker running (`npx invenio-e2e-run-server`). Missing: see Received.",
+        })
+        .toEqual([]);
+      await api.dispose();
+    }
+  );
 }
 
 /**
@@ -107,16 +118,20 @@ export function checkFixtures() {
  * Call it from a `*.teardown.ts` file of the teardown project.
  */
 export function cleanupUsers() {
-  setup("Log out the test users", async ({ createApiContext }, testInfo) => {
-    await Promise.all(
-      allUsers(testInfo.config.workers)
-        .filter(([, file]) => fs.existsSync(file))
-        .map(async ([, file]) => {
-          const api = await createApiContext(file);
-          await api.post("/api/logout");
-          await api.dispose();
-          fs.unlinkSync(file);
-        })
-    );
-  });
+  setup(
+    "Log out the test users",
+    { tag: "@readonly" },
+    async ({ createApiContext }, testInfo) => {
+      await Promise.all(
+        allUsers(testInfo.config.workers)
+          .filter(([, file]) => fs.existsSync(file))
+          .map(async ([, file]) => {
+            const api = await createApiContext(file);
+            await api.post("/api/logout");
+            await api.dispose();
+            fs.unlinkSync(file);
+          })
+      );
+    }
+  );
 }

@@ -41,33 +41,37 @@ export function recordLandingPageTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Communities - Search", async ({
-      homePage,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- registers the page homePage.submitSearch navigates to
-      searchPage,
-      communitySearchPage,
-    }) => {
-      await homePage.openPage();
+    test(
+      "Communities - Search",
+      { tag: "@readonly" },
+      async ({
+        homePage,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- registers the page homePage.submitSearch navigates to
+        searchPage,
+        communitySearchPage,
+      }) => {
+        await homePage.openPage();
 
-      // Trigger global search (should navigate to search results context)
-      await homePage.submitSearch();
+        // Trigger global search (should navigate to search results context)
+        await homePage.submitSearch();
 
-      // Select "Oldest" and verify
-      await communitySearchPage.selectSortOption("Oldest");
-      await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
+        // Select "Oldest" and verify
+        await communitySearchPage.selectSortOption("Oldest");
+        await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
 
-      // Select "Newest" and verify
-      await communitySearchPage.selectSortOption("Newest");
-      await expect(communitySearchPage.selectedSortOption).toHaveText("Newest");
+        // Select "Newest" and verify
+        await communitySearchPage.selectSortOption("Newest");
+        await expect(communitySearchPage.selectedSortOption).toHaveText("Newest");
 
-      // Select "Version" and verify
-      await communitySearchPage.selectSortOption("Version");
-      await expect(communitySearchPage.selectedSortOption).toHaveText("Version");
+        // Select "Version" and verify
+        await communitySearchPage.selectSortOption("Version");
+        await expect(communitySearchPage.selectedSortOption).toHaveText("Version");
 
-      // Select "Most viewed" and verify
-      await communitySearchPage.selectSortOption("Most viewed");
-      await expect(communitySearchPage.selectedSortOption).toHaveText("Most viewed");
-    });
+        // Select "Most viewed" and verify
+        await communitySearchPage.selectSortOption("Most viewed");
+        await expect(communitySearchPage.selectedSortOption).toHaveText("Most viewed");
+      }
+    );
 
     //-----------------------------------------------------------------------------------
 

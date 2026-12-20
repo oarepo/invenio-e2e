@@ -5,7 +5,7 @@ import { FIXTURE_RECORD, createRecord, findRecordByTitle } from "../../fixtures/
 
 export function recordLandingExtrasTests(test: InvenioTest) {
   test.describe("Record Landing Page – Extras", () => {
-    test("Citation", async ({ api, recordDetailPage }) => {
+    test("Citation", { tag: "@readonly" }, async ({ api, recordDetailPage }) => {
       const record = await findRecordByTitle(api, FIXTURE_RECORD);
       await recordDetailPage.openPage(record.id);
 
@@ -30,7 +30,7 @@ export function recordLandingExtrasTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Export", async ({ api, recordDetailPage, page }) => {
+    test("Export", { tag: "@readonly" }, async ({ api, recordDetailPage, page }) => {
       const record = await findRecordByTitle(api, FIXTURE_RECORD);
       await recordDetailPage.openPage(record.id);
 

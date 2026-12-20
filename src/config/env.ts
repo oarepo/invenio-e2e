@@ -62,3 +62,16 @@ export function dataFilePath(...parts: string[]): string {
   const own = path.resolve(appConfig.e2eRootPath, appConfig.dataFolderPath, ...parts);
   return existsSync(own) ? own : path.resolve(__dirname, "../data", ...parts);
 }
+
+/**
+ * `grepInvert` for `playwright.config.ts`: skips the tests whose full title
+ * (file, describe and test title) contains one of the texts.
+ * @param titles Titles, e.g. `"Delete community"`; a describe title skips its whole group.
+ * @returns The pattern, or `undefined` when no titles are given.
+ */
+export function skipTitles(...titles: string[]): RegExp | undefined {
+  if (titles.length === 0) return undefined;
+  return new RegExp(
+    titles.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")
+  );
+}

@@ -32,41 +32,40 @@ export function newCommunityTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Communities - Search", async ({
-      homePage,
-      communitiesPage,
-      communitySearchPage,
-      communityData,
-    }) => {
-      // Search for the community loaded from the app_data fixtures
-      await homePage.openPage();
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.fillSearchField(communityData.public.name);
-      await communitiesPage.submitSearch();
+    test(
+      "Communities - Search",
+      { tag: "@readonly" },
+      async ({ homePage, communitiesPage, communitySearchPage, communityData }) => {
+        // Search for the community loaded from the app_data fixtures
+        await homePage.openPage();
+        await homePage.goToCommunitiesPage();
+        await communitiesPage.fillSearchField(communityData.public.name);
+        await communitiesPage.submitSearch();
 
-      // Change sorting
-      await communitySearchPage.selectSortOption("Oldest");
+        // Change sorting
+        await communitySearchPage.selectSortOption("Oldest");
 
-      // Verify sorting selection
-      await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
-    });
+        // Verify sorting selection
+        await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
+      }
+    );
 
     //-----------------------------------------------------------------------------------
 
-    test("Community Visibility - Public", async ({
-      communityDetailPage,
-      communityData,
-      loginAs,
-    }) => {
-      // A public community is accessible to anonymous users
-      await loginAs("anonymous");
-      expect(
-        await communityDetailPage.isAccessible(communityData.public.identifier)
-      ).toBeTruthy();
-      expect(await communityDetailPage.getCommunityHeaderName()).toBe(
-        communityData.public.name
-      );
-    });
+    test(
+      "Community Visibility - Public",
+      { tag: "@readonly" },
+      async ({ communityDetailPage, communityData, loginAs }) => {
+        // A public community is accessible to anonymous users
+        await loginAs("anonymous");
+        expect(
+          await communityDetailPage.isAccessible(communityData.public.identifier)
+        ).toBeTruthy();
+        expect(await communityDetailPage.getCommunityHeaderName()).toBe(
+          communityData.public.name
+        );
+      }
+    );
 
     //-----------------------------------------------------------------------------------
 

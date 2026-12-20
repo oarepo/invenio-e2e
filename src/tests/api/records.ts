@@ -597,25 +597,29 @@ export function recordsApiTests(
       tag: "@api",
     },
     () => {
-      test("Should return list of records with correct structure", async () => {
-        const response = await userApiContext.get(recordsApiPath);
-        expect(response.status()).toBe(200);
-        expect(await response.json()).toEqual(
-          expect.objectContaining({
-            hits: expect.objectContaining({
-              total: expect.any(Number),
-              hits: expect.arrayContaining([
-                expect.objectContaining({
-                  id: expect.any(String),
-                  metadata: expect.any(Object),
-                  created: expect.any(String),
-                  updated: expect.any(String),
-                }),
-              ]),
-            }),
-          })
-        );
-      });
+      test(
+        "Should return list of records with correct structure",
+        { tag: "@readonly" },
+        async () => {
+          const response = await userApiContext.get(recordsApiPath);
+          expect(response.status()).toBe(200);
+          expect(await response.json()).toEqual(
+            expect.objectContaining({
+              hits: expect.objectContaining({
+                total: expect.any(Number),
+                hits: expect.arrayContaining([
+                  expect.objectContaining({
+                    id: expect.any(String),
+                    metadata: expect.any(Object),
+                    created: expect.any(String),
+                    updated: expect.any(String),
+                  }),
+                ]),
+              }),
+            })
+          );
+        }
+      );
 
       test("Should create and publish a new metadata-only record", async ({
         recordsApiData,

@@ -7,13 +7,12 @@ import { InvenioTest } from "../../fixtures";
  * @param test The InvenioTest instance to use for the tests.
  */
 export function homepageTests(test: InvenioTest) {
-  test.describe("Homepage Tests", () => {
+  test.describe("Homepage Tests", { tag: "@readonly" }, () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     test.beforeEach(async ({ homePage, loginPage }) => {
       await homePage.openPage();
     });
 
-    // using the "runner" instead of "test" directly will run the test only if it is not skipped
     test("Should display the homepage logo", async ({ homePage }) => {
       await homePage.expectLogoVisible();
     });

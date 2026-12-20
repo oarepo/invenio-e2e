@@ -1,6 +1,6 @@
 import { readFile } from "fs/promises";
 
-import type { APIRequestContext, Fixtures, TestType } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 /* eslint-disable no-empty-pattern */
 import { Expect, test as base, expect as playwrightExpect } from "@playwright/test";
 
@@ -44,7 +44,14 @@ function formatJsonForLogging(jsonData: unknown): string {
   return formatted;
 }
 
-const _test = base.extend<
+/**
+ * The Playwright `test` with the invenio-e2e fixtures. The test suites
+ * (`homepageTests(test)`, …) take it, or a test extended from it with the
+ * repository's own fixtures. To skip some of their tests, use Playwright's
+ * `grepInvert` (in the project of `playwright.config.ts`) or `--grep-invert`.
+ * @see {@link https://playwright.dev/docs/api/class-test}
+ */
+export const test = base.extend<
   {
     config: TestConfig;
     locators: Locators;
@@ -355,110 +362,4 @@ const _test = base.extend<
   ...registerPages(defaultPages),
 });
 
-type _invenio_base_test = typeof _test;
-type TestArgsOf<T> = T extends TestType<infer A, object> ? A : never;
-type WorkerArgsOf<T> = T extends TestType<object, infer W> ? W : never;
-
-/*
- * Support for skipping tests based on a list of skipped tests.
- * As we can not replace the test implementation, we use a Proxy to intercept
- * the calls to the test object and skip tests based on the skipped tests list.
- *
- * To be type safe, we extend the base test type with our own InvenioTest type.
- * `extend` is re-declared so that `test.extend({...})` (used by downstream
- * repositories to override locators/pages) still returns an InvenioTest.
- */
-/* eslint-disable @typescript-eslint/no-empty-object-type -- `{}` mirrors Playwright's TestType constraints */
-export interface InvenioTest<
-  TestArgs extends {} = TestArgsOf<_invenio_base_test>,
-  WorkerArgs extends {} = WorkerArgsOf<_invenio_base_test>,
-> extends TestType<TestArgs, WorkerArgs> {
-  __skipped_tests?: string[];
-
-  /**
-   * Call the callback function with the skipped tests list. If a test inside the callback
-   * has a title that is in the skipped tests list, it will be skipped.
-   * @param skippedTests a list of test titles to skip
-   * @param callback a callback function that contains the tests to run
-   */
-  skipTests: (skippedTests: string[], callback: () => void) => void;
-
-  extend<T extends {}, W extends {} = {}>(
-    fixtures: Fixtures<T, W, TestArgs, WorkerArgs>
-  ): InvenioTest<TestArgs & T, WorkerArgs & W>;
-}
-/* eslint-enable @typescript-eslint/no-empty-object-type */
-
-/**
- * Wraps a Playwright test object so that it supports `skipTests`.
- * @param baseTest the test object to wrap
- * @returns the wrapped test object
- */
-function withSkipSupport<T extends InvenioTest>(baseTest: T): T {
-  return new Proxy(baseTest, {
-    /**
-     * Proxy getter to handle .describe and .skipTests methods.
-     */
-    get: (target, prop: keyof InvenioTest) => {
-      switch (prop) {
-        case "describe":
-          // Skip a describe block whose title is in the skipped tests list.
-          // Proxy the function (not a wrapper) so that describe.configure,
-          // describe.serial, describe.skip, ... keep working.
-          return new Proxy<InvenioTest["describe"]>(target.describe, {
-            apply: (describe, thisArg, args: [string, ...unknown[]]) => {
-              const skipped = (target.__skipped_tests || []).includes(args[0]);
-              // eslint-disable-next-line @typescript-eslint/unbound-method -- called with thisArg
-              Reflect.apply(skipped ? describe.skip : describe, thisArg, args);
-            },
-          });
-        case "extend":
-          // keep skip support on extended tests
-          return (fixtures: Fixtures) =>
-            withSkipSupport(target.extend(fixtures as never));
-        case "skipTests":
-          // implementation of the skipTests method. If this method is nested,
-          // the skip list will be extended with the new skipped tests for the
-          // duration of the callback function and restored after the callback.
-          return (skippedTests: string[], callback: () => void) => {
-            // save the original skipped tests list
-            const originalSkippedTests = target.__skipped_tests || [];
-            target.__skipped_tests = skippedTests.concat(originalSkippedTests);
-            try {
-              // run the test inside the callback
-              callback();
-            } finally {
-              // Restore the original skipped tests list
-              target.__skipped_tests = originalSkippedTests;
-            }
-          };
-        default:
-          return Reflect.get(target, prop);
-      }
-    },
-
-    /**
-     * Handles the case test("test title", ({fixtures}) => { test body }).
-     * If the test has a title that is in the skipped tests list, the test
-     * will be marked as .skip.
-     */
-    apply: (target, thisArg, args: Parameters<InvenioTest>) => {
-      const skippedTests = target.__skipped_tests || [];
-      // if the first argument is a string, it is a test title
-      if (typeof args[0] === "string" && skippedTests.includes(args[0])) {
-        // skip the test if it is in the skipped tests list
-        // @ts-expect-error - Skip method not properly typed on test function
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
-        return (target as unknown).skip(...args);
-      }
-      return target.apply(thisArg, args);
-    },
-  });
-}
-
-/**
- * InvenioTest is a normal Playwright test object with additional functionality
- * to skip tests based on a list of skipped tests.
- * @see {@link https://playwright.dev/docs/api/class-test} for more information about the Playwright test object.
- */
-export const test: InvenioTest = withSkipSupport(_test as InvenioTest);
+export type InvenioTest = typeof test;

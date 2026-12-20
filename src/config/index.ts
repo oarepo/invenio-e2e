@@ -1,2 +1,2 @@
-export { appConfig, AppConfig, dataFilePath } from "./env";
+export { appConfig, AppConfig, dataFilePath, skipTitles } from "./env";
 export { testConfig, TestConfig } from "./test";

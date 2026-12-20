@@ -177,16 +177,32 @@ How a test run works:
   `src/fixtures/seed.ts`, e.g. `createCommunity`, `createRecord`, `addMember`).
 - Tests run in parallel (`fullyParallel: true`, 8 workers locally and 2 on CI; change with `--workers`, at most the number of user sets).
 
-Tests can be filtered with the following tags:
+### Choosing the tests
 
-- `@api` - run API tests
-- `@smoke` - run smoke tests
+Which tests run is configured in one place, the repository's `e2e/playwright.config.ts`,
+so local runs and CI use the same plain `npx playwright test`:
 
-Example:
+```ts
+import { appConfig, skipTitles } from "@inveniosoftware/invenio-e2e";
 
-```bash
-    npx playwright test --grep "@api|@smoke"
+export default defineConfig({
+  // E2E_READ_ONLY=1: only the tests that change no data (e.g. against production)
+  grep: /^(1|true)$/i.test(process.env.E2E_READ_ONLY ?? "") ? /@readonly/ : undefined,
+  // tests of the invenio-e2e suites that don't apply to this repository
+  grepInvert: skipTitles("Delete community", "Communities – Settings"),
+  ...
 ```
+
+- `skipTitles(...)` skips the tests whose full title contains one of the texts; a
+  `describe` title skips its whole group. The texts are matched literally.
+- Tags (`test("…", { tag: "@readonly" }, …)`):
+  - `@readonly`: the test changes no data — it only reads, logs in or out. The setup
+    and teardown tests have it too, so they run in read-only mode. A read-only instance
+    still needs the e2e users (README step 5) and the `app_data` fixture data.
+    Tag a new test only if it creates nothing: untagged tests are left out in
+    read-only mode, which is the safe default.
+  - `@api`: the REST API tests.
+- For a one-off run: `npx playwright test --grep @readonly`, `--grep-invert "Delete community"`.
 
 ## What is tested
 
