@@ -1,9 +1,11 @@
+import { existsSync } from "fs";
 import path from "path";
 
 import * as dotenv from "dotenv";
 
 const ENV = process.env.ENV || "dev";
-dotenv.config({ path: path.resolve(__dirname, `../.env.${ENV}`) });
+// `.env.dev` (or `.env.${ENV}`) of the e2e project the tests are run from
+dotenv.config({ path: path.resolve(process.cwd(), `.env.${ENV}`) });
 
 /**
  * Application configuration assembled from environment variables.
@@ -14,12 +16,12 @@ dotenv.config({ path: path.resolve(__dirname, `../.env.${ENV}`) });
  * @property e2eRootPath - Root path for end-to-end tests.
  * @property userEmail - Login email for authentication in the tested application.
  * @property userPassword - Login password for authentication in the tested application.
- * @property authUserFilePath - Path (relative to project root) to the file where the authenticated user state is stored.
+ * @property authUserFilePath - Path (relative to e2eRootPath) to the file where the authenticated user state is stored.
  * @property logXhrRequests - Enable logging of XHR and fetch requests/responses. Set LOG_XHR=true to enable.
  * @property adminEmail - Login email for admin authentication in the tested application (for tests that require admin privileges).
  * @property adminPassword - Login password for admin authentication in the tested application (for tests that require admin privileges).
- * @property authAdminFilePath - Path (relative to project root) to the file where the authenticated admin state is stored.
- * @property dataFolderPath - Path (relative to project root) to the folder where test data files are stored.
+ * @property authAdminFilePath - Path (relative to e2eRootPath) to the file where the authenticated admin state is stored.
+ * @property dataFolderPath - Path (relative to e2eRootPath) to the folder with the e2e project's own test data files; see `dataFilePath`.
  * @property s3DefaultBlockSize - Default block size in bytes for multipart uploads to S3-compatible storage.
  */
 export const appConfig = {
@@ -50,10 +52,13 @@ console.log("[ENV] Loaded from .env:", {
 export type AppConfig = typeof appConfig;
 
 /**
- * Absolute path of a file in the test data folder (`appConfig.dataFolderPath`).
+ * Absolute path of a test data file: from the e2e project's data folder
+ * (`<e2eRootPath>/<dataFolderPath>`) if it is there, otherwise the library's own
+ * (`src/data`). A project can add files or replace the library's ones.
  * @param parts Path segments below the data folder, e.g. `("UploadFiles", "Anon.jpg")`.
  * @returns The absolute path.
  */
 export function dataFilePath(...parts: string[]): string {
-  return path.resolve(__dirname, "..", appConfig.dataFolderPath, ...parts);
+  const own = path.resolve(appConfig.e2eRootPath, appConfig.dataFolderPath, ...parts);
+  return existsSync(own) ? own : path.resolve(__dirname, "../data", ...parts);
 }

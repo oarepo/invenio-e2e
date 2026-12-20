@@ -1,5 +1,6 @@
 {
   "extends": "../../invenio-e2e/tsconfig.json",
+  "include": ["**/*.ts"],
   "exclude": [
     "node_modules/**", 
     "playwright-report/**", 
