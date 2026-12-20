@@ -227,6 +227,8 @@ The code is split into three layers. Each kind of change has one place:
 Rules:
 
 - **Never put a selector string in a page or test.** Add it to the locators, so repositories with a different UI can override it.
+- **No UI text in locators.** Labels, headings, `aria-label`s and titles are translated, so a locator that matches them fails in other languages. Use ids, `name` / `value` / `href` attributes, `data-testid`s, or (as a last resort) component classes and icons. Text from test data (titles, names, emails) is fine. Options that carry only their label are found by their key and position (see `selectSortOption`, `selectCitationStyle`). Elements without a stable attribute should get upstream `data-testid`s; their locators switch once those are released.
+- Page methods and test values use ids and keys, not labels: `selectResourceType("dataset")`, `toggleFilterCheckbox("embargoed")`, `inviteMember(email, "reader")`, `setSharePermission("edit")`.
 - **Pages return locators; tests assert.** A page exposes an element as a getter (or a method if it takes a parameter), built with `this.visible(this.locators.…)`. `visible()` returns the first visible match, so it is safe with `toBeVisible()` even if the selector matches several elements.
 - **Don't add `isXxx()` / `hasXxx()` methods that return `true`/`false`** for tests to check. Use Playwright's assertions (`toBeVisible`, `toHaveCount(0)`, `toHaveText`, `toContainText`, `toBeVisible({ visible: flag })`): they wait by themselves and a failure names the selector and shows what was found. A boolean method is fine only when code branches on it (e.g. `isUserLoggedIn`, used by `logout()`).
 - To retry after reloading (e.g. until the search index caught up), wrap the steps in `await expect(async () => { …; await expect(…).toBeVisible({ timeout: 2_000 }); }).toPass()`.
@@ -331,6 +333,13 @@ Adding a page:
 Pages are created when first used, by the `availablePages` registry of the test: a test asks for the fixture (`async ({ myPage }) => …`), and a page that navigates elsewhere returns `this.availablePages.otherPage`. Both get the same instance, and a test doesn't need to request the pages it navigates to.
 
 The browser locale is Playwright's `locale` option: `test.use({ locale: "cs" })` sets the `Accept-Language` header and `navigator.language`, and the i18n service starts with that language.
+
+To check that the tests don't depend on the UI language, run the whole suite in another language: enable it on the server and set `E2E_LOCALE` (read by the template's `playwright.config.ts`):
+
+```bash
+INVENIO_I18N_LANGUAGES='[("cs", "Czech")]' pnpm exec invenio-e2e-run-server   # or your usual start, with the variable set
+E2E_LOCALE=cs pnpm exec playwright test
+```
 
 ## Development
 

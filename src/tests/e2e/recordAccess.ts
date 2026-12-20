@@ -19,7 +19,7 @@ export function recordAccessTests(test: InvenioTest) {
       // Edit the record, set access and publish
       await recordDetailPage.openPage(record.id);
       await recordDetailPage.clickEdit();
-      await depositPage.setFullRecordAccess("Restricted");
+      await depositPage.setFullRecordAccess("restricted");
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 
@@ -51,7 +51,7 @@ export function recordAccessTests(test: InvenioTest) {
       // Edit the record, set files-only restricted and publish
       await recordDetailPage.openPage(record.id);
       await recordDetailPage.clickEdit();
-      await depositPage.setFilesOnlyAccess("Restricted");
+      await depositPage.setFilesOnlyAccess("restricted");
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 

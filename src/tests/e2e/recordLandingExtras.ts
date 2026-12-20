@@ -10,20 +10,20 @@ export function recordLandingExtrasTests(test: InvenioTest) {
       await recordDetailPage.openPage(record.id);
 
       // Harvard
-      await recordDetailPage.selectCitationStyle("Harvard");
-      expect(await recordDetailPage.getSelectedStyle()).toBe("Harvard");
+      await recordDetailPage.selectCitationStyle("harvard-cite-them-right");
+      expect(await recordDetailPage.getSelectedStyle()).toBe("harvard-cite-them-right");
       const citationHarvard = await recordDetailPage.getCitationText();
       expect(citationHarvard).toMatch(/^[\w ,.]+\(\d{4}\)/);
 
       // APA
-      await recordDetailPage.selectCitationStyle("APA");
-      expect(await recordDetailPage.getSelectedStyle()).toBe("APA");
+      await recordDetailPage.selectCitationStyle("apa");
+      expect(await recordDetailPage.getSelectedStyle()).toBe("apa");
       const citationApa = await recordDetailPage.getCitationText();
       expect(citationApa).toMatch(/^\w+.*\(\d{4}/);
 
       // IEEE
-      await recordDetailPage.selectCitationStyle("IEEE");
-      expect(await recordDetailPage.getSelectedStyle()).toBe("IEEE");
+      await recordDetailPage.selectCitationStyle("ieee");
+      expect(await recordDetailPage.getSelectedStyle()).toBe("ieee");
       const citationIeee = await recordDetailPage.getCitationText();
       expect(citationIeee).toMatch(/\[\d+\]/);
     });
@@ -34,7 +34,7 @@ export function recordLandingExtrasTests(test: InvenioTest) {
       const record = await findRecordByTitle(api, FIXTURE_RECORD);
       await recordDetailPage.openPage(record.id);
 
-      const exportFormats = ["DCAT", "JSON-LD", "JSON", "DataCite JSON"];
+      const exportFormats = ["dcat-ap", "json-ld", "json", "datacite-json"];
 
       for (const format of exportFormats) {
         await recordDetailPage.selectFileFormat(format);

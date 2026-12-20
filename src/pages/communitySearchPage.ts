@@ -12,21 +12,30 @@ export class CommunitySearchPage extends BasePage {
 
   /**
    * Selects an option from the 'Sort by' dropdown menu.
-   * @param option The option to select ('Newest', 'Oldest', 'Best match').
+   * @param sortBy The option's key ("newest", "oldest", "bestmatch", "mostviewed", …).
    */
-  async selectSortOption(option: string): Promise<void> {
-    const dropdown = this.page.locator(this.locators.communitySearchPage.sortDropdown);
-    await dropdown.click();
+  async selectSortOption(sortBy: string): Promise<void> {
+    // the options carry only their (translated) label: find the position of the key
+    // in the search app's config
+    const config = await this.page
+      .locator(this.locators.communitySearchPage.searchConfig)
+      .first()
+      .getAttribute("data-invenio-search-config");
+    const { sortOptions } = JSON.parse(config ?? "{}") as {
+      sortOptions?: { sortBy: string }[];
+    };
+    const index = sortOptions?.findIndex((o) => o.sortBy === sortBy) ?? -1;
+    if (index < 0) throw new Error(`Sort option "${sortBy}" not found`);
 
-    const optionLocator = this.page.locator(
-      this.locators.communitySearchPage.sortOption(option)
-    );
-    await optionLocator.click();
+    await this.page.locator(this.locators.communitySearchPage.sortDropdown).click();
+    await this.page
+      .locator(this.locators.communitySearchPage.sortOption(index))
+      .click();
   }
 
   // VERIFICATION ------------------------------------------------------------------------
 
-  /** The currently selected sort option (use `toHaveText`). */
+  /** The currently selected sort option. */
   get selectedSortOption(): Locator {
     return this.visible(this.locators.communitySearchPage.sortOptionSelected);
   }

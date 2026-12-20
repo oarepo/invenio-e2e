@@ -40,8 +40,8 @@ export function administrationPageTests(test: InvenioTest) {
       async ({ loginAs, page, locators }) => {
         await loginAs("anonymous");
         // Try to access administration page as anonymous user
-        await page.goto("/administration");
-        await page.waitForLoadState("networkidle");
+        const response = await page.goto("/administration");
+        expect(response?.status()).toBe(403);
         await expect(
           page.locator(locators.global.permisionRequiredMessage)
         ).toBeVisible();

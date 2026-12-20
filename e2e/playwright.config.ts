@@ -40,6 +40,10 @@ export default defineConfig({
     /* Allow self-signed certificates */
     ignoreHTTPSErrors: true,
 
+    /* Browser language (Accept-Language), e.g. E2E_LOCALE=cs: the tests must pass in any
+       language the server has enabled (INVENIO_I18N_LANGUAGES). */
+    locale: process.env.E2E_LOCALE,
+
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry",
 

@@ -41,31 +41,36 @@ export class MyDashboardPage extends BasePage {
   // BUTTONS ---------------------------------------------------------------------------
 
   /**
-   * Clicks the edit button for the first record in the dashboard.
-   */
-  async clickEditButton() {
-    await this.page
-      .locator(this.locators.myDashboardPage.editFirstRecordButton)
-      .click();
-  }
-
-  /**
    * Toggles the versions dropdown for a record.
    */
   async clickVersionsToggle() {
     await this.page.locator(this.locators.myDashboardPage.versionsToggle).click();
   }
 
-  async acceptRequestAtIndex(index: number): Promise<void> {
-    await this.page.locator(this.locators.myDashboardPage.acceptButton(index)).click();
+  /**
+   * Accepts a request in the requests list.
+   * @param title Text in the request's title, e.g. the community's title.
+   */
+  async acceptRequest(title: string): Promise<void> {
+    await this.page
+      .locator(this.locators.myDashboardPage.requestItem(title))
+      .locator(this.locators.myDashboardPage.acceptButton)
+      .click();
     await this.clickAndWaitForApi(
       this.page.locator(this.locators.myDashboardPage.acceptConfirmButton),
       /^POST \/api\/requests\/[^/]+\/actions\/accept$/
     );
   }
 
-  async declineRequestAtIndex(index: number): Promise<void> {
-    await this.page.locator(this.locators.myDashboardPage.declineButton(index)).click();
+  /**
+   * Declines a request in the requests list.
+   * @param title Text in the request's title, e.g. the community's title.
+   */
+  async declineRequest(title: string): Promise<void> {
+    await this.page
+      .locator(this.locators.myDashboardPage.requestItem(title))
+      .locator(this.locators.myDashboardPage.declineButton)
+      .click();
     await this.clickAndWaitForApi(
       this.page.locator(this.locators.myDashboardPage.declineConfirmButton),
       /^POST \/api\/requests\/[^/]+\/actions\/decline$/
@@ -74,9 +79,12 @@ export class MyDashboardPage extends BasePage {
 
   // VERIFICATIONS -----------------------------------------------------------------------
 
-  /** The "All done!" message shown when there are no open requests. */
-  get allDoneMessage(): Locator {
-    return this.visible(this.locators.myDashboardPage.allDoneMessage);
+  /**
+   * A request in the requests list (use `toBeVisible` / `toHaveCount(0)`).
+   * @param title Text in the request's title, e.g. the community's title.
+   */
+  request(title: string): Locator {
+    return this.page.locator(this.locators.myDashboardPage.requestItem(title));
   }
 
   /**

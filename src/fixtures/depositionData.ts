@@ -19,7 +19,7 @@ export interface Creator {
  */
 export interface RecordForm {
   title?: string;
-  /** label in the resource type dropdown, e.g. "Dataset" */
+  /** resource type id (vocabulary), e.g. "dataset" */
   resourceType?: string;
   creators?: Creator[];
   metadataOnly?: boolean;
@@ -36,18 +36,18 @@ export const defaultDepositionData = {
   // the required fields only; tests add files, access etc. themselves
   minimalRecord: {
     title: "E2E record",
-    resourceType: "Dataset",
+    resourceType: "dataset",
     creators: [jane],
   },
   metadataOnlyRecord: {
     title: "My metadata only record {order}",
-    resourceType: "Dataset",
+    resourceType: "dataset",
     creators: [jane],
     metadataOnly: true,
   },
   recordWithFile: {
     title: "My record with file",
-    resourceType: "Dataset",
+    resourceType: "dataset",
     creators: [jane, john],
     metadataOnly: false,
     files: ["Anon.jpg"],

@@ -44,27 +44,27 @@ export function recordLandingPageTests(test: InvenioTest) {
     test(
       "Communities - Search",
       { tag: "@readonly" },
-      async ({ homePage, communitySearchPage }) => {
+      async ({ homePage, communitySearchPage, page }) => {
         await homePage.openPage();
 
         // Trigger global search (should navigate to search results context)
         await homePage.submitSearch();
 
         // Select "Oldest" and verify
-        await communitySearchPage.selectSortOption("Oldest");
-        await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
+        await communitySearchPage.selectSortOption("oldest");
+        await expect(page).toHaveURL(/[?&]sort=oldest(&|$)/);
 
         // Select "Newest" and verify
-        await communitySearchPage.selectSortOption("Newest");
-        await expect(communitySearchPage.selectedSortOption).toHaveText("Newest");
+        await communitySearchPage.selectSortOption("newest");
+        await expect(page).toHaveURL(/[?&]sort=newest(&|$)/);
 
         // Select "Version" and verify
-        await communitySearchPage.selectSortOption("Version");
-        await expect(communitySearchPage.selectedSortOption).toHaveText("Version");
+        await communitySearchPage.selectSortOption("version");
+        await expect(page).toHaveURL(/[?&]sort=version(&|$)/);
 
         // Select "Most viewed" and verify
-        await communitySearchPage.selectSortOption("Most viewed");
-        await expect(communitySearchPage.selectedSortOption).toHaveText("Most viewed");
+        await communitySearchPage.selectSortOption("mostviewed");
+        await expect(page).toHaveURL(/[?&]sort=mostviewed(&|$)/);
       }
     );
 
@@ -82,8 +82,8 @@ export function recordLandingPageTests(test: InvenioTest) {
       await recordDetailPage.openAddPeople();
       await recordDetailPage.addUserToShare(user.email);
 
-      // Set permission level to "Can edit"
-      await recordDetailPage.setSharePermission("Can edit");
+      // Set permission level to "edit"
+      await recordDetailPage.setSharePermission("edit");
 
       // Confirm adding the selected user
       await recordDetailPage.confirmShareAdd();
@@ -91,10 +91,12 @@ export function recordLandingPageTests(test: InvenioTest) {
       // Verify that the user appears in the share list (shown by full name)
       await expect(recordDetailPage.shareRow(user.name)).toBeVisible();
 
-      // Verify that the user has the correct permission
-      await expect(recordDetailPage.sharePermission(user.name)).toContainText(
-        "Can edit"
-      );
+      // Verify that the user has the correct permission (the list shows only its
+      // translated label)
+      const grants = (await (
+        await api.get(`/api/records/${record.id}/access/grants`)
+      ).json()) as { hits: { hits: { permission: string }[] } };
+      expect(grants.hits.hits.map((g) => g.permission)).toEqual(["edit"]);
     });
   });
 }

@@ -53,15 +53,30 @@ export class RecordDetailPage extends BasePage {
   }
 
   /**
-   * Returns currently selected citation style label (Citation dropdown).
-   * @returns Selected style label.
+   * The citation style keys, in the dropdown's order (the options carry only their
+   * translated labels).
+   * @returns Keys, e.g. ["apa", "harvard-cite-them-right", …].
+   */
+  private async citationStyleKeys(): Promise<string[]> {
+    const styles = await this.page
+      .locator(this.locators.recordDetailPage.citationStyles)
+      .getAttribute("data-styles");
+    return (JSON.parse(styles ?? "[]") as [string, string][]).map(([key]) => key);
+  }
+
+  /**
+   * Returns the selected citation style (Citation dropdown).
+   * @returns Its key, e.g. "harvard-cite-them-right".
    */
   async getSelectedStyle(): Promise<string> {
-    const locator = this.page.locator(
-      this.locators.recordDetailPage.citationSelectedStyle
+    const options = this.page.locator(
+      this.locators.recordDetailPage.citationStyleOption(0)
     );
-    await locator.waitFor({ state: "visible" });
-    return (await locator.innerText()).trim();
+    await options.waitFor({ state: "attached" });
+    const checked = await this.page
+      .locator(this.locators.recordDetailPage.citationSelectedOption)
+      .evaluate((option) => Array.from(option.parentElement!.children).indexOf(option));
+    return (await this.citationStyleKeys())[checked];
   }
 
   // BUTTONS -----------------------------------------------------------------------------
@@ -99,15 +114,22 @@ export class RecordDetailPage extends BasePage {
 
   /**
    * Selects a file format in Export selection dropdown.
-   * @param format Option label (e.g. "JSON", "JSON-LD", "DCAT", "DataCite JSON").
+   * @param format Format key, the end of its export URL ("json", "json-ld", "dcat-ap", …).
    */
   async selectFileFormat(format: string): Promise<void> {
-    await this.clickExportSelection();
-
-    const option = this.page.locator(
-      this.locators.recordDetailPage.exportFormatOption(format)
+    // the options carry only their (translated) labels: find the position of the format
+    const formats = await this.page
+      .locator(this.locators.recordDetailPage.exportFormats)
+      .getAttribute("data-formats");
+    const index = (JSON.parse(formats ?? "[]") as { export_url: string }[]).findIndex(
+      (f) => f.export_url.endsWith(`/export/${format}`)
     );
-    await option.click();
+    if (index < 0) throw new Error(`Export format "${format}" not found`);
+
+    await this.clickExportSelection();
+    await this.page
+      .locator(this.locators.recordDetailPage.exportFormatOption(index))
+      .click();
   }
 
   /**
@@ -148,28 +170,22 @@ export class RecordDetailPage extends BasePage {
 
   /**
    * Selects citation style in Citation dropdown.
-   * @param style Citation style label (e.g. "Harvard", "APA", "IEEE").
+   * @param style Citation style key (e.g. "harvard-cite-them-right", "apa", "ieee").
    */
   async selectCitationStyle(style: string): Promise<void> {
-    const dropdown = this.page.locator(
-      this.locators.recordDetailPage.citationStyleDropdown
-    );
     if ((await this.getSelectedStyle()) === style) return;
-    await dropdown.click();
+    const index = (await this.citationStyleKeys()).indexOf(style);
+    if (index < 0) throw new Error(`Citation style "${style}" not found`);
 
-    const option = this.page.locator(
-      this.locators.recordDetailPage.citationStyleOption(style)
-    );
+    await this.page
+      .locator(this.locators.recordDetailPage.citationStyleDropdown)
+      .click();
     // the citation text is replaced once the `?style=` request returns
-    const loaded = this.page.waitForResponse((r) => r.url().includes("style="));
-    await option.click();
+    const loaded = this.page.waitForResponse((r) => r.url().includes(`style=${style}`));
+    await this.page
+      .locator(this.locators.recordDetailPage.citationStyleOption(index))
+      .click();
     await loaded;
-
-    // Verify selection is shown
-    const selected = this.page.locator(
-      this.locators.recordDetailPage.citationSelectedStyle
-    );
-    await this.expect(selected).toHaveText(new RegExp(`^${style}$`));
   }
 
   /**
@@ -207,10 +223,11 @@ export class RecordDetailPage extends BasePage {
 
   /**
    * Sets the share permission radio option in the "Add people" panel.
-   * Keep it string-based, do not use numeric indexes (less flaky).
-   * @param permission Permission label (e.g. "Can view", "Can edit").
+   * @param permission Permission id.
    */
-  async setSharePermission(permission: "Can view" | "Can edit"): Promise<void> {
+  async setSharePermission(
+    permission: "view" | "preview" | "edit" | "manage"
+  ): Promise<void> {
     const radio = this.page.locator(
       this.locators.recordDetailPage.sharePermissionRadio(permission)
     );
@@ -278,13 +295,5 @@ export class RecordDetailPage extends BasePage {
    */
   shareRow(name: string): Locator {
     return this.visible(this.locators.recordDetailPage.shareRow(name));
-  }
-
-  /**
-   * The permission cell of a user in the share list (use `toContainText("Can edit")`).
-   * @param name Name (or email) of the user.
-   */
-  sharePermission(name: string): Locator {
-    return this.visible(this.locators.recordDetailPage.sharePermission(name));
   }
 }

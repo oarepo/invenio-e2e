@@ -32,9 +32,7 @@ export class PreviewPage extends BasePage {
     const successMessage = this.page.locator(
       this.locators.previewPage.saveDraftInfoMessage
     );
-    await expect(successMessage).toContainText(
-      "You are previewing a new record that has not yet been published."
-    );
+    await expect(successMessage).toBeVisible();
   }
 
   /**
@@ -44,10 +42,7 @@ export class PreviewPage extends BasePage {
     const successMessage = this.page.locator(
       this.locators.previewPage.saveDraftVersionsInfoMessage
     );
-    // older versions: "Only published versions are displayed."
-    await expect(successMessage).toContainText(
-      /This version of the record has not yet been published|Only published versions are displayed/
-    );
+    await expect(successMessage).toBeVisible();
   }
 
   /**
@@ -92,18 +87,13 @@ export class PreviewPage extends BasePage {
   }
 
   /**
-   * Verifies that the resource type matches the expected value.
-   * @param expectedValue Expected resource type text.
+   * Verifies the record's resource type.
+   * @param id Expected resource type id, e.g. "dataset".
    */
-  async verifyResourceType(expectedValue: string): Promise<void> {
-    const locator = this.page.locator(this.locators.previewPage.resourceType);
-    await locator.waitFor({ state: "visible" });
-    const actualValue = (await locator.textContent())?.trim();
-    if (actualValue !== expectedValue) {
-      throw new Error(
-        `Expected Resource type "${expectedValue}", but found "${actualValue}"`
-      );
-    }
+  async verifyResourceType(id: string): Promise<void> {
+    await expect(
+      this.page.locator(this.locators.previewPage.resourceType(id))
+    ).toBeVisible();
   }
 
   /**

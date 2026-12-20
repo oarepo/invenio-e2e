@@ -106,7 +106,7 @@ export function depositionTests(test: InvenioTest) {
       await depositPage.uploadFileAndConfirm("Anon.jpg");
 
       // Set record access to "Full record -> Restricted"
-      await depositPage.setFullRecordAccess("Restricted");
+      await depositPage.setFullRecordAccess("restricted");
 
       // Enable embargo and fill embargo fields
       await depositPage.enableEmbargo(true);

@@ -105,22 +105,28 @@ export class DepositPage extends BasePage {
 
   /**
    * Selects a Resource Type from the dropdown.
-   * @param optionLabel Label of the resource type to select.
+   * @param id Resource type id (vocabulary), e.g. "dataset".
    */
-  async selectResourceType(optionLabel: string): Promise<void> {
+  async selectResourceType(id: string): Promise<void> {
+    // the options carry only their label, in the page's language: get it from the
+    // vocabulary API, fetched by the page so that it uses the same language
+    const label = await this.page.evaluate(async (id) => {
+      const response = await fetch(`/api/vocabularies/resourcetypes/${id}`, {
+        headers: { Accept: "application/vnd.inveniordm.v1+json" },
+      });
+      return response.ok
+        ? ((await response.json()) as { title_l10n: string }).title_l10n
+        : "";
+    }, id);
+    if (!label) throw new Error(`Resource type "${id}" not found in the vocabulary`);
+
     const dropdown = this.page.locator(this.locators.uploadPage.resourceTypeDropdown);
     await dropdown.click();
-
-    // Locate the exact option by text
-    const option = dropdown.locator(this.locators.uploadPage.resourceTypeOptionText, {
-      hasText: new RegExp(`^${optionLabel}$`),
-    });
-
-    if ((await option.count()) === 0) {
-      throw new Error(`Resource type "${optionLabel}" not found in dropdown`);
-    }
-
-    await option.first().click();
+    await dropdown
+      .locator(this.locators.uploadPage.resourceTypeOptionText)
+      .getByText(label, { exact: true })
+      .first()
+      .click();
   }
 
   /**
@@ -153,10 +159,8 @@ export class DepositPage extends BasePage {
   /**
    * Sets the access level for files (files-only access).
    */
-  async setFilesOnlyAccess(level: "Restricted" | "Public"): Promise<void> {
-    await this.page
-      .locator(this.locators.uploadPage.filesAccessButton(lower(level)))
-      .click();
+  async setFilesOnlyAccess(level: "restricted" | "public"): Promise<void> {
+    await this.page.locator(this.locators.uploadPage.filesAccessButton(level)).click();
   }
 
   // BUTTONS -----------------------------------------------------------------------------
@@ -216,7 +220,7 @@ export class DepositPage extends BasePage {
    * Confirms record publication in the confirmation dialog.
    */
   async confirmPublication(): Promise<void> {
-    await this.page.locator(this.locators.uploadPage.publishButton).nth(1).click();
+    await this.page.locator(this.locators.uploadPage.confirmPublishButton).click();
     await this.page.waitForLoadState("networkidle");
   }
 
@@ -250,23 +254,13 @@ export class DepositPage extends BasePage {
   // VERIFICATION ------------------------------------------------------------------------
 
   /**
-   * Verifies that a toast message with the expected text is visible.
-   * @param expectedText Expected text to appear in the toast message.
-   */
-  private async verifyToastMessage(expectedText: string): Promise<void> {
-    const toast = this.page.locator(
-      this.locators.uploadPage.toastMessage(expectedText)
-    );
-    await expect(toast).toBeVisible();
-    await expect(toast).toHaveText(new RegExp(expectedText, "i"));
-  }
-
-  /**
    * Verifies that the Save Draft message appears.
    */
   async verifySaveDraftMessage(): Promise<void> {
-    // "Record successfully saved." or "Record saved with validation feedback in …"
-    await this.verifyToastMessage("saved");
+    // "Record successfully saved." (info) or "Record saved with validation feedback" (warning)
+    await expect(
+      this.page.locator(this.locators.uploadPage.saveFeedback)
+    ).toBeVisible();
   }
 
   /**
@@ -457,9 +451,9 @@ export class DepositPage extends BasePage {
    * Sets the record access level for the whole record (e.g. Restricted / Public).
    * This is the "Full record" access option (not files-only).
    */
-  async setFullRecordAccess(level: "Restricted" | "Public"): Promise<void> {
+  async setFullRecordAccess(level: "restricted" | "public"): Promise<void> {
     await this.page
-      .locator(this.locators.uploadPage.fullRecordAccessButton(lower(level)))
+      .locator(this.locators.uploadPage.fullRecordAccessButton(level))
       .click();
   }
 
@@ -510,8 +504,7 @@ export class DepositPage extends BasePage {
   }
 
   async confirmPublicationIfPresent(): Promise<void> {
-    // the confirm modal adds a second "Publish" button
-    const confirmBtn = this.page.locator(this.locators.uploadPage.publishButton).nth(1);
+    const confirmBtn = this.page.locator(this.locators.uploadPage.confirmPublishButton);
     if (
       await confirmBtn.waitFor({ timeout: 5000 }).then(
         () => true,
@@ -528,6 +521,3 @@ export class DepositPage extends BasePage {
     await this.confirmDeletion();
   }
 }
-
-const lower = (level: "Restricted" | "Public") =>
-  level.toLowerCase() as "restricted" | "public";

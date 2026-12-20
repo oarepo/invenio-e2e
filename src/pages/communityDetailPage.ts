@@ -119,7 +119,7 @@ export class CommunityDetailPage extends BasePage {
 
   async inviteMember(
     email: string,
-    role: "Reader" | "Curator" | "Manager" | "Owner"
+    role: "reader" | "curator" | "manager" | "owner"
   ): Promise<void> {
     await this.clickInviteButton();
 
@@ -302,11 +302,9 @@ export class CommunityDetailPage extends BasePage {
 
   /**
    * Sets community visibility in the Privileges section.
-   * @param visibility Visibility option to select ("Restricted", "Public", "Hidden").
+   * @param visibility Visibility option to select.
    */
-  async setCommunityVisibility(
-    visibility: "Restricted" | "Public" | "Hidden"
-  ): Promise<void> {
+  async setCommunityVisibility(visibility: "public" | "restricted"): Promise<void> {
     await this.page
       .locator(this.locators.communityDetailPage.visibilityOption(visibility))
       .click();
@@ -314,11 +312,11 @@ export class CommunityDetailPage extends BasePage {
 
   /**
    * Toggles an access status checkbox in the community records filters.
-   * @param status Access status name (e.g., "Embargoed", "Metadata-only", "Open").
+   * @param status Access status id ("open", "embargoed", "restricted", "metadata-only").
    */
   async toggleAccessStatusCheckbox(status: string): Promise<void> {
     const checkbox = this.page.locator(
-      this.locators.communityDetailPage.accessStatusCheckbox(status)
+      this.locators.communityDetailPage.filterCheckbox(status)
     );
 
     await checkbox.click();
@@ -350,23 +348,26 @@ export class CommunityDetailPage extends BasePage {
       .click();
   }
 
-  async setMyMemberVisibility(visibility: "Public" | "Hidden"): Promise<void> {
+  async setMyMemberVisibility(visibility: "public" | "hidden"): Promise<void> {
     const dropdown = this.page.locator(
       this.locators.communityDetailPage.myVisibilityDropdown
     );
     await dropdown.waitFor({ state: "visible" });
-    if ((await dropdown.getAttribute("aria-label")) === `Visibility ${visibility}`)
-      return;
-    await dropdown.click();
-    await this.clickAndWaitForApi(
-      this.page.getByRole("option", { name: visibility }),
-      /^PUT \/api\/communities\/[^/]+\/members$/
+    const option = this.page.locator(
+      this.locators.communityDetailPage.myVisibilityOption(visibility)
     );
+    if ((await option.getAttribute("aria-checked")) === "true") return;
+    await dropdown.click();
+    await this.clickAndWaitForApi(option, /^PUT \/api\/communities\/[^/]+\/members$/);
   }
 
-  async toggleFilterCheckbox(label: string): Promise<void> {
+  /**
+   * Toggles a facet checkbox of the records search.
+   * @param key The facet value, e.g. "image" (resource type).
+   */
+  async toggleFilterCheckbox(key: string): Promise<void> {
     await this.page
-      .locator(this.locators.communityDetailPage.filterCheckbox(label))
+      .locator(this.locators.communityDetailPage.filterCheckbox(key))
       .click();
   }
 

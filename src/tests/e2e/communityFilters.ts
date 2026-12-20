@@ -19,12 +19,12 @@ export function communityFiltersTests(test: InvenioTest) {
       // Initial results
       await expect(communityDetailPage.resultsCount(3)).toBeVisible();
 
-      const labels = ["Embargoed", "Metadata-only", "Open"];
-      for (const label of labels) {
-        await communityDetailPage.toggleFilterCheckbox(label);
+      const statuses = ["embargoed", "metadata-only", "open"];
+      for (const status of statuses) {
+        await communityDetailPage.toggleFilterCheckbox(status);
         await expect(communityDetailPage.resultsCount(1)).toBeVisible();
 
-        await communityDetailPage.toggleFilterCheckbox(label);
+        await communityDetailPage.toggleFilterCheckbox(status);
         await expect(communityDetailPage.resultsCount(3)).toBeVisible();
       }
     });
@@ -38,22 +38,22 @@ export function communityFiltersTests(test: InvenioTest) {
 
       await expect(communityDetailPage.resultsCount(3)).toBeVisible();
 
-      // Resource type checkbox (e.g. Image)
-      await communityDetailPage.toggleFilterCheckbox("Image");
+      // Resource type checkbox (image)
+      await communityDetailPage.toggleFilterCheckbox("image");
 
       // Same access statuses loop (as in old tests)
-      const labels = ["Embargoed", "Metadata-only", "Open"];
-      for (const label of labels) {
-        await communityDetailPage.toggleFilterCheckbox(label);
+      const statuses = ["embargoed", "metadata-only", "open"];
+      for (const status of statuses) {
+        await communityDetailPage.toggleFilterCheckbox(status);
         await expect(communityDetailPage.resultsCount(1)).toBeVisible();
 
-        await communityDetailPage.toggleFilterCheckbox(label);
+        await communityDetailPage.toggleFilterCheckbox(status);
         await expect(communityDetailPage.resultsCount(3)).toBeVisible();
       }
 
       // Combine Open + Embargoed -> expect 2
-      await communityDetailPage.toggleFilterCheckbox("Open");
-      await communityDetailPage.toggleFilterCheckbox("Embargoed");
+      await communityDetailPage.toggleFilterCheckbox("open");
+      await communityDetailPage.toggleFilterCheckbox("embargoed");
       await expect(communityDetailPage.resultsCount(2)).toBeVisible();
     });
 

@@ -5,8 +5,11 @@ import { createCommunity } from "../../fixtures/seed";
 
 export function communityMemberVisibilityTests(test: InvenioTest) {
   test.describe("Communities – Member visibility", () => {
-    for (const visibility of ["Hidden", "Public"] as const) {
-      test(`Member Visibility - ${visibility}`, async ({
+    for (const [visibility, title] of [
+      ["hidden", "Hidden"],
+      ["public", "Public"],
+    ] as const) {
+      test(`Member Visibility - ${title}`, async ({
         api,
         users,
         loginAs,
@@ -26,7 +29,7 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
           await communityDetailPage.openPage(community.slug, "members");
           await expect(communityDetailPage.membersLoaded).toBeVisible();
           await expect(communityDetailPage.memberRow(users.user.name)).toHaveCount(
-            visibility === "Public" ? 1 : 0,
+            visibility === "public" ? 1 : 0,
             { timeout: 2_000 }
           );
         }).toPass();

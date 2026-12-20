@@ -19,7 +19,7 @@ export function communityMembersTests(test: InvenioTest) {
       await loginAs("member");
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.navigateToRequests();
-      await myDashboardPage.acceptRequestAtIndex(0);
+      await myDashboardPage.acceptRequest(community.title);
 
       // Verify "You" label is present in the community members
       await communityDetailPage.openPage(community.slug, "members");
@@ -32,13 +32,13 @@ export function communityMembersTests(test: InvenioTest) {
       const community = await createCommunity(api);
       await inviteMember(api, community, await apiAs("member"), "curator");
 
-      // As the invited user, decline the invitation (the worker's only open request)
+      // As the invited user, decline the invitation
       await loginAs("member");
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.navigateToRequests();
-      await myDashboardPage.declineRequestAtIndex(0);
+      await myDashboardPage.declineRequest(community.title);
 
-      await expect(myDashboardPage.allDoneMessage).toBeVisible();
+      await expect(myDashboardPage.request(community.title)).toHaveCount(0);
     });
 
     //-----------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ export function communityMembersTests(test: InvenioTest) {
       await communityDetailPage.openPage(community.slug, "members");
 
       // Invite a member (Reader role is least privileged)
-      await communityDetailPage.inviteMember(invitee.email, "Reader");
+      await communityDetailPage.inviteMember(invitee.email, "reader");
 
       // Go to Invitations and verify the invited member is present
       await communityDetailPage.openPage(community.slug, "invitations");
