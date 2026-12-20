@@ -8,7 +8,7 @@ import eslintConfigPrettier from "eslint-config-prettier/flat";
 
 export default defineConfig(
   {
-    ignores: ["dist/**", "node_modules/**", "playwright-report/**", "test-results/**", ".git/**"],
+    ignores: ["dist/**", "node_modules/**", "playwright-report/**", "test-results/**", ".git/**", "scripts/*.d.ts"],
   },
   {
     files: ["{src,tests,scripts}/**/*.{js,ts}"],

@@ -65,44 +65,42 @@ parent-directory
     pnpm install
     ```
 
-5. Copy the test data fixtures to your repository's `app_data` folder:
+5. Write the test data fixtures to your repository's `app_data` folder:
 
     ```bash
-    cp invenio-e2e/fixtures/*.yaml <my-repository>/app_data/
+    cd <my-repository>/e2e
+    npx invenio-e2e-prepare-fixtures          # options: --sets 8 --target ../app_data --force
     ```
 
-    The `fixtures` folder contains the users (default user, admin and the community
-    role users), communities and records the tests expect:
+    The script writes the users, communities and records the tests expect:
 
     | File | Content |
     |---|---|
-    | `users.yaml` | `user@demo.org`, `admin@demo.org`, `reader/curator/manager/owner@example.com`, `login-test@demo.org` |
-    | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` |
-    | `records.yaml` | public, metadata-only records with `E2E fixture record: …` titles |
+    | `users.yaml` | `user@demo.org` (API tests), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
+    | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`) |
+    | `records.yaml` | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`) |
+
+    Each worker acts as its own users, so parallel tests never share a user's
+    data (dashboard, requests) and can't hit InvenioRDM's per-user membership cache
+    from two places at once. `--sets` (default 8) is therefore the **maximum number of
+    workers**. With more workers, the setup fails and asks you to re-run the script.
 
     InvenioRDM loads these files when the repository is set up
     (`invenio-cli services setup`, which runs `invenio rdm-records fixtures`).
-    If your instance is already set up, load them with:
-
-    ```bash
-    cd <my-repository>
-    source .venv/bin/activate
-    invenio rdm-records fixtures
-    ```
+    If your instance is already set up, load only the users (the script prints the
+    command). Re-running `invenio rdm-records fixtures` would create the records again.
 
     Notes:
 
     * A file in `app_data` replaces the InvenioRDM default file with the same name.
-      If your repository already has a `users.yaml`, `communities.yaml` or
-      `records.yaml`, merge the entries instead of overwriting the file.
-    * Existing users and communities are skipped, but **records are created again on
-      every run** of `invenio rdm-records fixtures`, so run it only once.
+      The script does not overwrite files it did not generate (unless `--force`). If
+      your repository has its own `users.yaml`, `communities.yaml` or `records.yaml`,
+      merge the entries.
     * Communities and records are created by background (Celery) tasks, so the worker
       must be running (`invenio-cli run` starts it) before they appear.
-    * The credentials in `users.yaml` match the defaults in `src/config/env.ts` and
-      `src/fixtures/roleUsers.ts`. If you change them, set the matching
-      `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
-
+    * The naming of the per-worker users is defined in `scripts/users.js`. The static
+      users match the defaults in `src/config/env.ts`. If you change those, set the
+      matching `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
 
 6. Add this to the `invenio.cfg` of your **test instance**:
 
@@ -117,6 +115,12 @@ RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS = [
 # tests run in parallel from one IP address and would hit the rate limits
 # (e.g. 10 logins per minute); never disable this on a production instance
 RATELIMIT_ENABLED = False
+
+# the invite-member and share tests search users by email; only users with a
+# public profile and email can be found. Applied when users are created, so set
+# it before `invenio-cli services setup` loads the fixture users.
+ACCOUNTS_DEFAULT_USER_VISIBILITY = "public"
+ACCOUNTS_DEFAULT_EMAIL_VISIBILITY = "public"
 ```
 
 7. Initialize translations
@@ -146,9 +150,11 @@ npm run build-translations -- -l cs
 
 How a test run works:
 
-* The `setup` project (`tests/auth.setup.ts`) logs in every test user once and stores
-  the sessions in `playwright/.auth/`. The `teardown` project logs them out at the end.
-* UI tests start logged in as the default user. Suites that need another user use
+* The `setup` project (`tests/auth.setup.ts`) logs in every test user once (via the
+  REST API, for as many user sets as there are workers) and stores the sessions in
+  `playwright/.auth/`. The `teardown` project logs them out at the end.
+* Every worker has its own users (`users` fixture: `users.reader.email`, `users.member.name`, …).
+  UI tests start logged in as their worker's `user`. Suites that need another user use
   `test.use({ storageState: authFile("admin") })`, and tests switch users with the
   `loginAs("reader")` / `loginAs("anonymous")` fixture (cookie swap, no UI login).
 * Read-only tests use the data loaded from `fixtures/*.yaml`. Tests that change data
