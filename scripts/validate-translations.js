@@ -7,9 +7,9 @@
  * Requires an activated Python virtual environment with invenio-i18n installed.
  *
  * Usage:
- *   npm run validate-translations
- *   npm run validate-translations -- -l de -l en
- *   npm run validate-translations -- -p invenio-app-rdm
+ *   pnpm run validate-translations
+ *   pnpm run validate-translations -l de -l en
+ *   pnpm run validate-translations -p invenio-app-rdm
  */
 
 const { execSync } = require("child_process");

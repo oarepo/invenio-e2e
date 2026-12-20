@@ -69,7 +69,7 @@ parent-directory
 
    ```bash
    cd <my-repository>/e2e
-   npx invenio-e2e-prepare-fixtures          # options: --sets 8 --target ../app_data --force
+   pnpm exec invenio-e2e-prepare-fixtures          # options: --sets 8 --target ../app_data --force
    ```
 
    The script writes the users, communities and records the tests expect:
@@ -121,8 +121,8 @@ parent-directory
    ```bash
    source .venv/bin/activate
    cd e2e
-   npm run build-translations -- -l en -l de -l cs   # one call: each call replaces the file
-   npx playwright install chromium
+   pnpm run build-translations -l en -l de -l cs   # one call: each call replaces the file
+   pnpm exec playwright install chromium
    ```
 
    Only `toHaveI18nText` uses the translations; the other tests run without them.
@@ -131,7 +131,7 @@ parent-directory
 
    ```bash
    cd <my-repository>/e2e
-   npx invenio-e2e-run-server
+   pnpm exec invenio-e2e-run-server
    ```
 
    This runs the web app on [Granian](https://github.com/emmett-framework/granian)
@@ -158,7 +158,7 @@ parent-directory
 
    ```bash
    cd <my-repository>/e2e
-   npx playwright test
+   pnpm exec playwright test
    ```
 
 How a test run works:
@@ -180,7 +180,7 @@ How a test run works:
 ### Choosing the tests
 
 Which tests run is configured in one place, the repository's `e2e/playwright.config.ts`,
-so local runs and CI use the same plain `npx playwright test`:
+so local runs and CI use the same plain `pnpm exec playwright test`:
 
 ```ts
 import { appConfig, skipTitles } from "@inveniosoftware/invenio-e2e";
@@ -202,7 +202,7 @@ export default defineConfig({
     Tag a new test only if it creates nothing: untagged tests are left out in
     read-only mode, which is the safe default.
   - `@api`: the REST API tests.
-- For a one-off run: `npx playwright test --grep @readonly`, `--grep-invert "Delete community"`.
+- For a one-off run: `pnpm exec playwright test --grep @readonly`, `--grep-invert "Delete community"`.
 
 ## What is tested
 
@@ -286,9 +286,9 @@ Please run:
 ```bash
 pnpm install
 
-npm run lint
-npm run lint:fix
+pnpm run lint
+pnpm run lint:fix
 
-npm run prettier
-npm run prettier:fix
+pnpm run prettier
+pnpm run prettier:fix
 ```

@@ -9,7 +9,7 @@
  * - communities.yaml, records.yaml: copied from fixtures/
  *
  * Usage (from the repository's e2e/ folder):
- *   npx invenio-e2e-prepare-fixtures [--sets 8] [--target ../app_data] [--force]
+ *   pnpm exec invenio-e2e-prepare-fixtures [--sets 8] [--target ../app_data] [--force]
  *
  * --sets    number of user sets = the maximum number of Playwright workers
  * --target  app_data folder of the repository

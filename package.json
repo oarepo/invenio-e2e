@@ -14,10 +14,9 @@
     "types": "dist/index.d.ts"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc && cp -r src/data dist/",
-    "docs": "documentation build src/**/*.ts -f md -o api_docs.md --shallow --github --sort-order kind",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "build": "rm -rf dist && tsc --rootDir src && cp -r src/data dist/",
+    "lint": "eslint src scripts",
+    "lint:fix": "eslint src scripts --fix",
     "prettier": "prettier --check \"{src,tests,scripts}/**/*.{ts,js,json,md}\"",
     "prettier:fix": "prettier --write \"{src,tests,scripts}/**/*.{ts,js,json,md}\"",
     "build-translations": "node scripts/build-translations.js",
@@ -36,24 +35,20 @@
     "node": ">=20.11.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.36.0",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
-    "@types/i18next": "^12.1.0",
-    "@types/node": "^24.3.1",
-    "documentation": "^14.0.3",
-    "eslint": "^9.36.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-jsdoc": "^60.5.0",
-    "prettier": "^3.6.2",
-    "typescript": "^5.8.3",
-    "typescript-eslint": "^8.44.1"
+    "@eslint/js": "^10.0.1",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsdoc": "^65.8.8",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   },
   "peerDependencies": {
-    "@faker-js/faker": "^9.9.0",
-    "@playwright/test": "^1.54.1",
-    "dotenv": "^17.0.0",
-    "i18next": "^25.0.0",
-    "i18next-conv": "^15.0.0",
-    "ts-deepmerge": "^7.0.3"
+    "@playwright/test": "^1.66.1",
+    "dotenv": "^18.0.10",
+    "i18next": "^27.2.16",
+    "ts-deepmerge": "^8.0.0"
   }
 }

@@ -7,8 +7,8 @@
  * Requires an activated Python virtual environment with invenio-i18n installed.
  *
  * Usage:
- *   npm run build-translations -- -l de -l en
- *   npm run build-translations -- -l de -p invenio-app-rdm -p invenio-rdm-records
+ *   pnpm run build-translations -l de -l en
+ *   pnpm run build-translations -l de -p invenio-app-rdm -p invenio-rdm-records
  *
  * At least one -l <locale> argument is required (e.g. -l de -l en).
  */

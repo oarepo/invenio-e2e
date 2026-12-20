@@ -15,22 +15,21 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@playwright/test": "^1.54.1",
-    "@types/node": "^24.0.13",
-    "ts-deepmerge": "^7.0.3",
-    "typescript": "^5.8.3"
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "ts-deepmerge": "^8.0.0",
+    "typescript": "^6.0.3"
   },
   "dependencies": {
-    "i18next-conv": "^15.1.1",
-    "module-alias": "^2.2.3",
+    "module-alias": "^2.3.5",
     "@inveniosoftware/invenio-e2e": "workspace:*"
   },
   "optionalDependencies": {
-    "eslint": "^9.36.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-jsdoc": "^60.5.0",
-    "typescript-eslint": "^8.44.1",
-    "prettier": "^3.6.2"
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsdoc": "^65.8.8",
+    "typescript-eslint": "^8.76.0",
+    "prettier": "^3.10.3"
   },
   "_moduleAliases": {
     "@collected-translations": "./translations"

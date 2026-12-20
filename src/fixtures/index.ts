@@ -103,7 +103,7 @@ export const test = base.extend<
     await use(registry);
   },
 
-  // translations from `translations/translations.json` (`npm run build-translations`);
+  // translations from `translations/translations.json` (`pnpm run build-translations`);
   // empty if not generated: only `toHaveI18nText` needs them, and fails then
   translations: async ({}, use) => {
     let translations: Translations = {};

@@ -7,7 +7,7 @@
 #
 # Usage: run-server.sh [REPOSITORY_DIR]
 #   REPOSITORY_DIR defaults to the current directory, or to its parent when run
-#   from the repository's e2e/ folder (e.g. `npx invenio-e2e-run-server`).
+#   from the repository's e2e/ folder (e.g. `pnpm exec invenio-e2e-run-server`).
 # Environment: HOST (127.0.0.1), PORT (5000), WORKERS (4), THREADS (4, per worker),
 #   RELOAD=1 restarts the web app when site/, templates/ or invenio.cfg change
 #   (installs granian[reload]; the Celery worker is not restarted).

@@ -53,7 +53,7 @@ export function authenticateUsers() {
             throw new Error(
               `Login of ${user.email} failed (${response.status()}). Are the e2e users ` +
                 `loaded, for ${testInfo.config.workers} workers? See ` +
-                "`npx invenio-e2e-prepare-fixtures` in the README."
+                "`pnpm exec invenio-e2e-prepare-fixtures` in the README."
             );
           }
           await api.storageState({ path: file });
@@ -103,9 +103,9 @@ export function checkFixtures() {
         .poll(missing, {
           timeout: 30_000,
           message:
-            "The app_data fixtures are not loaded: run `npx invenio-e2e-prepare-fixtures` " +
+            "The app_data fixtures are not loaded: run `pnpm exec invenio-e2e-prepare-fixtures` " +
             "and `invenio-cli services setup` (README steps 5 and 6), with the Celery " +
-            "worker running (`npx invenio-e2e-run-server`). Missing: see Received.",
+            "worker running (`pnpm exec invenio-e2e-run-server`). Missing: see Received.",
         })
         .toEqual([]);
       await api.dispose();
