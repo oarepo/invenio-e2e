@@ -45,6 +45,13 @@
   confirmed: true
   full_name: E2E Owner
 
+# used only by the community members tests (they change this user's requests)
+- email: member@example.com
+  password: member-password
+  active: true
+  confirmed: true
+  full_name: E2E Member
+
 # used only by the login/logout tests, so that logging out can not invalidate
 # the sessions shared by other tests
 - email: login-test@demo.org

@@ -104,14 +104,19 @@ parent-directory
       `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
 
 
-6. Add this to your `invenio.cfg` to enable tests for the FETCH transport:
+6. Add this to the `invenio.cfg` of your **test instance**:
 
 ```python
 # invenio.cfg
 
+# enable tests for the FETCH transport
 RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS = [
     "inveniordm.docs.cern.ch",
 ]
+
+# tests run in parallel from one IP address and would hit the rate limits
+# (e.g. 10 logins per minute); never disable this on a production instance
+RATELIMIT_ENABLED = False
 ```
 
 7. Initialize translations
@@ -138,6 +143,18 @@ npm run build-translations -- -l cs
     cd <my-repository>/e2e
     npx playwright test
     ```
+
+How a test run works:
+
+* The `setup` project (`tests/auth.setup.ts`) logs in every test user once and stores
+  the sessions in `playwright/.auth/`. The `teardown` project logs them out at the end.
+* UI tests start logged in as the default user. Suites that need another user use
+  `test.use({ storageState: authFile("admin") })`, and tests switch users with the
+  `loginAs("reader")` / `loginAs("anonymous")` fixture (cookie swap, no UI login).
+* Read-only tests use the data loaded from `fixtures/*.yaml`. Tests that change data
+  create their own through the REST API (`api` / `apiAs` fixtures and the helpers in
+  `src/fixtures/seed.ts`, e.g. `createCommunity`, `createRecord`, `addMember`).
+* Tests run in parallel (`fullyParallel: true`, 4 workers; change with `--workers`).
 
 Tests can be filtered with the following tags:
 
