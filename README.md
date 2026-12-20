@@ -97,44 +97,37 @@ parent-directory
      your repository has its own `users.yaml`, `communities.yaml` or `records.yaml`,
      merge the entries.
    - Communities and records are created by background (Celery) tasks, so the worker
-     must be running (step 7 starts it) before they appear.
+     must be running (step 8 starts it) before they appear.
    - The naming of the per-worker users is defined in `scripts/users.js`. The static
      users match the defaults in `src/config/env.ts`. If you change those, set the
      matching `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
 
-6. Add this to the `invenio.cfg` of your **test instance**:
+6. Load the fixtures with public test users. The invite-member and share tests
+   search users by email, which finds only users with a public profile and email.
+   InvenioRDM sets this when it creates a user, so set it for the setup:
 
-```python
-# invenio.cfg
+   ```bash
+   cd <my-repository>
+   export INVENIO_ACCOUNTS_DEFAULT_USER_VISIBILITY=public
+   export INVENIO_ACCOUNTS_DEFAULT_EMAIL_VISIBILITY=public
+   invenio-cli services setup   # or, if already set up, the users-only command printed in step 5
+   ```
 
-# enable tests for the FETCH transport
-RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS = [
-    "inveniordm.docs.cern.ch",
-]
+   Nothing has to be added to `invenio.cfg`: the other settings the tests need are
+   set by the server script in step 8.
 
-# tests run in parallel from one IP address and would hit the rate limits
-# (e.g. 10 logins per minute); never disable this on a production instance
-RATELIMIT_ENABLED = False
+7. Generate the translations and install the browser:
 
-# the invite-member and share tests search users by email; only users with a
-# public profile and email can be found. Applied when users are created, so set
-# it before `invenio-cli services setup` loads the fixture users.
-ACCOUNTS_DEFAULT_USER_VISIBILITY = "public"
-ACCOUNTS_DEFAULT_EMAIL_VISIBILITY = "public"
-```
+   ```bash
+   source .venv/bin/activate
+   cd e2e
+   npm run build-translations -- -l en -l de -l cs   # one call: each call replaces the file
+   npx playwright install chromium
+   ```
 
-7. Initialize translations
+   Only `toHaveI18nText` uses the translations; the other tests run without them.
 
-```bash
-
-source .venv/bin/activate
-cd e2e
-npm run build-translations -- -l en
-npm run build-translations -- -l de
-npm run build-translations -- -l cs
-```
-
-7. Run your server in another terminal:
+8. Run your server in another terminal:
 
    ```bash
    cd <my-repository>/e2e
@@ -145,8 +138,15 @@ npm run build-translations -- -l cs
    (4 processes, HTTPS with the repository's `docker/nginx/test.crt`), the Celery
    worker with beat and the invenio-jobs scheduler; it installs Granian into the repository's `.venv`
    on first use. Ctrl-C stops both. Settings: `HOST`, `PORT`, `WORKERS`, `THREADS`
-   environment variables. The Docker services must be running
+   environment variables; `RELOAD=1` restarts the web app when `site/`, `templates/` or
+   `invenio.cfg` change. The Docker services must be running
    (`invenio-cli services start`).
+
+   It also sets, as environment variables (export another value to override):
+   `INVENIO_RATELIMIT_ENABLED=False` (the tests run in parallel from one IP address
+   and would hit the rate limits; never disable them on a production instance) and
+   `INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS='["inveniordm.docs.cern.ch"]'`
+   (for the FETCH file transfer test).
 
    Don't use `invenio-cli run` for the tests: its single-process Flask dev server
    sometimes never answers a request when tests navigate in parallel (about one full
@@ -154,7 +154,7 @@ npm run build-translations -- -l cs
    Playwright workers. With Granian, the default 8 Playwright workers take ≈ 18 s
    (≈ 29 s with 4).
 
-8. Run tests:
+9. Run tests:
 
    ```bash
    cd <my-repository>/e2e
