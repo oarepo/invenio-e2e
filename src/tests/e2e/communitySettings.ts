@@ -1,26 +1,21 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createCommunity } from "../../fixtures/seed";
 
 export function communitySettingsTests(test: InvenioTest) {
   test.describe("Communities – Settings", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
     test("Submission review policy", async ({
+      api,
       homePage,
-      communitiesPage,
       communityDetailPage,
       depositPage,
       myDashboardPage,
     }) => {
-      // Open first community and change Review policy
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+      const community = await createCommunity(api);
 
+      // Open the community and change Review policy
+      await communityDetailPage.openPage(community.slug);
       await communityDetailPage.navigateToSettingsSection();
       await communityDetailPage.navigateToReviewPolicy();
 
@@ -29,6 +24,7 @@ export function communitySettingsTests(test: InvenioTest) {
       await communityDetailPage.clickSaveButton();
 
       // Create a record (basic publish smoke)
+      await homePage.openPage();
       await homePage.selectNewUpload();
       await depositPage.fillTitle(`Policy record ${Date.now()}`);
       await depositPage.addCreator({ familyName: "Tester", givenName: "Policy" });
@@ -45,15 +41,11 @@ export function communitySettingsTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Pages (Curation policy + About)", async ({
-      homePage,
-      communitiesPage,
-      communityDetailPage,
-    }) => {
-      // Open first community -> Settings -> Pages
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+    test("Pages (Curation policy + About)", async ({ api, communityDetailPage }) => {
+      const community = await createCommunity(api);
 
+      // Open the community -> Settings -> Pages
+      await communityDetailPage.openPage(community.slug);
       await communityDetailPage.navigateToSettingsSection();
       await communityDetailPage.navigateToPages();
 

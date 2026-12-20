@@ -1,18 +1,16 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createRecord, findRecordByTitle } from "../../fixtures/seed";
+
+/** read-only record loaded from the app_data fixtures (fixtures/records.yaml) */
+const FIXTURE_RECORD = "E2E fixture record: landing page";
 
 export function recordLandingExtrasTests(test: InvenioTest) {
   test.describe("Record Landing Page – Extras", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
-    test("Citation", async ({ myDashboardPage, recordDetailPage }) => {
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Citation", async ({ api, recordDetailPage }) => {
+      const record = await findRecordByTitle(api, FIXTURE_RECORD);
+      await recordDetailPage.openPage(record.id);
 
       // Harvard
       await recordDetailPage.selectCitationStyle("Harvard");
@@ -35,9 +33,9 @@ export function recordLandingExtrasTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Export", async ({ myDashboardPage, recordDetailPage, page }) => {
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Export", async ({ api, recordDetailPage, page }) => {
+      const record = await findRecordByTitle(api, FIXTURE_RECORD);
+      await recordDetailPage.openPage(record.id);
 
       const exportFormats = ["DCAT", "JSON-LD", "JSON", "DataCite JSON"];
 
@@ -56,9 +54,9 @@ export function recordLandingExtrasTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Files", async ({ myDashboardPage, recordDetailPage }) => {
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Files", async ({ api, recordDetailPage }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
+      await recordDetailPage.openPage(record.id);
 
       await recordDetailPage.clickDownload();
       await recordDetailPage.clickDownloadAll();

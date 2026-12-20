@@ -1,19 +1,15 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createRecord } from "../../fixtures/seed";
 
 export function recordsCrudTests(test: InvenioTest) {
   test.describe("Records – CRUD", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
     test("Bulk File Upload", async ({ homePage, depositPage, myDashboardPage }) => {
       const fileCount = 7;
 
       // New upload
+      await homePage.openPage();
       await homePage.selectNewUpload();
 
       // Minimal required metadata (adjust if your instance requires more)
@@ -39,6 +35,7 @@ export function recordsCrudTests(test: InvenioTest) {
 
     test("Form Validation", async ({ homePage, depositPage }) => {
       // New upload
+      await homePage.openPage();
       await homePage.selectNewUpload();
 
       // Upload a file only (no metadata)
@@ -54,12 +51,11 @@ export function recordsCrudTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Edit Record", async ({ myDashboardPage, recordDetailPage, depositPage }) => {
-      // Navigate to dashboard and open first record
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Edit Record", async ({ api, recordDetailPage, depositPage }) => {
+      const record = await createRecord(api);
 
       // Edit
+      await recordDetailPage.openPage(record.id);
       await recordDetailPage.clickEdit();
 
       const newTitle = `Edited title ${Date.now()}`;
@@ -75,24 +71,16 @@ export function recordsCrudTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Delete Record", async ({
-      myDashboardPage,
-      recordDetailPage,
-      depositPage,
-    }) => {
-      // Navigate to dashboard and open first record
-      await myDashboardPage.navigateToMyDashboard();
+    test("Delete Record", async ({ api, myDashboardPage, depositPage }) => {
+      // only drafts can be deleted from the deposit form
+      const draft = await createRecord(api, { publish: false });
 
-      const titleBefore = await myDashboardPage.getFirstRecordTitle();
-      await myDashboardPage.firstRecordDetail();
-
-      // Edit -> delete in deposit UI
-      await recordDetailPage.clickEdit();
+      await depositPage.openDraft(draft.id);
       await depositPage.deleteRecord();
 
       // Verify record is gone from dashboard list
       await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isRecordTitleAbsent(titleBefore)).toBeTruthy();
+      expect(await myDashboardPage.isRecordTitleAbsent(draft.title)).toBeTruthy();
     });
   });
 }

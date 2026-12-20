@@ -7,6 +7,9 @@ export * from "./types";
 // test runner
 export { test, registerPage } from "./fixtures";
 export type { InvenioTest } from "./fixtures";
+export { anonymous, authFile, authUsers } from "./fixtures/auth";
+export type { AuthUser } from "./fixtures/auth";
+export * from "./fixtures/seed";
 
 // default locators
 export { locators, Locators, updateLocators } from "./locators";
@@ -20,5 +23,7 @@ export * from "./tests/e2e";
 export {
   authenticateUserForApiTesting,
   apiTestingCleanup,
+  authenticateUsers,
+  cleanupUsers,
   recordsApiTests,
 } from "./tests/api";

@@ -6,11 +6,9 @@ import { InvenioTest } from "../../fixtures";
 
 export function depositionTests(test: InvenioTest) {
   test.describe("Deposition Tests", () => {
-    // User must be logged in before opening deposition page
-    test.beforeEach(async ({ loginPage, homePage }) => {
+    // the default user is already logged in (stored session)
+    test.beforeEach(async ({ homePage }) => {
       await homePage.openPage();
-      const loggedInHomePage = await homePage.login();
-      expect(loggedInHomePage).toBe(homePage);
     });
 
     test("Create metadata-only record", async ({

@@ -2,16 +2,17 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { anonymous } from "../../fixtures/auth";
 
 /**
  * Runs a set of tests for the login page.
  * @param test The InvenioTest instance to use for the tests.
  */
 export function loginTests(test: InvenioTest) {
-  // If Login Tests are skipped, return early
-
   test.describe("Login Tests", () => {
-    // using the "runner" instead of "test" directly will run the test only if it is not skipped
+    // these tests exercise the real UI login, so start without a stored session
+    test.use({ storageState: anonymous });
+
     test("Login user", async ({ loginPage, homePage, availablePages }) => {
       // Open the login page
       await homePage.openPage();

@@ -22,6 +22,17 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   /**
    * Opens the Deposit page and validates that it has loaded.
    */
+
+  /**
+   * Opens the deposit form of an existing draft.
+   * @param id Draft (record) id.
+   */
+  async openDraft(id: string): Promise<void> {
+    await this.page.goto(`/uploads/${id}`);
+    await this.page.waitForLoadState("networkidle");
+    await this.validatePageLoaded();
+  }
+
   async openPage(): Promise<void> {
     await this.page.goto("/");
     await this.page.waitForLoadState("networkidle");

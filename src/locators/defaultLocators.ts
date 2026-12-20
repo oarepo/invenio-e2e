@@ -629,14 +629,13 @@ export const locators = {
 
     invitationRowByEmail: (email: string) => `tr:has(td:has-text("${email}"))`,
 
-    memberRowByEmail: (email: string) =>
-      `tr.community-member-item:has-text("${email}")`,
+    memberRowByEmail: (email: string) => `tbody tr:has-text("${email}")`,
 
     memberRemoveButtonInRow: (email: string) =>
-      `tr.community-member-item:has-text("${email}") button:has-text("Remove")`,
+      `tbody tr:has-text("${email}") button:has-text("Remove")`,
 
     memberRoleDropdownInRow: (email: string) =>
-      `tr.community-member-item:has-text("${email}") div[role="listbox"]`,
+      `tbody tr:has-text("${email}") div[role="listbox"]`,
 
     memberRoleOption: (role: string) => `div[role="option"]:has-text("${role}")`,
 
@@ -715,7 +714,7 @@ export const locators = {
      * @returns Selector for the member element
      */
 
-    communityMember: (email: string) => `tr.community-member-item >> text=${email}`,
+    communityMember: (email: string) => `tbody tr >> text=${email}`,
 
     /** Label indicating the current user */
     youLabel: 'div.ui.tiny.label.primary:has-text("You")',
@@ -747,7 +746,7 @@ export const locators = {
     // Member visibility (community members list)
     myVisibilityDropdown: 'div[aria-label^="Visibility"]',
     memberListRowWithYouLabel:
-      'tr.community-member-item:has(div.ui.tiny.label.primary:has-text("You"))',
+      'tbody tr:has(div.ui.tiny.label.primary:has-text("You"))',
   },
 
   // ------------------------ MY DASHBOARD PAGE ------------------------

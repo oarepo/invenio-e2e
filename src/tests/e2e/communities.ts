@@ -1,20 +1,17 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createCommunity, createCommunityWithRecords } from "../../fixtures/seed";
 
 export function newCommunityTests(test: InvenioTest) {
   test.describe("Communities – New Community", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
     test("Create new community", async ({
       homePage,
       newCommunityPage,
       communitiesPage,
     }) => {
+      await homePage.openPage();
+
       // Navigate to "New community" via Quick Create
       await homePage.selectNewCommunity();
 
@@ -27,40 +24,25 @@ export function newCommunityTests(test: InvenioTest) {
       // Create community
       await newCommunityPage.clickCreateCommunity();
 
-      // Navigate to Communities list
+      // Navigate to Communities list and verify the new community is listed
+      // (not necessarily first: tests running in parallel create communities too)
       await homePage.goToCommunitiesPage();
       await communitiesPage.refreshAndWaitForCommunity(communityName, 30000);
-
-      // Verify the new community is first in the list
-      await communitiesPage.verifyCommunityName(communityName, 0);
     });
 
     //-----------------------------------------------------------------------------------
 
     test("Communities - Search", async ({
       homePage,
-      newCommunityPage,
       communitiesPage,
       communitySearchPage,
+      communityData,
     }) => {
-      // Create a new community to search for
-      await homePage.selectNewCommunity();
-
-      const communityName = await newCommunityPage.fillCommunityName(
-        `Community ${Date.now()}`
-      );
-      await newCommunityPage.fillCommunityIdentifier();
-      await newCommunityPage.clickCreateCommunity();
-
-      // Navigate to listing and search
+      // Search for the community loaded from the app_data fixtures
+      await homePage.openPage();
       await homePage.goToCommunitiesPage();
-      await communitiesPage.refreshAndWaitForCommunity(communityName, 30000);
-
-      await communitiesPage.fillSearchField(communityName);
+      await communitiesPage.fillSearchField(communityData.public.name);
       await communitiesPage.submitSearch();
-
-      // Verify the community is shown
-      // await communitiesPage.verifyCommunityName(communityName, 0);
 
       // Change sorting
       await communitySearchPage.selectSortOption("Oldest");
@@ -73,49 +55,31 @@ export function newCommunityTests(test: InvenioTest) {
     //-----------------------------------------------------------------------------------
 
     test("Community Visibility - Public", async ({
-      homePage,
-      communitiesPage,
       communityDetailPage,
-      loginPage,
+      communityData,
+      loginAs,
     }) => {
-      // Navigate to the 'Communities' page
-      await homePage.goToCommunitiesPage();
-
-      // Save the name of the first community and logout
-      const firstCommunityNameBeforeLogout =
-        await communitiesPage.getFirstCommunityNameText();
-      await loginPage.logout();
-
-      // Navigate to the 'Communities' page again and validate the public community
-      await homePage.goToCommunitiesPage();
-      const firstCommunityNameAfterLogout =
-        await communitiesPage.getFirstCommunityNameText();
-
-      // Compare the text content directly
-      expect(firstCommunityNameBeforeLogout).toBe(firstCommunityNameAfterLogout);
-
-      // Navigate to the first community and check the record exists
-      await communitiesPage.navigateToFirstCommunity();
-      await communityDetailPage.verifyDateTag();
+      // A public community is accessible to anonymous users
+      await loginAs("anonymous");
+      expect(
+        await communityDetailPage.isAccessible(communityData.public.identifier)
+      ).toBeTruthy();
+      expect(await communityDetailPage.getCommunityHeaderName()).toBe(
+        communityData.public.name
+      );
     });
 
     //-----------------------------------------------------------------------------------
 
     test("Community Visibility - Restricted", async ({
-      homePage,
-      communitiesPage,
+      api,
       communityDetailPage,
-      loginPage,
+      loginAs,
     }) => {
-      // Navigate to the Communities page
-      await homePage.goToCommunitiesPage();
-
-      // Open the first community detail and store its header name
-      await communitiesPage.navigateToFirstCommunity();
-      const firstCommunityHeaderName =
-        await communityDetailPage.getCommunityHeaderName();
+      const community = await createCommunity(api);
 
       // Go to Settings -> Privileges
+      await communityDetailPage.openPage(community.slug);
       await communityDetailPage.navigateToSettingsSection();
       await communityDetailPage.navigateToPrivilegesSection();
 
@@ -123,29 +87,17 @@ export function newCommunityTests(test: InvenioTest) {
       await communityDetailPage.setCommunityVisibility("Restricted");
       await communityDetailPage.clickSaveButtonPrivileges();
 
-      // Logout
-      await loginPage.logout();
-
-      // Navigate to the Communities page again and open the first visible community
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
-
-      // Restricted community should not be visible when logged out
-      const communityHeaderNameAfterLogout =
-        await communityDetailPage.getCommunityHeaderName();
-      expect(communityHeaderNameAfterLogout).not.toBe(firstCommunityHeaderName);
+      // Restricted community is not accessible to anonymous users
+      await loginAs("anonymous");
+      expect(await communityDetailPage.isAccessible(community.slug)).toBeFalsy();
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Edit community", async ({
-      homePage,
-      communitiesPage,
-      communityDetailPage,
-    }) => {
-      // Navigate to the Communities page and open the first community detail
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+    test("Edit community", async ({ api, communityDetailPage }) => {
+      const community = await createCommunity(api);
+
+      await communityDetailPage.openPage(community.slug);
       await communityDetailPage.navigateToSettingsSection();
 
       // Change community name and save
@@ -159,18 +111,15 @@ export function newCommunityTests(test: InvenioTest) {
     //-----------------------------------------------------------------------------------
 
     test("Delete community", async ({
+      api,
       homePage,
       communitiesPage,
       communityDetailPage,
     }) => {
-      // Navigate to the Communities page and open the first community detail
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
-      await communityDetailPage.navigateToSettingsSection();
+      const community = await createCommunity(api);
 
-      // Change community name and save
-      const editedCommunityName = await communityDetailPage.editCommunityName();
-      await communityDetailPage.clickSaveButton();
+      await communityDetailPage.openPage(community.slug);
+      await communityDetailPage.navigateToSettingsSection();
 
       // Open delete dialog
       await communityDetailPage.clickDeleteCommunityButton();
@@ -186,19 +135,15 @@ export function newCommunityTests(test: InvenioTest) {
 
       // Verify the deleted community is not present in the list
       await homePage.goToCommunitiesPage();
-      await communitiesPage.verifyCommunityNotPresent(editedCommunityName);
+      await communitiesPage.verifyCommunityNotPresent(community.title);
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Search - In the Community", async ({
-      homePage,
-      communitiesPage,
-      communityDetailPage,
-    }) => {
-      // Navigate to the first community in the list
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+    test("Search - In the Community", async ({ api, communityDetailPage }) => {
+      // community with an open, a metadata-only and an embargoed record
+      const community = await createCommunityWithRecords(api);
+      await communityDetailPage.openPage(community.slug);
 
       // Verify the number of found results (3)
       const isThreeResultsPresent = await communityDetailPage.isNumberPresent(3);

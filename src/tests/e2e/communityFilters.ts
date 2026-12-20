@@ -1,22 +1,20 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import {
+  createCommunity,
+  createCommunityWithRecords,
+  createNewVersion,
+  createRecord,
+  waitForCommunityRecords,
+} from "../../fixtures/seed";
 
 export function communityFiltersTests(test: InvenioTest) {
   test.describe("Community records – Filters", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
-    test("Filter - Access status", async ({
-      homePage,
-      communitiesPage,
-      communityDetailPage,
-    }) => {
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+    test("Filter - Access status", async ({ api, communityDetailPage }) => {
+      // community with an open, a metadata-only and an embargoed record
+      const community = await createCommunityWithRecords(api);
+      await communityDetailPage.openPage(community.slug);
 
       // Initial results
       expect(await communityDetailPage.isNumberPresent(3)).toBeTruthy();
@@ -33,13 +31,10 @@ export function communityFiltersTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Filter - Resource types", async ({
-      homePage,
-      communitiesPage,
-      communityDetailPage,
-    }) => {
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+    test("Filter - Resource types", async ({ api, communityDetailPage }) => {
+      // all three records are images
+      const community = await createCommunityWithRecords(api);
+      await communityDetailPage.openPage(community.slug);
 
       expect(await communityDetailPage.isNumberPresent(3)).toBeTruthy();
 
@@ -65,27 +60,16 @@ export function communityFiltersTests(test: InvenioTest) {
     //-----------------------------------------------------------------------------------
 
     test("Filter - Versions (View all versions)", async ({
-      homePage,
-      myDashboardPage,
-      recordDetailPage,
-      depositPage,
-      communitiesPage,
+      api,
       communityDetailPage,
     }) => {
-      // Create a new version first (same intent as old test)
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+      // community with one record that has two versions
+      const community = await createCommunity(api);
+      const record = await createRecord(api, { community });
+      await createNewVersion(api, record);
+      await waitForCommunityRecords(api, community, 1);
 
-      await recordDetailPage.clickNewVersion();
-      await depositPage.uploadFileAndConfirm("Anon.jpg");
-      await depositPage.fillPublicationDate();
-      await depositPage.clickPublish();
-      await depositPage.confirmPublication();
-
-      // Now open community and toggle "View all versions"
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
-
+      await communityDetailPage.openPage(community.slug);
       expect(await communityDetailPage.isNumberPresent(1)).toBeTruthy();
 
       await communityDetailPage.toggleViewAllVersions();

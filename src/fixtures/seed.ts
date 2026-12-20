@@ -1,0 +1,363 @@
+import { readFileSync } from "fs";
+import path from "path";
+
+import { APIRequestContext, expect } from "@playwright/test";
+
+import { appConfig } from "../config";
+
+/**
+ * Small REST helpers that create test preconditions (communities, records,
+ * memberships) without going through the UI. Each helper takes an API context
+ * of the user who should own the created data (see the `api` / `apiAs` fixtures).
+ */
+
+export type SeededCommunity = { id: string; slug: string; title: string };
+export type SeededRecord = { id: string; title: string };
+
+export type RecordOptions = {
+  title?: string;
+  resourceType?: string;
+  /** file names from the data/UploadFiles folder; no files = metadata-only record */
+  files?: string[];
+  access?: "public" | "restricted";
+  filesAccess?: "public" | "restricted";
+  /** embargo the files until this ISO date */
+  embargoUntil?: string;
+  /** publish the record directly into this community (caller must be allowed to) */
+  community?: SeededCommunity;
+  /** false = leave the record as an unpublished draft */
+  publish?: boolean;
+};
+
+const unique = (prefix: string) =>
+  `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
+async function ok<T>(
+  response: Awaited<ReturnType<APIRequestContext["get"]>>,
+  what: string
+): Promise<T> {
+  expect(response.ok(), `${what}: ${response.status()} ${await response.text()}`).toBe(
+    true
+  );
+  return (await response.json().catch(() => ({}))) as T;
+}
+
+/**
+ * Create a public community owned by the API context's user.
+ * @param api API context of the owner.
+ * @param access Optional community access settings.
+ * @returns The created community.
+ */
+export async function createCommunity(
+  api: APIRequestContext,
+  access: Record<string, string> = {}
+): Promise<SeededCommunity> {
+  const slug = unique("e2e");
+  const title = `E2E Community ${slug}`;
+  const community = await ok<{ id: string }>(
+    await api.post("/api/communities", {
+      data: {
+        slug,
+        metadata: { title },
+        access: { visibility: "public", review_policy: "open", ...access },
+      },
+    }),
+    "create community"
+  );
+  return { id: community.id, slug, title };
+}
+
+async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
+  const content = readFileSync(
+    path.resolve(__dirname, "..", appConfig.dataFolderPath, "UploadFiles", name)
+  );
+  const base = `/api/records/${recordId}/draft/files`;
+  await ok(await api.post(base, { data: [{ key: name }] }), `start upload ${name}`);
+  await ok(
+    await api.put(`${base}/${name}/content`, {
+      headers: { "Content-Type": "application/octet-stream" },
+      data: content,
+    }),
+    `upload ${name}`
+  );
+  await ok(await api.post(`${base}/${name}/commit`), `commit ${name}`);
+}
+
+/**
+ * Create and publish a record owned by the API context's user.
+ * @param api API context of the owner.
+ * @param options Title, resource type, files, access and target community.
+ * @returns The published record.
+ */
+export async function createRecord(
+  api: APIRequestContext,
+  options: RecordOptions = {}
+): Promise<SeededRecord> {
+  const title = options.title ?? `E2E Record ${unique("r")}`;
+  const files = options.files ?? [];
+  const draft = await ok<{ id: string }>(
+    await api.post("/api/records", {
+      data: {
+        access: {
+          record: options.access ?? "public",
+          files: options.filesAccess ?? "public",
+          ...(options.embargoUntil && {
+            embargo: { active: true, until: options.embargoUntil, reason: "e2e" },
+          }),
+        },
+        files: { enabled: files.length > 0 },
+        metadata: {
+          title,
+          publication_date: new Date().toISOString().split("T")[0],
+          resource_type: { id: options.resourceType ?? "dataset" },
+          creators: [
+            {
+              person_or_org: {
+                type: "personal",
+                family_name: "Doe",
+                given_name: "Jane",
+              },
+            },
+          ],
+        },
+      },
+    }),
+    "create draft"
+  );
+  for (const file of files) await uploadFile(api, draft.id, file);
+
+  if (options.publish === false) {
+    return { id: draft.id, title };
+  } else if (options.community) {
+    // the owner/curator of a community with review_policy "open" gets the
+    // submission accepted (and the record published) automatically
+    await ok(
+      await api.put(`/api/records/${draft.id}/draft/review`, {
+        data: {
+          receiver: { community: options.community.id },
+          type: "community-submission",
+        },
+      }),
+      "set review"
+    );
+    const request = await ok<{ id: string; status: string }>(
+      await api.post(`/api/records/${draft.id}/draft/actions/submit-review`, {
+        data: { payload: { content: "e2e", format: "html" } },
+      }),
+      "submit review"
+    );
+    if (request.status !== "accepted") {
+      await ok(
+        await api.post(`/api/requests/${request.id}/actions/accept`, { data: {} }),
+        "accept submission"
+      );
+    }
+  } else {
+    await ok(
+      await api.post(`/api/records/${draft.id}/draft/actions/publish`),
+      "publish"
+    );
+  }
+  return { id: draft.id, title };
+}
+
+/**
+ * Create a community (owned by the API context's user) with three published image
+ * records: an open one with a file, a metadata-only one and an embargoed one.
+ * @param api API context of the owner.
+ * @returns The community, once all three records are searchable.
+ */
+export async function createCommunityWithRecords(
+  api: APIRequestContext
+): Promise<SeededCommunity> {
+  const community = await createCommunity(api);
+  const image = { resourceType: "image", community };
+  await Promise.all([
+    createRecord(api, { ...image, files: ["Anon.jpg"] }),
+    createRecord(api, image),
+    createRecord(api, {
+      ...image,
+      files: ["Anon.jpg"],
+      filesAccess: "restricted",
+      embargoUntil: "2099-12-31",
+    }),
+  ]);
+  await waitForCommunityRecords(api, community, 3);
+  return community;
+}
+
+/**
+ * Create and publish a new version of a metadata-only record.
+ * @param api API context of the record owner.
+ * @param record Published metadata-only record to version.
+ * @returns The published new version (same title).
+ */
+export async function createNewVersion(
+  api: APIRequestContext,
+  record: SeededRecord
+): Promise<SeededRecord> {
+  const draft = await ok<{ id: string }>(
+    await api.post(`/api/records/${record.id}/versions`),
+    "new version"
+  );
+  await ok(await api.post(`/api/records/${draft.id}/draft/actions/publish`), "publish");
+  return { id: draft.id, title: record.title };
+}
+
+/**
+ * Create a draft and submit it for review to a community (the request stays open
+ * if the community's review policy requires a review).
+ * @param api API context of the submitter.
+ * @param community Community to submit to.
+ * @returns The draft record.
+ */
+export async function submitDraftForReview(
+  api: APIRequestContext,
+  community: SeededCommunity
+): Promise<SeededRecord> {
+  const title = `E2E Submission ${unique("s")}`;
+  const draft = await ok<{ id: string }>(
+    await api.post("/api/records", {
+      data: {
+        access: { record: "public", files: "public" },
+        files: { enabled: false },
+        metadata: {
+          title,
+          publication_date: new Date().toISOString().split("T")[0],
+          resource_type: { id: "dataset" },
+          creators: [
+            {
+              person_or_org: {
+                type: "personal",
+                family_name: "Doe",
+                given_name: "Jane",
+              },
+            },
+          ],
+        },
+      },
+    }),
+    "create draft"
+  );
+  await ok(
+    await api.put(`/api/records/${draft.id}/draft/review`, {
+      data: { receiver: { community: community.id }, type: "community-submission" },
+    }),
+    "set review"
+  );
+  await ok(
+    await api.post(`/api/records/${draft.id}/draft/actions/submit-review`, {
+      data: { payload: { content: "e2e", format: "html" } },
+    }),
+    "submit review"
+  );
+  return { id: draft.id, title };
+}
+
+/**
+ * Invite a user to a community. The invitation stays open unless accepted.
+ * @param ownerApi API context of a community owner/manager.
+ * @param community Community to invite to.
+ * @param inviteeApi API context of the invited user (used to look up its id).
+ * @param role Community role.
+ * @returns The id of the invitation request.
+ */
+export async function inviteMember(
+  ownerApi: APIRequestContext,
+  community: SeededCommunity,
+  inviteeApi: APIRequestContext,
+  role: "reader" | "curator" | "manager" | "owner"
+): Promise<string> {
+  const me = await ok<{ id: string | number }>(await inviteeApi.get("/api/me"), "me");
+  await ok(
+    await ownerApi.post(`/api/communities/${community.id}/invitations`, {
+      data: { members: [{ type: "user", id: String(me.id) }], role, message: "e2e" },
+    }),
+    "invite"
+  );
+  let requestId = "";
+  // invitations are found through the search index, so wait until it is there
+  await expect
+    .poll(
+      async () => {
+        const result = await ok<{ hits: { hits: { id: string }[] } }>(
+          await inviteeApi.get("/api/requests", {
+            params: { q: `topic.community:${community.id} AND is_open:true` },
+          }),
+          "find invitation"
+        );
+        requestId = result.hits.hits[0]?.id ?? "";
+        return requestId;
+      },
+      { message: "invitation should be searchable" }
+    )
+    .not.toBe("");
+  return requestId;
+}
+
+/**
+ * Invite a user to a community and accept the invitation as that user.
+ * @param ownerApi API context of a community owner/manager.
+ * @param community Community to add the member to.
+ * @param memberApi API context of the new member.
+ * @param role Community role.
+ */
+export async function addMember(
+  ownerApi: APIRequestContext,
+  community: SeededCommunity,
+  memberApi: APIRequestContext,
+  role: "reader" | "curator" | "manager" | "owner"
+): Promise<void> {
+  const requestId = await inviteMember(ownerApi, community, memberApi, role);
+  await ok(
+    await memberApi.post(`/api/requests/${requestId}/actions/accept`, { data: {} }),
+    "accept invitation"
+  );
+}
+
+/**
+ * Wait until the community's record search returns the expected number of records.
+ * @param api Any API context that can see the records.
+ * @param community Community whose records are counted.
+ * @param count Expected number of records.
+ */
+export async function waitForCommunityRecords(
+  api: APIRequestContext,
+  community: SeededCommunity,
+  count: number
+): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        (
+          await ok<{ hits: { total: number } }>(
+            await api.get(`/api/communities/${community.id}/records`),
+            "community records"
+          )
+        ).hits.total,
+      { message: `community ${community.slug} should have ${count} records` }
+    )
+    .toBe(count);
+}
+
+/**
+ * Find a published record by its exact title (e.g. records loaded from app_data fixtures).
+ * @param api Any API context that can see the record.
+ * @param title Exact title to search for.
+ * @returns The id and title of the first match.
+ */
+export async function findRecordByTitle(
+  api: APIRequestContext,
+  title: string
+): Promise<SeededRecord> {
+  const result = await ok<{ hits: { hits: { id: string }[] } }>(
+    await api.get("/api/records", { params: { q: `metadata.title:"${title}"` } }),
+    "search record"
+  );
+  const id = result.hits.hits[0]?.id;
+  expect(
+    id,
+    `record "${title}" should exist - are the app_data fixtures loaded?`
+  ).toBeTruthy();
+  return { id, title };
+}

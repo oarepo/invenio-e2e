@@ -1,5 +1,5 @@
 import "module-alias/register";
-import { appConfig } from "@inveniosoftware/invenio-e2e";
+import { appConfig, authFile } from "@inveniosoftware/invenio-e2e";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -7,14 +7,15 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests",
-  /* Run tests in files in parallel */
-  fullyParallel: false,
+  /* Run tests in parallel. Tests use stored sessions and their own data, so they
+     do not interfere; suites that must run in order configure it themselves. */
+  fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  /* Number of parallel workers (override with --workers). */
+  workers: process.env.CI ? 2 : 4,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   timeout: 120_000,
   /* Abort expect after this timeout */
@@ -51,10 +52,25 @@ export default defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
+    /* Log in all test users once (see tests/auth.setup.ts) */
+    {
+      name: "setup",
+      testMatch: /auth\.setup\.ts$/,
+      teardown: "teardown",
+    },
+    {
+      name: "teardown",
+      testMatch: /auth\.teardown\.ts$/,
+    },
     {
       name: "chromium",
       testIgnore: /api\/.*/,
-      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+      use: {
+        ...devices["Desktop Chrome"],
+        /* tests start logged in as the default user */
+        storageState: authFile("user"),
+      },
     },
     // {
     //   name: 'firefox',
@@ -68,22 +84,13 @@ export default defineConfig({
 
     /* API Testing */
     {
-      name: "API Testing Setup",
-      testMatch: /api\/.*\.setup\.ts$/,
-      teardown: "API Testing Cleanup",
-    },
-    {
-      name: "API Testing Cleanup",
-      testMatch: /api\/.*\.teardown\.ts$/,
-    },
-    {
       name: "API",
       testMatch: /api\/.*\.spec.ts/,
       use: {
         ...devices["Desktop Chrome"],
       },
       retries: 3,
-      dependencies: ["API Testing Setup"],
+      dependencies: ["setup"],
     },
     /* Test against mobile viewports. */
     // {

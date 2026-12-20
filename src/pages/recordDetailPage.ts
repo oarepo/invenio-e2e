@@ -7,6 +7,15 @@ import { BasePage } from "./basePage";
  * for versions, access-status labels, citation section, and file preview UI.
  */
 export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T> {
+  /**
+   * Opens the landing page of a record directly by id.
+   * @param id Id (PID) of the published record.
+   */
+  async openPage(id: string): Promise<void> {
+    await this.page.goto(`/records/${id}`);
+    await this.page.waitForLoadState("networkidle");
+  }
+
   // NAVIGATION --------------------------------------------------------------------------
 
   /**

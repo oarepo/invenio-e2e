@@ -69,6 +69,9 @@ export class NewCommunityPage<T extends Locators = Locators> extends BasePage<T>
     await this.page
       .locator(this.locators.newCommunityPage.createCommunityButton)
       .click();
+    // wait for the redirect to the created community, so that the next
+    // navigation does not abort it
+    await this.page.waitForURL((url) => !url.pathname.startsWith("/communities-new"));
   }
 
   // VERIFICATION ------------------------------------------------------------------------

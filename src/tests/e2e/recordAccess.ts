@@ -1,30 +1,24 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createCommunity, createRecord } from "../../fixtures/seed";
 
 export function recordAccessTests(test: InvenioTest) {
   test.describe("Records – Access control", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
     test("Full Record Restricted", async ({
-      myDashboardPage,
+      api,
+      loginAs,
       recordDetailPage,
       depositPage,
-      loginPage,
-      communitiesPage,
-      homePage,
       communityDetailPage,
     }) => {
-      // Open first record and edit
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
-      await recordDetailPage.clickEdit();
+      // the only record of a community
+      const community = await createCommunity(api);
+      const record = await createRecord(api, { community, files: ["Anon.jpg"] });
 
-      // Set access and publish
+      // Edit the record, set access and publish
+      await recordDetailPage.openPage(record.id);
+      await recordDetailPage.clickEdit();
       await depositPage.setFullRecordAccess("Restricted");
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
@@ -33,31 +27,25 @@ export function recordAccessTests(test: InvenioTest) {
       expect(await recordDetailPage.isRestrictedLabelPresent()).toBeTruthy();
       expect(await recordDetailPage.isRecordAccessStatusSectionPresent()).toBeTruthy();
 
-      // Logout and verify restricted record is not visible in community listing
-      await loginPage.logout();
-
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+      // As anonymous, the restricted record is not visible in the community listing
+      await loginAs("anonymous");
+      await communityDetailPage.openPage(community.slug);
       expect(await communityDetailPage.verifyRestrictedRecordNotPresent()).toBeTruthy();
     });
 
     //-----------------------------------------------------------------------------------
 
     test("Files Only Restricted", async ({
-      myDashboardPage,
+      api,
+      loginAs,
       recordDetailPage,
       depositPage,
-      loginPage,
-      communitiesPage,
-      homePage,
-      communityDetailPage,
     }) => {
-      // Open first record and edit
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
-      await recordDetailPage.clickEdit();
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
 
-      // Set files-only restricted and publish
+      // Edit the record, set files-only restricted and publish
+      await recordDetailPage.openPage(record.id);
+      await recordDetailPage.clickEdit();
       await depositPage.setFilesOnlyAccess("Restricted");
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
@@ -65,14 +53,9 @@ export function recordAccessTests(test: InvenioTest) {
       // Verify restricted files message on landing page
       expect(await recordDetailPage.checkRestrictedMessagePresence()).toBeTruthy();
 
-      // Logout and verify record behavior in community detail (basic smoke)
-      await loginPage.logout();
-
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
-
-      // If you want stricter assertion later: open first record and verify message again
-      await communityDetailPage.navigateToFirstRecord();
+      // As anonymous, the record is visible but the files are restricted
+      await loginAs("anonymous");
+      await recordDetailPage.openPage(record.id);
       expect(await recordDetailPage.checkRestrictedMessagePresence()).toBeTruthy();
     });
   });

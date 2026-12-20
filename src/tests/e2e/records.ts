@@ -1,23 +1,21 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { authUsers } from "../../fixtures/auth";
+import { createRecord } from "../../fixtures/seed";
 
 export function recordLandingPageTests(test: InvenioTest) {
   test.describe("Record Landing Page", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
+    test("Versions", async ({
+      api,
+      myDashboardPage,
+      recordDetailPage,
+      depositPage,
+    }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
 
-    test("Versions", async ({ myDashboardPage, recordDetailPage, depositPage }) => {
-      // Navigate to "My Dashboard"
-      await myDashboardPage.navigateToMyDashboard();
-
-      // Open the detail page of the first record
-      await myDashboardPage.firstRecordDetail();
-
-      // Click the "New version" button
+      // Click the "New version" button on the record
+      await recordDetailPage.openPage(record.id);
       await recordDetailPage.clickNewVersion();
 
       // Upload a file for the new version
@@ -30,36 +28,21 @@ export function recordLandingPageTests(test: InvenioTest) {
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 
-      // Retrieve the record title after publishing
+      // The new version's landing page shows v2 and links to v1
       const recordTitle = await recordDetailPage.getRecordTitle();
+      expect(await recordDetailPage.isVersionV2Present()).toBeTruthy();
+      await recordDetailPage.clickVersionV1();
+      expect(await recordDetailPage.isVersionV1Present()).toBeTruthy();
 
-      // Navigate back to dashboard and enable "View all versions"
+      // Navigate to dashboard, enable "View all versions" and find the record
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.clickVersionsToggle();
-
-      // Verify the record title appears in the dashboard list
-      const isMatching = await myDashboardPage.isRecordTitleMatching(recordTitle);
-      expect(isMatching).toBeTruthy();
-
-      // Open the first record again
-      await myDashboardPage.firstRecordDetail();
-
-      // Verify that Version v2 is present
-      const isV2Present = await recordDetailPage.isVersionV2Present();
-      expect(isV2Present).toBeTruthy();
-
-      // Navigate to Version v1
-      await recordDetailPage.clickVersionV1();
-
-      // Verify that Version v1 label is present
-      const isV1Present = await recordDetailPage.isVersionV1Present();
-      expect(isV1Present).toBeTruthy();
+      expect(await myDashboardPage.isRecordTitleMatching(recordTitle)).toBeTruthy();
     });
 
     //-----------------------------------------------------------------------------------
 
     test("Communities - Search", async ({ homePage, communitySearchPage }) => {
-      // Go to Home (defensive: some flows may leave you elsewhere)
       await homePage.openPage();
 
       // Trigger global search (should navigate to search results context)
@@ -86,17 +69,12 @@ export function recordLandingPageTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Share", async ({ myDashboardPage, recordDetailPage }) => {
-      // Navigate to "My Dashboard"
-      await myDashboardPage.navigateToMyDashboard();
-
-      // Open the detail page of the first record
-      await myDashboardPage.firstRecordDetail();
-
-      // Test data (preferably sourced from your test data fixtures)
-      const email = "test.user@example.com";
+    test("Share", async ({ api, recordDetailPage }) => {
+      const record = await createRecord(api);
+      const email = authUsers.reader.email;
 
       // Open Share dialog
+      await recordDetailPage.openPage(record.id);
       await recordDetailPage.openShareDialog();
 
       // Open "Add people" section and add a user by email

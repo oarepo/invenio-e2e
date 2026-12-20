@@ -1,29 +1,21 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { authFile } from "../../fixtures/auth";
 
 export function administrationPageTests(test: InvenioTest) {
   test.describe("Administration Page Tests", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, config, loginPage }) => {
-      // Open application and log in as admin (to access the administration page)
-      await homePage.openPage();
-      await homePage.login({
-        username: config.adminEmail,
-        password: config.adminPassword,
-      });
-    });
+    // run as admin; one by one, because afterEach deletes all banners
+    test.use({ storageState: authFile("admin") });
+    test.describe.configure({ mode: "default" });
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.afterEach(async ({ homePage, administrationPage, loginPage, services }) => {
+    test.afterEach(async ({ administrationPage, homePage, services }) => {
+      await homePage.openPage();
       if (await services.login.isUserLoggedIn()) {
         // Clean up any banners that might have been created during the tests
         await administrationPage.openPage();
         await administrationPage.navigateToBannersSection();
         await administrationPage.deleteAllBanners();
-        // Log out after each test
-        await homePage.openPage();
-        await homePage.logout();
       }
     });
 
@@ -32,14 +24,11 @@ export function administrationPageTests(test: InvenioTest) {
     });
 
     test("Accessing Administration page as anonym should fail", async ({
-      homePage,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      loginPage,
+      loginAs,
       page,
       locators,
     }) => {
-      // Log out admin
-      await homePage.logout();
+      await loginAs("anonymous");
       // Try to access administration page as anonymous user
       await page.goto("/administration");
       await page.waitForLoadState("networkidle");

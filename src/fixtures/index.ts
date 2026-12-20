@@ -1,11 +1,6 @@
 import { readFile } from "fs/promises";
 
-import type {
-  APIRequestContext,
-  Fixtures,
-  TestDetails,
-  TestType,
-} from "@playwright/test";
+import type { APIRequestContext, Fixtures, TestType } from "@playwright/test";
 /* eslint-disable no-empty-pattern */
 import { Expect, test as base, expect as playwrightExpect } from "@playwright/test";
 
@@ -38,6 +33,7 @@ import {
   Translations,
 } from "../services";
 import { RecordsApiData, defaultRecordsApiData } from "./api";
+import { AuthUser, authFile } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
 import { RoleUsers, defaultRoleUsers } from "./roleUsers";
@@ -89,6 +85,12 @@ const _test = base.extend<{
   expect: Expect<I18nExpected>;
 
   createApiContext: (authFilePath: string) => Promise<APIRequestContext>;
+  /** switch the browser to another stored session (no UI login/logout) */
+  loginAs: (user: AuthUser | "anonymous") => Promise<void>;
+  /** REST API context of a user, for creating test data */
+  apiAs: (user: AuthUser) => Promise<APIRequestContext>;
+  /** REST API context of the default user */
+  api: APIRequestContext;
 
   homePage: HomePage;
   searchPage: SearchPage;
@@ -270,9 +272,11 @@ const _test = base.extend<{
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   defaultUserLoggedIn: async ({ loginService, homePage, loginPage }, use) => {
-    // this fixture logs in the default user
+    // this fixture logs in the default user (unless the stored session already did)
     await homePage.openPage();
-    await loginService.login(homePage);
+    if (!(await loginService.isUserLoggedIn())) {
+      await loginService.login(homePage);
+    }
     await use(true);
   },
 
@@ -330,6 +334,35 @@ const _test = base.extend<{
       return apiContext;
     };
     await use(createApiContext);
+  },
+
+  loginAs: async ({ context }, use) => {
+    // Swap the session cookies instead of logging out: a UI logout would kill the
+    // stored session that other tests (and workers) share.
+    await use(async (user) => {
+      await context.clearCookies();
+      if (user !== "anonymous") {
+        const state = JSON.parse(await readFile(authFile(user), "utf-8")) as Awaited<
+          ReturnType<APIRequestContext["storageState"]>
+        >;
+        await context.addCookies(state.cookies);
+      }
+    });
+  },
+
+  apiAs: async ({ createApiContext }, use) => {
+    const contexts = new Map<AuthUser, APIRequestContext>();
+    await use(async (user) => {
+      if (!contexts.has(user)) {
+        contexts.set(user, await createApiContext(authFile(user)));
+      }
+      return contexts.get(user)!;
+    });
+    await Promise.all([...contexts.values()].map((c) => c.dispose()));
+  },
+
+  api: async ({ apiAs }, use) => {
+    await use(await apiAs("user"));
   },
 
   // pages provide a set of methods to interact with a UI page, abstracting low-level
@@ -396,23 +429,16 @@ function withSkipSupport<T extends InvenioTest>(baseTest: T): T {
     get: (target, prop: keyof InvenioTest) => {
       switch (prop) {
         case "describe":
-          // return a wrapper around the describe method that can skip tests
-          return (title: string, details?: TestDetails, callback?: () => void) => {
-            const skippedTests = target.__skipped_tests || [];
-            if (skippedTests.includes(title)) {
-              return target.describe.skip(
-                title,
-                details as TestDetails,
-                callback || (() => {})
-              );
-            } else {
-              return target.describe(
-                title,
-                details as TestDetails,
-                callback || (() => {})
-              );
-            }
-          };
+          // Skip a describe block whose title is in the skipped tests list.
+          // Proxy the function (not a wrapper) so that describe.configure,
+          // describe.serial, describe.skip, ... keep working.
+          return new Proxy<InvenioTest["describe"]>(target.describe, {
+            apply: (describe, thisArg, args: [string, ...unknown[]]) => {
+              const skipped = (target.__skipped_tests || []).includes(args[0]);
+              // eslint-disable-next-line @typescript-eslint/unbound-method -- called with thisArg
+              Reflect.apply(skipped ? describe.skip : describe, thisArg, args);
+            },
+          });
         case "extend":
           // keep skip support on extended tests
           return (fixtures: Fixtures) =>

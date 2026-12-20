@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 import type { Cookie } from "@playwright/test";
 
 import { test as setup } from "../../fixtures";
+import { AuthUser, authFile, authUsers } from "../../fixtures/auth";
 import { LoginPage } from "../../pages";
 
 /**
@@ -71,4 +72,27 @@ export function apiTestingCleanup(username: string, authFilePath: string) {
       }
     }
   );
+}
+
+/**
+ * Registers setup tests that log in every user once and store its session.
+ * Call it from a `*.setup.ts` file of a setup project.
+ * @param users Users to log in (all by default).
+ */
+export function authenticateUsers(users = Object.keys(authUsers) as AuthUser[]) {
+  for (const user of users) {
+    const { email, password } = authUsers[user];
+    authenticateUserForApiTesting(email, password, authFile(user));
+  }
+}
+
+/**
+ * Registers teardown tests that log every user out and delete the stored sessions.
+ * Call it from a `*.teardown.ts` file of the teardown project.
+ * @param users Users to log out (all by default).
+ */
+export function cleanupUsers(users = Object.keys(authUsers) as AuthUser[]) {
+  for (const user of users) {
+    apiTestingCleanup(authUsers[user].email, authFile(user));
+  }
 }

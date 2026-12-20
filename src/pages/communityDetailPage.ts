@@ -12,6 +12,26 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   // NAVIGATION --------------------------------------------------------
 
   /**
+   * Opens the community (its records) directly by slug.
+   * @param slug Community slug (identifier).
+   */
+  async openPage(slug: string): Promise<void> {
+    await this.page.goto(`/communities/${slug}`);
+    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Opens the community and tells whether the current user can see it.
+   * @param slug Community slug (identifier).
+   * @returns True if the community page loaded successfully.
+   */
+  async isAccessible(slug: string): Promise<boolean> {
+    const response = await this.page.goto(`/communities/${slug}`);
+    await this.page.waitForLoadState("networkidle");
+    return response?.ok() ?? false;
+  }
+
+  /**
    * Navigates to the Settings section.
    */
   async navigateToSettingsSection() {
@@ -30,6 +50,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    */
   async navigateToMembersSection() {
     await this.page.click(this.locators.communityDetailPage.membersTab);
+    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -238,8 +259,8 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const row = this.page.locator(
       this.locators.communityDetailPage.memberRowByEmail(email)
     );
-    if ((await row.count()) === 0) return;
 
+    // fails if the member is not listed (instead of silently doing nothing)
     const removeBtn = this.page.locator(
       this.locators.communityDetailPage.memberRemoveButtonInRow(email)
     );
@@ -250,7 +271,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     );
     await confirm.waitFor({ state: "visible", timeout: 15000 });
     await confirm.click();
-    await this.page.waitForLoadState("networkidle");
+    await row.waitFor({ state: "detached" });
   }
 
   async setMemberRole(

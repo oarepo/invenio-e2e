@@ -1,6 +1,8 @@
 export interface RoleUser {
   email: string;
   password: string;
+  /** full name shown in the UI (e.g. community member lists) */
+  name?: string;
 }
 
 export interface RoleUsers {
