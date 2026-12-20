@@ -83,6 +83,7 @@ export function recordsCrudTests(test: InvenioTest) {
 
       // Verify record is gone from dashboard list
       await myDashboardPage.navigateToMyDashboard();
+      await expect(myDashboardPage.uploadsLoaded).toBeVisible();
       await expect(myDashboardPage.recordTitle(draft.title)).toHaveCount(0);
     });
   });

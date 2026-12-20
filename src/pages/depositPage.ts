@@ -195,9 +195,11 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async clickSave(): Promise<void> {
     const saveDraftButton = this.page.locator(this.locators.uploadPage.saveDraftButton);
-    await saveDraftButton.click();
-    // this makes the API call that can take some time on server so that network idle is not enough
-    await this.page.waitForLoadState("networkidle");
+    // creates the draft (POST) or updates it (PUT)
+    await this.clickAndWaitForApi(
+      saveDraftButton,
+      /^(POST \/api\/records|PUT \/api\/records\/[^/]+\/draft)$/
+    );
     await expect(saveDraftButton).not.toHaveClass(/loading/);
     // Scroll to top to see the error message if there is any
     await this.page.evaluate(() => window.scrollTo(0, 0));
@@ -236,8 +238,13 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    * Confirms record deletion.
    */
   async confirmDeletion(): Promise<void> {
+    const formUrl = this.page.url();
     await this.page.locator(this.locators.uploadPage.confirmDeleteButton).click();
-    await this.page.waitForLoadState("networkidle");
+    // the form redirects once the draft is deleted; wait for that page, otherwise the
+    // redirect interrupts the next navigation
+    await this.page.waitForURL((url) => url.href !== formUrl, {
+      waitUntil: "networkidle",
+    });
   }
 
   // VERIFICATION ------------------------------------------------------------------------
@@ -270,7 +277,8 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     expectedErrors: ErrorWithLocation[],
     onlyThese: boolean = true
   ): Promise<void> {
-    await this.page.waitForLoadState("networkidle");
+    // the errors are rendered together with the message of the last save
+    await this.verifySaveDraftMessage();
     /* field looks like: 
         <div>
           <something name="field_name"></>

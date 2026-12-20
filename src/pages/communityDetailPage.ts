@@ -140,11 +140,10 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
       .locator(this.locators.communityDetailPage.inviteRoleRadio(role))
       .click();
 
-    const invited = this.page.waitForResponse(
-      (r) => r.request().method() === "POST" && r.url().includes("/invitations")
+    await this.clickAndWaitForApi(
+      this.page.locator(this.locators.communityDetailPage.inviteConfirmButton),
+      /^POST \/api\/communities\/[^/]+\/invitations$/
     );
-    await this.clickInviteButtonConfirmation();
-    await invited;
   }
 
   /**
@@ -165,8 +164,10 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const confirm = this.page.locator(
       this.locators.communityDetailPage.leaveConfirmButton
     );
-    await confirm.click();
-    await this.page.waitForLoadState("networkidle");
+    await this.clickAndWaitForApi(
+      confirm,
+      /^DELETE \/api\/communities\/[^/]+\/members$/
+    );
   }
 
   /** The confirmation message shown after leaving the community. */
@@ -182,6 +183,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     return this.visible(this.locators.communityDetailPage.memberRowByEmail(name));
   }
 
+  /** The members list once loaded (check it before checking that a member is absent). */
+  get membersLoaded(): Locator {
+    return this.visible(this.locators.communityDetailPage.membersLoaded);
+  }
+
   async removeMemberByEmail(email: string): Promise<void> {
     // fails if the member is not listed (instead of silently doing nothing)
     const removeBtn = this.page.locator(
@@ -193,11 +199,10 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
       this.locators.communityDetailPage.removeConfirmButton
     );
     // the list is re-read from the search index, so wait for the server, not the row
-    const removed = this.page.waitForResponse(
-      (r) => r.request().method() === "DELETE" && r.url().endsWith("/members")
+    await this.clickAndWaitForApi(
+      confirm,
+      /^DELETE \/api\/communities\/[^/]+\/members$/
     );
-    await confirm.click();
-    expect((await removed).ok()).toBeTruthy();
   }
 
   // BUTTONS -----------------------------------------------------------
@@ -217,12 +222,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    */
   private async saveCommunity(button: string) {
     const reloads = /\/settings(\/pages)?\/?$/.test(new URL(this.page.url()).pathname);
-    const saved = this.page.waitForResponse(
-      (r) => r.request().method() === "PUT" && r.url().includes("/api/communities/")
-    );
     const reloaded = reloads ? this.page.waitForEvent("load") : undefined;
-    await this.page.locator(button).click();
-    await saved;
+    await this.clickAndWaitForApi(
+      this.page.locator(button),
+      /^PUT \/api\/communities\/[^/]+$/
+    );
     await reloaded;
   }
 
@@ -287,15 +291,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   }
 
   /**
-   * Confirm the invitation by clicking the Invite button in the dialog.
-   */
-  async clickInviteButtonConfirmation() {
-    await this.page
-      .locator(this.locators.communityDetailPage.inviteConfirmButton)
-      .click();
-  }
-
-  /**
    * Saves changes in the Privileges section.
    */
   async clickSaveButtonPrivileges(): Promise<void> {
@@ -338,10 +333,12 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
 
   async acceptAndPublishFirstRequest(): Promise<void> {
     await this.page.click(this.locators.communityDetailPage.acceptAndPublishButton);
-    await this.page
-      .locator(this.locators.communityDetailPage.acceptAndPublishConfirmButton)
-      .click();
-    await this.page.waitForLoadState("networkidle");
+    await this.clickAndWaitForApi(
+      this.page.locator(
+        this.locators.communityDetailPage.acceptAndPublishConfirmButton
+      ),
+      /^POST \/api\/requests\/[^/]+\/actions\/accept$/
+    );
   }
 
   async selectSubmissionReviewPolicyByIndex(index: number): Promise<void> {
@@ -357,12 +354,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await dropdown.waitFor({ state: "visible" });
     if ((await dropdown.getAttribute("aria-label")) === `Visibility ${visibility}`)
       return;
-    const saved = this.page.waitForResponse(
-      (r) => r.request().method() === "PUT" && r.url().endsWith("/members")
-    );
     await dropdown.click();
-    await this.page.getByRole("option", { name: visibility }).click();
-    await saved;
+    await this.clickAndWaitForApi(
+      this.page.getByRole("option", { name: visibility }),
+      /^PUT \/api\/communities\/[^/]+\/members$/
+    );
   }
 
   async toggleFilterCheckbox(label: string): Promise<void> {

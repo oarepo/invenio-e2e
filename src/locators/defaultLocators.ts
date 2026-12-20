@@ -363,6 +363,9 @@ export const locators = {
 
     memberRowByEmail: (email: string) => `tbody tr:has-text("${email}")`,
 
+    /** The loaded members list: its rows, or the "no members" message. */
+    membersLoaded: "tbody tr, .ui.placeholder.segment",
+
     memberRemoveButtonInRow: (email: string) =>
       `tbody tr:has-text("${email}") button:has-text("Remove")`,
 
@@ -500,6 +503,9 @@ export const locators = {
 
     /** Returns selector for record by title text. */
     recordTitle: (title: string) => `text=${title}`,
+
+    /** The loaded uploads list: its items, or the "Make your first upload!" message. */
+    uploadsLoaded: ".ui.divided.items, .ui.placeholder.segment",
 
     /** Message displayed when all tasks are done */
     allDoneMessage:

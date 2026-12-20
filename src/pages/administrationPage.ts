@@ -92,7 +92,7 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     const submitButton = this.page.locator(
       this.locators.administrationPage.createBannerSubmitButton
     );
-    await submitButton.click();
+    await this.clickAndWaitForApi(submitButton, /^POST \/api\/banners\/?$/);
   }
 
   // FIELDS ------------------------------------------------------------------------------
@@ -142,7 +142,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
   }
 
   async waitForSubmission() {
-    await this.page.waitForLoadState("networkidle");
     await this.expect(
       this.page.locator(this.locators.administrationPage.bannersSearchResultsSection)
     ).toBeVisible();

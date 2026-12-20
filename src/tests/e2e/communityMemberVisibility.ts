@@ -24,6 +24,7 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
         await loginAs("anonymous");
         await expect(async () => {
           await communityDetailPage.openPage(community.slug, "members");
+          await expect(communityDetailPage.membersLoaded).toBeVisible();
           await expect(communityDetailPage.memberRow(users.user.name)).toHaveCount(
             visibility === "Public" ? 1 : 0,
             { timeout: 2_000 }

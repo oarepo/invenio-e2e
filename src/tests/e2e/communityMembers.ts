@@ -32,14 +32,11 @@ export function communityMembersTests(test: InvenioTest) {
       const community = await createCommunity(api);
       await inviteMember(api, community, await apiAs("member"), "curator");
 
-      // As the invited user, decline all requests until "All done!" appears
+      // As the invited user, decline the invitation (the worker's only open request)
       await loginAs("member");
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.navigateToRequests();
-
-      while (!(await myDashboardPage.allDoneMessage.isVisible())) {
-        await myDashboardPage.declineRequestAtIndex(0);
-      }
+      await myDashboardPage.declineRequestAtIndex(0);
 
       await expect(myDashboardPage.allDoneMessage).toBeVisible();
     });

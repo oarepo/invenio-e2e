@@ -151,8 +151,8 @@ npm run build-translations -- -l cs
    Don't use `invenio-cli run` for the tests: its single-process Flask dev server
    sometimes never answers a request when tests navigate in parallel (about one full
    run in three had a test hang for 2 minutes), and it is the bottleneck for more
-   Playwright workers. With Granian, 8 Playwright workers (`--workers 8`) take ≈ 18 s
-   instead of ≈ 29 s with 4.
+   Playwright workers. With Granian, the default 8 Playwright workers take ≈ 18 s
+   (≈ 29 s with 4).
 
 8. Run tests:
 
@@ -173,7 +173,7 @@ How a test run works:
 - Read-only tests use the data loaded from `fixtures/*.yaml`. Tests that change data
   create their own through the REST API (`api` / `apiAs` fixtures and the helpers in
   `src/fixtures/seed.ts`, e.g. `createCommunity`, `createRecord`, `addMember`).
-- Tests run in parallel (`fullyParallel: true`, 4 workers; change with `--workers`).
+- Tests run in parallel (`fullyParallel: true`, 8 workers locally and 2 on CI; change with `--workers`, at most the number of user sets).
 
 Tests can be filtered with the following tags:
 

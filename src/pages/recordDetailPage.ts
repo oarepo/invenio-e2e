@@ -223,10 +223,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async confirmShareAdd(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareAddButton);
-    await btn.click(); // waits until enabled
-
-    // Optional: wait for the share list to update
-    await this.page.waitForLoadState("networkidle");
+    await this.clickAndWaitForApi(btn, /^POST \/api\/records\/[^/]+\/access\/grants$/);
   }
 
   // VERIFICATION ------------------------------------------------------------------------

@@ -59,14 +59,18 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
 
   async acceptRequestAtIndex(index: number): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.acceptButton(index)).click();
-    await this.page.locator(this.locators.myDashboardPage.acceptConfirmButton).click();
-    await this.page.waitForLoadState("networkidle");
+    await this.clickAndWaitForApi(
+      this.page.locator(this.locators.myDashboardPage.acceptConfirmButton),
+      /^POST \/api\/requests\/[^/]+\/actions\/accept$/
+    );
   }
 
   async declineRequestAtIndex(index: number): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.declineButton(index)).click();
-    await this.page.locator(this.locators.myDashboardPage.declineConfirmButton).click();
-    await this.page.waitForLoadState("networkidle");
+    await this.clickAndWaitForApi(
+      this.page.locator(this.locators.myDashboardPage.declineConfirmButton),
+      /^POST \/api\/requests\/[^/]+\/actions\/decline$/
+    );
   }
 
   // VERIFICATIONS -----------------------------------------------------------------------
@@ -82,6 +86,11 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    */
   recordTitle(title: string): Locator {
     return this.visible(this.locators.myDashboardPage.recordTitle(title));
+  }
+
+  /** The uploads list once loaded (check it before checking that a record is absent). */
+  get uploadsLoaded(): Locator {
+    return this.visible(this.locators.myDashboardPage.uploadsLoaded);
   }
 
   /** The first record in the dashboard list. */

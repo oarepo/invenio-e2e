@@ -51,6 +51,28 @@ export class BasePage<
   }
 
   /**
+   * Clicks and waits for the API call that the click sends; fails if the call fails.
+   * Use it for clicks that only send a request (no navigation):
+   * `waitForLoadState("networkidle")` returns at once there, as the page is still idle.
+   * @param target Element to click.
+   * @param call Pattern matched against "METHOD /path" of the call, e.g.
+   * `/^DELETE \/api\/communities\/[^/]+\/members$/`. Redirects are skipped.
+   */
+  protected async clickAndWaitForApi(target: Locator, call: RegExp): Promise<void> {
+    const response = this.page.waitForResponse(
+      (r) =>
+        call.test(`${r.request().method()} ${new URL(r.url()).pathname}`) &&
+        (r.status() < 300 || r.status() >= 400)
+    );
+    await target.click();
+    const r = await response;
+    this.expect(
+      r.ok(),
+      `${r.request().method()} ${r.url()}: ${r.status()}`
+    ).toBeTruthy();
+  }
+
+  /**
    * Validates that the loaded page has a logo link in the header.
    */
   async validatePageLoaded(): Promise<void> {
