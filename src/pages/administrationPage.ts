@@ -1,3 +1,5 @@
+import { Locator } from "@playwright/test";
+
 import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
@@ -63,24 +65,22 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
   }
 
   /**
-   * Validates that a banner with the specified message is present in the search results.
+   * Validates that a banner with the specified message is in the search results.
    * @param message The banner message to search for.
    */
   async validateBannerIsPresent(message: string) {
-    const isPresent = await this.isBannerInSearchTable(message);
-    this.expect(isPresent).toBeTruthy();
+    await this.expect(this.bannerRow(message)).toBeVisible();
   }
 
   /**
    * Validates that a banner is displayed on a specific site page.
-   * Navigates to the specified URL path and checks if the banner is visible.
    * @param message The banner message to look for.
    * @param urlPath The URL path to navigate to.
    */
   async validateBannerPresentOnSite(message: string, urlPath: string) {
     await this.page.goto(urlPath);
     await super.validatePageLoaded();
-    this.expect(await this.isBannerPresentOnSite(message)).toBeTruthy();
+    await this.expect(this.bannerOnSite(message)).toBeVisible();
   }
 
   // BUTTONS -----------------------------------------------------------------------------
@@ -135,58 +135,29 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
   // VERIFICATION ------------------------------------------------------------------------
 
   /**
-   * Checks if a banner with the specified message is visible in the search results table.
-   * @param message The banner message to search for.
-   * @returns A promise that resolves to true if the banner is visible, false otherwise.
+   * A banner's row in the search results table.
+   * @param message Text shown in the banner.
    */
-  async isBannerInSearchTable(message: string) {
-    const searchResults = this.page.locator(
-      this.locators.administrationPage.bannersSearchResultsSection
-    );
-    const bannerRow = searchResults.locator(
-      this.locators.administrationPage.searchBannerRow(message)
-    );
-    // wait: the list / page renders after load
-    return bannerRow
-      .first()
-      .waitFor({ timeout: 10000 })
-      .then(
-        () => true,
-        () => false
-      );
+  bannerRow(message: string): Locator {
+    return this.page
+      .locator(this.locators.administrationPage.bannersSearchResultsSection)
+      .locator(this.locators.administrationPage.searchBannerRow(message))
+      .first();
   }
 
   /**
-   * Checks if a banner with the specified message is visible on the current site page.
-   * @param message The banner message to look for.
-   * @returns A promise that resolves to true if the banner is visible on the site, false otherwise.
+   * A banner shown on the site.
+   * @param message Text shown in the banner.
    */
-  async isBannerPresentOnSite(message: string) {
-    const bannerOnSite = this.page.locator(
-      this.locators.administrationPage.findBannerOnSite(message)
-    );
-    // wait: the list / page renders after load
-    return bannerOnSite
-      .first()
-      .waitFor({ timeout: 10000 })
-      .then(
-        () => true,
-        () => false
-      );
+  bannerOnSite(message: string): Locator {
+    return this.visible(this.locators.administrationPage.findBannerOnSite(message));
   }
 
-  /**
-   * Verfies that no banners are present in the search results.
-   * Checks for the empty results placeholder text.
-   */
-  async verifyNoBannersArePresent() {
-    const searchResults = this.page.locator(
-      this.locators.administrationPage.bannersSearchResultsSection
-    );
-    const emptyResults = searchResults.locator(
-      this.locators.administrationPage.bannersSearchResultsPlaceholderText
-    );
-    return emptyResults.isVisible({ timeout: 2000 });
+  /** The "no banners" placeholder in the search results. */
+  get noBannersPlaceholder(): Locator {
+    return this.page
+      .locator(this.locators.administrationPage.bannersSearchResultsSection)
+      .locator(this.locators.administrationPage.bannersSearchResultsPlaceholderText);
   }
 
   async waitForSubmission() {
@@ -208,7 +179,7 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
       this.locators.administrationPage.bannersSearchResultsSection
     );
     let hasBanners =
-      !(await this.verifyNoBannersArePresent()) &&
+      !(await this.noBannersPlaceholder.isVisible()) &&
       (await searchResults
         .locator(this.locators.administrationPage.bannersSearchResultsRows)
         .count()) > 0;
@@ -222,7 +193,7 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
         .locator(this.locators.administrationPage.bannersSearchResultsLoader)
         .waitFor({ state: "hidden" });
       hasBanners =
-        !(await this.verifyNoBannersArePresent()) &&
+        !(await this.noBannersPlaceholder.isVisible()) &&
         (await searchResults
           .locator(this.locators.administrationPage.bannersSearchResultsRows)
           .count()) > 0;

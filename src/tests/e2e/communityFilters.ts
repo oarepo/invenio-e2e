@@ -17,15 +17,15 @@ export function communityFiltersTests(test: InvenioTest) {
       await communityDetailPage.openPage(community.slug);
 
       // Initial results
-      expect(await communityDetailPage.isNumberPresent(3)).toBeTruthy();
+      await expect(communityDetailPage.resultsCount(3)).toBeVisible();
 
       const labels = ["Embargoed", "Metadata-only", "Open"];
       for (const label of labels) {
         await communityDetailPage.toggleFilterCheckbox(label);
-        expect(await communityDetailPage.isNumberPresent(1)).toBeTruthy();
+        await expect(communityDetailPage.resultsCount(1)).toBeVisible();
 
         await communityDetailPage.toggleFilterCheckbox(label);
-        expect(await communityDetailPage.isNumberPresent(3)).toBeTruthy();
+        await expect(communityDetailPage.resultsCount(3)).toBeVisible();
       }
     });
 
@@ -36,7 +36,7 @@ export function communityFiltersTests(test: InvenioTest) {
       const community = await createCommunityWithRecords(api);
       await communityDetailPage.openPage(community.slug);
 
-      expect(await communityDetailPage.isNumberPresent(3)).toBeTruthy();
+      await expect(communityDetailPage.resultsCount(3)).toBeVisible();
 
       // Resource type checkbox (e.g. Image)
       await communityDetailPage.toggleFilterCheckbox("Image");
@@ -45,16 +45,16 @@ export function communityFiltersTests(test: InvenioTest) {
       const labels = ["Embargoed", "Metadata-only", "Open"];
       for (const label of labels) {
         await communityDetailPage.toggleFilterCheckbox(label);
-        expect(await communityDetailPage.isNumberPresent(1)).toBeTruthy();
+        await expect(communityDetailPage.resultsCount(1)).toBeVisible();
 
         await communityDetailPage.toggleFilterCheckbox(label);
-        expect(await communityDetailPage.isNumberPresent(3)).toBeTruthy();
+        await expect(communityDetailPage.resultsCount(3)).toBeVisible();
       }
 
       // Combine Open + Embargoed -> expect 2
       await communityDetailPage.toggleFilterCheckbox("Open");
       await communityDetailPage.toggleFilterCheckbox("Embargoed");
-      expect(await communityDetailPage.isNumberPresent(2)).toBeTruthy();
+      await expect(communityDetailPage.resultsCount(2)).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -71,10 +71,10 @@ export function communityFiltersTests(test: InvenioTest) {
       await waitForCommunityRecords(api, community, 2, { allVersions: true });
 
       await communityDetailPage.openPage(community.slug);
-      expect(await communityDetailPage.isNumberPresent(1)).toBeTruthy();
+      await expect(communityDetailPage.resultsCount(1)).toBeVisible();
 
       await communityDetailPage.toggleViewAllVersions();
-      expect(await communityDetailPage.isNumberPresent(2)).toBeTruthy();
+      await expect(communityDetailPage.resultsCount(2)).toBeVisible();
     });
   });
 }

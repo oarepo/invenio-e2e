@@ -1,3 +1,5 @@
+import { Locator } from "@playwright/test";
+
 import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
@@ -72,12 +74,11 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Checks if the "Decline" button is present for a request at a given index.
+   * The "Decline" button of a request.
    * @param index Index of the request (default 0).
-   * @returns True if present, false otherwise.
    */
-  async isDeclineButtonPresent(index = 0): Promise<boolean> {
-    return this.isPresent(this.locators.myDashboardPage.declineButton(index));
+  declineButton(index = 0): Locator {
+    return this.visible(this.locators.myDashboardPage.declineButton(index));
   }
 
   /**
@@ -115,53 +116,27 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
 
   // VERIFICATIONS -----------------------------------------------------------------------
 
-  /**
-   * Verifies that a record with the given title is absent from the dashboard.
-   * @param recordTitle The title of the record to check.
-   * @returns True if absent, false otherwise.
-   */
-  async verifyRecordIsAbsent(recordTitle: string): Promise<boolean> {
-    return (await this.page.locator(`text=${recordTitle}`).count()) === 0;
+  /** The "All done!" message shown when there are no open requests. */
+  get allDoneMessage(): Locator {
+    return this.visible(this.locators.myDashboardPage.allDoneMessage);
+  }
+
+  /** Label marking a record that has an unpublished new version. */
+  get newVersionDraftLabel(): Locator {
+    return this.visible(this.locators.myDashboardPage.newVersionDraftLabel);
   }
 
   /**
-   * Checks if the "All Done" message is present on the dashboard.
-   * @returns True if the message is visible, false otherwise.
+   * A record in the dashboard list, by title (use `toBeVisible` / `toHaveCount(0)`).
+   * @param title Title as shown in the list.
    */
-  async isAllDoneMessagePresent(): Promise<boolean> {
-    return this.page.locator(this.locators.myDashboardPage.allDoneMessage).isVisible();
+  recordTitle(title: string): Locator {
+    return this.visible(this.locators.myDashboardPage.recordTitle(title));
   }
 
-  /**
-   * Checks if the "New Version Draft" label is present.
-   * @returns True if present, false otherwise.
-   */
-  async isNewVersionDraftLabelPresent(): Promise<boolean> {
-    try {
-      await this.page.waitForSelector(
-        this.locators.myDashboardPage.newVersionDraftLabel,
-        {
-          state: "visible",
-          timeout: 5000,
-        }
-      );
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Checks if a record title in the dashboard matches the given string.
-   * @param title The expected record title.
-   * @returns True if matching record is found, false otherwise.
-   */
-  async isRecordTitleMatching(title: string): Promise<boolean> {
-    return this.isPresent(this.locators.myDashboardPage.recordTitle(title));
-  }
-
-  async isAnyRecordVisible(): Promise<boolean> {
-    return this.isPresent(this.locators.myDashboardPage.firstRecordDetail);
+  /** The first record in the dashboard list. */
+  get firstRecord(): Locator {
+    return this.visible(this.locators.myDashboardPage.firstRecordDetail);
   }
 
   async getFirstRecordTitle(): Promise<string> {
@@ -170,13 +145,5 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
       .first();
     const txt = await first.textContent();
     return txt?.trim() ?? "";
-  }
-
-  async isRecordTitleAbsent(title: string): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.myDashboardPage.recordTitle(title))
-        .count()) === 0
-    );
   }
 }

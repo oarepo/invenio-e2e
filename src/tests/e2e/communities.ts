@@ -48,8 +48,7 @@ export function newCommunityTests(test: InvenioTest) {
       await communitySearchPage.selectSortOption("Oldest");
 
       // Verify sorting selection
-      const isOldestSelected = await communitySearchPage.isSortOptionSelected("Oldest");
-      expect(isOldestSelected).toBeTruthy();
+      await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
     });
 
     //-----------------------------------------------------------------------------------
@@ -142,21 +141,18 @@ export function newCommunityTests(test: InvenioTest) {
       await communityDetailPage.openPage(community.slug);
 
       // Verify the number of found results (3)
-      const isThreeResultsPresent = await communityDetailPage.isNumberPresent(3);
-      expect(isThreeResultsPresent).toBeTruthy();
+      await expect(communityDetailPage.resultsCount(3)).toBeVisible();
 
       const checkboxLabels = ["Embargoed", "Metadata-only", "Open"];
 
       for (const label of checkboxLabels) {
         // Toggle filter on and validate the number of results (1)
         await communityDetailPage.toggleAccessStatusCheckbox(label);
-        const isOneResultPresent = await communityDetailPage.isNumberPresent(1);
-        expect(isOneResultPresent).toBeTruthy();
+        await expect(communityDetailPage.resultsCount(1)).toBeVisible();
 
         // Toggle filter off and validate the number of results (3)
         await communityDetailPage.toggleAccessStatusCheckbox(label);
-        const isThreeResultsAfterUncheck = await communityDetailPage.isNumberPresent(3);
-        expect(isThreeResultsAfterUncheck).toBeTruthy();
+        await expect(communityDetailPage.resultsCount(3)).toBeVisible();
       }
     });
   });

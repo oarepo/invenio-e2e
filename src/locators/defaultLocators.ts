@@ -233,6 +233,10 @@ export const locators = {
     submitForReviewConfirmButton: 'button:has-text("Submit record for review")',
     submittedStatusLabel: 'div.ui.label:has-text("Submitted")',
 
+    /** Any validation error in the deposit form (field, message box or pointing label). */
+    validationErrors:
+      ".field.error, div.ui.error.message, .ui.pointing.red.basic.label",
+
     /**
      * Returns a selector for a toast notification containing given text.
      * @param text Text contained in the toast message.

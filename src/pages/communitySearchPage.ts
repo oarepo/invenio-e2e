@@ -1,3 +1,5 @@
+import { Locator } from "@playwright/test";
+
 import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
@@ -25,16 +27,8 @@ export class CommunitySearchPage<T extends Locators = Locators> extends BasePage
 
   // VERIFICATION ------------------------------------------------------------------------
 
-  /**
-   * Verifies whether the given sort option is selected.
-   * @param option The name of the option to verify.
-   * @returns True if the option is selected, otherwise false.
-   */
-  async isSortOptionSelected(option: string): Promise<boolean> {
-    const selectedTextLocator = this.page
-      .locator(this.locators.communitySearchPage.sortOptionSelected)
-      .first();
-    const text = await selectedTextLocator.textContent();
-    return text?.trim() === option;
+  /** The currently selected sort option (use `toHaveText`). */
+  get selectedSortOption(): Locator {
+    return this.visible(this.locators.communitySearchPage.sortOptionSelected);
   }
 }

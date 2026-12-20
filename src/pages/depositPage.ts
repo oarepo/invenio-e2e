@@ -89,13 +89,9 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     await confirm.click();
   }
 
-  /**
-   * Verifies the "Submitted" status label is visible on the record page.
-   */
-  async isSubmittedStatusVisible(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.uploadPage.submittedStatusLabel)
-      .isVisible();
+  /** The "Submitted" status label on the record page. */
+  get submittedStatusLabel(): Locator {
+    return this.visible(this.locators.uploadPage.submittedStatusLabel);
   }
 
   // VALIDATION -------------------------------------------------------------------------
@@ -578,10 +574,9 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     await field.fill(text);
   }
 
-  async hasValidationErrors(): Promise<boolean> {
-    return this.isPresent(
-      ".field.error, div.ui.error.message, .ui.pointing.red.basic.label"
-    );
+  /** Any validation error shown in the deposit form. */
+  get validationErrors(): Locator {
+    return this.visible(this.locators.uploadPage.validationErrors);
   }
 
   async confirmPublicationIfPresent(): Promise<void> {

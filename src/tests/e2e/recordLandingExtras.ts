@@ -62,8 +62,8 @@ export function recordLandingExtrasTests(test: InvenioTest) {
       await recordDetailPage.clickDownloadAll();
       await recordDetailPage.clickPreview();
 
-      expect(await recordDetailPage.isPreviewContainerVisible()).toBeTruthy();
-      expect(await recordDetailPage.isPreviewIframeInsideContainer()).toBeTruthy();
+      await expect(recordDetailPage.filesPreviewContainer).toBeVisible();
+      await expect(recordDetailPage.filesPreviewIframe).toBeVisible();
     });
   });
 }

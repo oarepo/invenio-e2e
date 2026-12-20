@@ -1,4 +1,4 @@
-import { Expect, Page } from "@playwright/test";
+import { Expect, Locator, Page } from "@playwright/test";
 
 import { AllPages } from ".";
 import { Locators } from "../locators";
@@ -125,21 +125,12 @@ export class BasePage<
   }
 
   /**
-   * Waits (up to `timeout`) for a visible element matching the selector.
-   * Use for positive presence checks; for absence use `count()` or `expect.poll`.
+   * The first visible element matching the selector, for web-first assertions:
+   * `await expect(page.visible(sel)).toBeVisible()` / `.toHaveCount(0)`.
    * @param selector Locator selector string.
-   * @param timeout Max wait in ms.
-   * @returns True if the element appeared, false otherwise.
+   * @returns Locator of the first visible match.
    */
-  protected async isPresent(selector: string, timeout = 10000): Promise<boolean> {
-    return this.page
-      .locator(selector)
-      .filter({ visible: true })
-      .first()
-      .waitFor({ timeout })
-      .then(
-        () => true,
-        () => false
-      );
+  protected visible(selector: string): Locator {
+    return this.page.locator(selector).filter({ visible: true }).first();
   }
 }

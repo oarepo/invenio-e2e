@@ -28,7 +28,7 @@ export function recordsCrudTests(test: InvenioTest) {
 
       // Go to dashboard and verify record exists (basic smoke)
       await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isAnyRecordVisible()).toBeTruthy();
+      await expect(myDashboardPage.firstRecord).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -46,7 +46,7 @@ export function recordsCrudTests(test: InvenioTest) {
       await depositPage.confirmPublicationIfPresent();
 
       // Verify validation errors are displayed
-      expect(await depositPage.hasValidationErrors()).toBeTruthy();
+      await expect(depositPage.validationErrors).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -80,7 +80,7 @@ export function recordsCrudTests(test: InvenioTest) {
 
       // Verify record is gone from dashboard list
       await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isRecordTitleAbsent(draft.title)).toBeTruthy();
+      await expect(myDashboardPage.recordTitle(draft.title)).toHaveCount(0);
     });
   });
 }

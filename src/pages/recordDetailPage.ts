@@ -1,3 +1,5 @@
+import { Locator } from "@playwright/test";
+
 import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
@@ -73,13 +75,9 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     await btn.click();
   }
 
-  async isEditButtonVisible(): Promise<boolean> {
-    const btn = this.page.locator(this.locators.recordDetailPage.editButton);
-    try {
-      return await btn.isVisible();
-    } catch {
-      return false;
-    }
+  /** The "Edit" button in the record management panel. */
+  get editButton(): Locator {
+    return this.visible(this.locators.recordDetailPage.editButton);
   }
 
   /**
@@ -239,93 +237,49 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
 
   // VERIFICATION ------------------------------------------------------------------------
 
-  /**
-   * Checks whether Version v2 item is present (active) in the Versions section.
-   * @returns True if Version v2 is present, otherwise false.
-   */
-  async isVersionV2Present(): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.versionV2ActiveLabel);
+  /** The active "Version v2" item in the Versions section. */
+  get versionV2ActiveLabel(): Locator {
+    return this.visible(this.locators.recordDetailPage.versionV2ActiveLabel);
   }
 
-  /**
-   * Checks whether the Version v1 label is present on the Version v1 landing page.
-   * @returns True if Version v1 label is present, otherwise false.
-   */
-  async isVersionV1Present(): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.versionV1HeaderLabel);
+  /** The "Version v1" label on the v1 landing page. */
+  get versionV1HeaderLabel(): Locator {
+    return this.visible(this.locators.recordDetailPage.versionV1HeaderLabel);
   }
 
-  /**
-   * Checks whether Embargoed label is visible.
-   */
-  async isEmbargoedLabelPresent(): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.embargoedLabel);
+  /** The "Embargoed" access label. */
+  get embargoedLabel(): Locator {
+    return this.visible(this.locators.recordDetailPage.embargoedLabel);
   }
 
-  /**
-   * Checks whether Embargoed status section is visible.
-   */
-  async isEmbargoedStatusSectionPresent(): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.embargoedStatusSection);
+  /** The embargo section of the access status box. */
+  get embargoedStatusSection(): Locator {
+    return this.visible(this.locators.recordDetailPage.embargoedStatusSection);
   }
 
-  /**
-   * Checks whether Restricted label is visible within a timeout.
-   * @param timeoutMs Timeout in ms (default 10s).
-   */
-  async isRestrictedLabelPresent(timeoutMs: number = 10000): Promise<boolean> {
-    const locator = this.page.locator(this.locators.recordDetailPage.restrictedLabel);
-    try {
-      await locator.waitFor({ state: "visible", timeout: timeoutMs });
-      return true;
-    } catch {
-      return false;
-    }
+  /** The "Restricted" access label. */
+  get restrictedLabel(): Locator {
+    return this.visible(this.locators.recordDetailPage.restrictedLabel);
   }
 
-  /**
-   * Checks whether record access status section is visible.
-   */
-  async isRecordAccessStatusSectionPresent(): Promise<boolean> {
-    const locator = this.page.locator(
-      this.locators.recordDetailPage.recordAccessStatusSection
-    );
-    try {
-      await locator.waitFor({ state: "visible" });
-      return true;
-    } catch {
-      return false;
-    }
+  /** The record access status box. */
+  get recordAccessStatusSection(): Locator {
+    return this.visible(this.locators.recordDetailPage.recordAccessStatusSection);
   }
 
-  /**
-   * Checks whether the restricted files message is visible within a timeout.
-   * @param timeoutMs Timeout in ms (default 10s).
-   */
-  async checkRestrictedMessagePresence(timeoutMs: number = 10000): Promise<boolean> {
-    const locator = this.page.locator(
-      this.locators.recordDetailPage.restrictedFilesMessage
-    );
-    try {
-      await locator.waitFor({ state: "visible", timeout: timeoutMs });
-      return true;
-    } catch {
-      return false;
-    }
+  /** The "files are restricted" message. */
+  get restrictedFilesMessage(): Locator {
+    return this.visible(this.locators.recordDetailPage.restrictedFilesMessage);
   }
 
-  /**
-   * Checks whether the preview container (accordion panel) is visible.
-   */
-  async isPreviewContainerVisible(): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.filesPreviewContainer);
+  /** Accordion panel that holds the file preview. */
+  get filesPreviewContainer(): Locator {
+    return this.visible(this.locators.recordDetailPage.filesPreviewContainer);
   }
 
-  /**
-   * Checks whether the preview iframe exists inside the preview container.
-   */
-  async isPreviewIframeInsideContainer(): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.filesPreviewIframe);
+  /** Iframe that renders the previewed file. */
+  get filesPreviewIframe(): Locator {
+    return this.visible(this.locators.recordDetailPage.filesPreviewIframe);
   }
 
   /**
@@ -338,51 +292,36 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
   }
 
   /**
-   * Checks whether the given email appears in the user suggestions list.
-   * @param email
+   * A user suggestion in the share dialog.
+   * @param email Email (or name) of the user.
    */
-  async isUserSuggested(email: string): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.shareUserSuggestion(email));
+  shareUserSuggestion(email: string): Locator {
+    return this.visible(this.locators.recordDetailPage.shareUserSuggestion(email));
   }
 
   /**
-   * Checks whether the given email is present in the share list (after adding).
-   * @param email
+   * A user's row in the share list.
+   * @param name Name (or email) of the user.
    */
-  async isUserInShareList(email: string): Promise<boolean> {
-    return this.isPresent(this.locators.recordDetailPage.shareRowByEmail(email));
+  shareRow(name: string): Locator {
+    return this.visible(this.locators.recordDetailPage.shareRowByEmail(name));
   }
 
   /**
-   * Checks whether a given user row contains the expected permission label.
-   * @param email User email.
-   * @param permission Permission label (e.g. "Can edit").
+   * The permission cell of a user in the share list (use `toContainText("Can edit")`).
+   * @param name Name (or email) of the user.
    */
-  async isPermissionPresent(
-    email: string,
-    permission: "Can view" | "Can edit"
-  ): Promise<boolean> {
-    const cell = this.page.locator(
-      this.locators.recordDetailPage.sharePermissionByEmail(email)
-    );
-    try {
-      await cell.waitFor({ state: "visible" });
-      const text = (await cell.textContent())?.trim() ?? "";
-      return text.includes(permission);
-    } catch {
-      return false;
-    }
+  sharePermission(name: string): Locator {
+    return this.visible(this.locators.recordDetailPage.sharePermissionByEmail(name));
   }
 
-  async isManagementMenuVisible(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.communityDetailPage.recordManagementMenu)
-      .isVisible();
+  /** Panel with the Edit / New version / Share buttons. */
+  get managementMenu(): Locator {
+    return this.visible(this.locators.communityDetailPage.recordManagementMenu);
   }
 
-  async isSubmittedForReviewLabelVisible(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.recordDetailPage.submittedForReviewLabel)
-      .isVisible();
+  /** Label shown while the record waits for community review. */
+  get submittedForReviewLabel(): Locator {
+    return this.visible(this.locators.recordDetailPage.submittedForReviewLabel);
   }
 }

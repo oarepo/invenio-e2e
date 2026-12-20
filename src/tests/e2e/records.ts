@@ -29,14 +29,14 @@ export function recordLandingPageTests(test: InvenioTest) {
 
       // The new version's landing page shows v2 and links to v1
       const recordTitle = await recordDetailPage.getRecordTitle();
-      expect(await recordDetailPage.isVersionV2Present()).toBeTruthy();
+      await expect(recordDetailPage.versionV2ActiveLabel).toBeVisible();
       await recordDetailPage.clickVersionV1();
-      expect(await recordDetailPage.isVersionV1Present()).toBeTruthy();
+      await expect(recordDetailPage.versionV1HeaderLabel).toBeVisible();
 
       // Navigate to dashboard, enable "View all versions" and find the record
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.clickVersionsToggle();
-      expect(await myDashboardPage.isRecordTitleMatching(recordTitle)).toBeTruthy();
+      await expect(myDashboardPage.recordTitle(recordTitle)).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -54,21 +54,19 @@ export function recordLandingPageTests(test: InvenioTest) {
 
       // Select "Oldest" and verify
       await communitySearchPage.selectSortOption("Oldest");
-      expect(await communitySearchPage.isSortOptionSelected("Oldest")).toBeTruthy();
+      await expect(communitySearchPage.selectedSortOption).toHaveText("Oldest");
 
       // Select "Newest" and verify
       await communitySearchPage.selectSortOption("Newest");
-      expect(await communitySearchPage.isSortOptionSelected("Newest")).toBeTruthy();
+      await expect(communitySearchPage.selectedSortOption).toHaveText("Newest");
 
       // Select "Version" and verify
       await communitySearchPage.selectSortOption("Version");
-      expect(await communitySearchPage.isSortOptionSelected("Version")).toBeTruthy();
+      await expect(communitySearchPage.selectedSortOption).toHaveText("Version");
 
       // Select "Most viewed" and verify
       await communitySearchPage.selectSortOption("Most viewed");
-      expect(
-        await communitySearchPage.isSortOptionSelected("Most viewed")
-      ).toBeTruthy();
+      await expect(communitySearchPage.selectedSortOption).toHaveText("Most viewed");
     });
 
     //-----------------------------------------------------------------------------------
@@ -92,12 +90,12 @@ export function recordLandingPageTests(test: InvenioTest) {
       await recordDetailPage.confirmShareAdd();
 
       // Verify that the user appears in the share list (shown by full name)
-      expect(await recordDetailPage.isUserInShareList(user.name)).toBeTruthy();
+      await expect(recordDetailPage.shareRow(user.name)).toBeVisible();
 
       // Verify that the user has the correct permission
-      expect(
-        await recordDetailPage.isPermissionPresent(user.name, "Can edit")
-      ).toBeTruthy();
+      await expect(recordDetailPage.sharePermission(user.name)).toContainText(
+        "Can edit"
+      );
     });
   });
 }

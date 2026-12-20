@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { Locator, expect } from "@playwright/test";
 
 import { Locators } from "../locators";
 import { BasePage } from "./basePage";
@@ -161,14 +161,17 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await this.page.waitForLoadState("networkidle");
   }
 
-  async isInvitationPresent(email: string): Promise<boolean> {
-    return this.isPresent(
-      this.locators.communityDetailPage.invitationRowByEmail(email)
-    );
+  /**
+   * Row of a pending invitation.
+   * @param name Name (or email) of the invited user.
+   */
+  invitationRow(name: string): Locator {
+    return this.visible(this.locators.communityDetailPage.invitationRowByEmail(name));
   }
 
-  async isYouLabelPresent(): Promise<boolean> {
-    return this.isPresent(this.locators.communityDetailPage.youLabel);
+  /** The "You" label next to the current user in the members list. */
+  get youLabel(): Locator {
+    return this.visible(this.locators.communityDetailPage.youLabel);
   }
 
   async leaveCommunity(): Promise<void> {
@@ -180,16 +183,17 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await this.page.waitForLoadState("networkidle");
   }
 
-  async isLeaveCommunityMessageVisible(): Promise<boolean> {
-    return this.isPresent(this.locators.communityDetailPage.leaveCommunityMessage);
+  /** The confirmation message shown after leaving the community. */
+  get leaveCommunityMessage(): Locator {
+    return this.visible(this.locators.communityDetailPage.leaveCommunityMessage);
   }
 
-  async isMemberPresent(email: string): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.communityDetailPage.memberRowByEmail(email))
-        .count()) > 0
-    );
+  /**
+   * Row of a member in the members list.
+   * @param name Name (or email) of the member.
+   */
+  memberRow(name: string): Locator {
+    return this.visible(this.locators.communityDetailPage.memberRowByEmail(name));
   }
 
   async removeMemberByEmail(email: string): Promise<void> {
@@ -339,14 +343,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   }
 
   /**
-   * Verifies that the results count label with the given number is visible.
-   * @param expectedNumber Expected number shown in the results count label.
-   * @returns True if visible, otherwise false.
+   * The "N results found" label for the given number.
+   * @param count Expected number of results.
    */
-  async isNumberPresent(expectedNumber: number): Promise<boolean> {
-    return this.isPresent(
-      this.locators.communityDetailPage.resultsCount(expectedNumber)
-    );
+  resultsCount(count: number): Locator {
+    return this.visible(this.locators.communityDetailPage.resultsCount(count));
   }
 
   // ACTIONS -----------------------------------------------------------
@@ -430,16 +431,9 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await expect(label.first()).toBeVisible();
   }
 
-  async hasMemberRole(email: string, role: string): Promise<boolean> {
-    const row = this.page.locator(
-      this.locators.communityDetailPage.memberRowByEmail(email)
-    );
-    const txt = (await row.textContent()) ?? "";
-    return txt.includes(role);
-  }
-
-  async hasAnyClosedRequest(): Promise<boolean> {
-    return this.isPresent(this.locators.communityDetailPage.closedRequestsResults);
+  /** First item in the (closed) requests results. */
+  get requestResults(): Locator {
+    return this.visible(this.locators.communityDetailPage.closedRequestsResults);
   }
 
   async getCurationPolicyText(): Promise<string> {
@@ -462,22 +456,8 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     );
   }
 
-  /**
-   * Verifies that no records are visible in the community listing.
-   * Used after logout when restricted records should not be listed.
-   */
-  async verifyRestrictedRecordNotPresent(): Promise<boolean> {
-    const noMsg = this.page.locator(
-      this.locators.communityDetailPage.communityNoRecordsMessage
-    );
-    if (await noMsg.isVisible().catch(() => false)) return true;
-
-    const items = this.page.locator(
-      this.locators.communityDetailPage.communityRecordsListItems
-    );
-    const count = await items.count();
-
-    // If nothing is listed, consider it "not present"
-    return count === 0;
+  /** The "no records" message of an empty community. */
+  get noRecordsMessage(): Locator {
+    return this.visible(this.locators.communityDetailPage.communityNoRecordsMessage);
   }
 }

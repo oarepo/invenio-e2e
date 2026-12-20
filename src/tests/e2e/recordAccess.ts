@@ -24,18 +24,18 @@ export function recordAccessTests(test: InvenioTest) {
       await depositPage.confirmPublication();
 
       // Verify restricted label + access status section on landing page
-      expect(await recordDetailPage.isRestrictedLabelPresent()).toBeTruthy();
-      expect(await recordDetailPage.isRecordAccessStatusSectionPresent()).toBeTruthy();
+      await expect(recordDetailPage.restrictedLabel).toBeVisible();
+      await expect(recordDetailPage.recordAccessStatusSection).toBeVisible();
 
       // As anonymous, the restricted record is not visible in the community listing
       // (re-open until the search index caught up with the access change)
       await loginAs("anonymous");
-      await expect
-        .poll(async () => {
-          await communityDetailPage.openPage(community.slug);
-          return await communityDetailPage.verifyRestrictedRecordNotPresent();
-        })
-        .toBeTruthy();
+      await expect(async () => {
+        await communityDetailPage.openPage(community.slug);
+        await expect(communityDetailPage.noRecordsMessage).toBeVisible({
+          timeout: 2_000,
+        });
+      }).toPass();
     });
 
     //-----------------------------------------------------------------------------------
@@ -56,12 +56,12 @@ export function recordAccessTests(test: InvenioTest) {
       await depositPage.confirmPublication();
 
       // Verify restricted files message on landing page
-      expect(await recordDetailPage.checkRestrictedMessagePresence()).toBeTruthy();
+      await expect(recordDetailPage.restrictedFilesMessage).toBeVisible();
 
       // As anonymous, the record is visible but the files are restricted
       await loginAs("anonymous");
       await recordDetailPage.openPage(record.id);
-      expect(await recordDetailPage.checkRestrictedMessagePresence()).toBeTruthy();
+      await expect(recordDetailPage.restrictedFilesMessage).toBeVisible();
     });
   });
 }

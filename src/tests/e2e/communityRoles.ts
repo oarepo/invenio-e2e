@@ -24,7 +24,9 @@ export function communityRolesTests(test: InvenioTest) {
         // As the member, check the permission by the Edit button visibility
         await loginAs(role);
         await recordDetailPage.openPage(record.id);
-        expect(await recordDetailPage.isEditButtonVisible()).toBe(shouldSeeEdit);
+        await expect(recordDetailPage.editButton).toBeVisible({
+          visible: shouldSeeEdit,
+        });
       });
     }
   });

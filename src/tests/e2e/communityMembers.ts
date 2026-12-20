@@ -23,7 +23,7 @@ export function communityMembersTests(test: InvenioTest) {
 
       // Verify "You" label is present in the community members
       await communityDetailPage.openPage(community.slug, "members");
-      expect(await communityDetailPage.isYouLabelPresent()).toBeTruthy();
+      await expect(communityDetailPage.youLabel).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -37,11 +37,11 @@ export function communityMembersTests(test: InvenioTest) {
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.navigateToRequests();
 
-      while (!(await myDashboardPage.isAllDoneMessagePresent())) {
+      while (!(await myDashboardPage.allDoneMessage.isVisible())) {
         await myDashboardPage.declineRequestAtIndex(0);
       }
 
-      expect(await myDashboardPage.isAllDoneMessagePresent()).toBeTruthy();
+      await expect(myDashboardPage.allDoneMessage).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -58,7 +58,7 @@ export function communityMembersTests(test: InvenioTest) {
       // Go to Invitations and verify the invited member is present
       await communityDetailPage.openPage(community.slug, "invitations");
       // the invitations list shows the full name, not the email
-      expect(await communityDetailPage.isInvitationPresent(invitee.name)).toBeTruthy();
+      await expect(communityDetailPage.invitationRow(invitee.name)).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ export function communityMembersTests(test: InvenioTest) {
       await communityDetailPage.openPage(community.slug, "members");
       await communityDetailPage.leaveCommunity();
 
-      expect(await communityDetailPage.isLeaveCommunityMessageVisible()).toBeTruthy();
+      await expect(communityDetailPage.leaveCommunityMessage).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
@@ -84,17 +84,17 @@ export function communityMembersTests(test: InvenioTest) {
       await addMember(api, community, await apiAs("member"), "curator");
 
       await communityDetailPage.openPage(community.slug, "members");
-      expect(await communityDetailPage.isMemberPresent(memberName)).toBeTruthy();
+      await expect(communityDetailPage.memberRow(memberName)).toBeVisible();
 
       await communityDetailPage.removeMemberByEmail(memberName);
 
       // Re-open Members until the (search index based) list is refreshed
-      await expect
-        .poll(async () => {
-          await communityDetailPage.openPage(community.slug, "members");
-          return await communityDetailPage.isMemberPresent(memberName);
-        })
-        .toBeFalsy();
+      await expect(async () => {
+        await communityDetailPage.openPage(community.slug, "members");
+        await expect(communityDetailPage.memberRow(memberName)).toHaveCount(0, {
+          timeout: 2_000,
+        });
+      }).toPass();
     });
   });
 }

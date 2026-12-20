@@ -34,7 +34,7 @@ export function communitySettingsTests(test: InvenioTest) {
 
       // Defensive: verify some record exists on dashboard
       await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isAnyRecordVisible()).toBeTruthy();
+      await expect(myDashboardPage.firstRecord).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------

@@ -38,69 +38,69 @@ parent-directory
 
 1. Create a `pnpm-workspace.yaml` file in parent directory:
 
-    ```yaml
-    # pnpm-workspace.yaml
-    packages:
-      - <my-repository>/e2e
-      - invenio-e2e
-    ```
+   ```yaml
+   # pnpm-workspace.yaml
+   packages:
+     - <my-repository>/e2e
+     - invenio-e2e
+   ```
 
 2. Clone the `invenio-e2e` repository from GitHub:
 
-    ```bash
-    gh repo clone oarepo/invenio-e2e
-    # Switch to a feature branch if needed
-    ```
+   ```bash
+   gh repo clone oarepo/invenio-e2e
+   # Switch to a feature branch if needed
+   ```
 
 3. Create the `e2e` directory inside your repository:
 
-    ```bash
-    cp -r invenio-e2e/e2e <my-repository>/e2e
-    ```
+   ```bash
+   cp -r invenio-e2e/e2e <my-repository>/e2e
+   ```
 
 4. Install dependencies:
 
-    ```bash
-    cd <my-repository>/e2e
-    pnpm install
-    ```
+   ```bash
+   cd <my-repository>/e2e
+   pnpm install
+   ```
 
 5. Write the test data fixtures to your repository's `app_data` folder:
 
-    ```bash
-    cd <my-repository>/e2e
-    npx invenio-e2e-prepare-fixtures          # options: --sets 8 --target ../app_data --force
-    ```
+   ```bash
+   cd <my-repository>/e2e
+   npx invenio-e2e-prepare-fixtures          # options: --sets 8 --target ../app_data --force
+   ```
 
-    The script writes the users, communities and records the tests expect:
+   The script writes the users, communities and records the tests expect:
 
-    | File | Content |
-    |---|---|
-    | `users.yaml` | `user@demo.org` (API tests), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
-    | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`) |
-    | `records.yaml` | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`) |
+   | File               | Content                                                                                                                                                                                                                                |
+   | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `users.yaml`       | `user@demo.org` (API tests), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
+   | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`)                                                                                                                                                     |
+   | `records.yaml`     | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`)                                                                                                                                            |
 
-    Each worker acts as its own users, so parallel tests never share a user's
-    data (dashboard, requests) and can't hit InvenioRDM's per-user membership cache
-    from two places at once. `--sets` (default 8) is therefore the **maximum number of
-    workers**. With more workers, the setup fails and asks you to re-run the script.
+   Each worker acts as its own users, so parallel tests never share a user's
+   data (dashboard, requests) and can't hit InvenioRDM's per-user membership cache
+   from two places at once. `--sets` (default 8) is therefore the **maximum number of
+   workers**. With more workers, the setup fails and asks you to re-run the script.
 
-    InvenioRDM loads these files when the repository is set up
-    (`invenio-cli services setup`, which runs `invenio rdm-records fixtures`).
-    If your instance is already set up, load only the users (the script prints the
-    command). Re-running `invenio rdm-records fixtures` would create the records again.
+   InvenioRDM loads these files when the repository is set up
+   (`invenio-cli services setup`, which runs `invenio rdm-records fixtures`).
+   If your instance is already set up, load only the users (the script prints the
+   command). Re-running `invenio rdm-records fixtures` would create the records again.
 
-    Notes:
+   Notes:
 
-    * A file in `app_data` replaces the InvenioRDM default file with the same name.
-      The script does not overwrite files it did not generate (unless `--force`). If
-      your repository has its own `users.yaml`, `communities.yaml` or `records.yaml`,
-      merge the entries.
-    * Communities and records are created by background (Celery) tasks, so the worker
-      must be running (`invenio-cli run` starts it) before they appear.
-    * The naming of the per-worker users is defined in `scripts/users.js`. The static
-      users match the defaults in `src/config/env.ts`. If you change those, set the
-      matching `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
+   - A file in `app_data` replaces the InvenioRDM default file with the same name.
+     The script does not overwrite files it did not generate (unless `--force`). If
+     your repository has its own `users.yaml`, `communities.yaml` or `records.yaml`,
+     merge the entries.
+   - Communities and records are created by background (Celery) tasks, so the worker
+     must be running (`invenio-cli run` starts it) before they appear.
+   - The naming of the per-worker users is defined in `scripts/users.js`. The static
+     users match the defaults in `src/config/env.ts`. If you change those, set the
+     matching `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
 
 6. Add this to the `invenio.cfg` of your **test instance**:
 
@@ -136,36 +136,36 @@ npm run build-translations -- -l cs
 
 7. Run your server in another terminal:
 
-    ```bash
-    cd <my-repository>
-    invenio-cli run
-    ```
+   ```bash
+   cd <my-repository>
+   invenio-cli run
+   ```
 
 8. Run tests:
 
-    ```bash
-    cd <my-repository>/e2e
-    npx playwright test
-    ```
+   ```bash
+   cd <my-repository>/e2e
+   npx playwright test
+   ```
 
 How a test run works:
 
-* The `setup` project (`tests/auth.setup.ts`) logs in every test user once (via the
+- The `setup` project (`tests/auth.setup.ts`) logs in every test user once (via the
   REST API, for as many user sets as there are workers) and stores the sessions in
   `playwright/.auth/`. The `teardown` project logs them out at the end.
-* Every worker has its own users (`users` fixture: `users.reader.email`, `users.member.name`, …).
+- Every worker has its own users (`users` fixture: `users.reader.email`, `users.member.name`, …).
   UI tests start logged in as their worker's `user`. Suites that need another user use
   `test.use({ storageState: authFile("admin") })`, and tests switch users with the
   `loginAs("reader")` / `loginAs("anonymous")` fixture (cookie swap, no UI login).
-* Read-only tests use the data loaded from `fixtures/*.yaml`. Tests that change data
+- Read-only tests use the data loaded from `fixtures/*.yaml`. Tests that change data
   create their own through the REST API (`api` / `apiAs` fixtures and the helpers in
   `src/fixtures/seed.ts`, e.g. `createCommunity`, `createRecord`, `addMember`).
-* Tests run in parallel (`fullyParallel: true`, 4 workers; change with `--workers`).
+- Tests run in parallel (`fullyParallel: true`, 4 workers; change with `--workers`).
 
 Tests can be filtered with the following tags:
 
-* `@api` - run API tests
-* `@smoke` - run smoke tests
+- `@api` - run API tests
+- `@smoke` - run smoke tests
 
 Example:
 
@@ -180,6 +180,50 @@ Example:
 ### UI
 
 ### Translations
+
+## Locators, pages and tests
+
+The code is split into three layers. Each kind of change has one place:
+
+| What                                              | Where                                                                                         | Example                                                       |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Selector strings                                  | `src/locators/defaultLocators.ts`; a repository overrides them in its `e2e/locators/index.ts` | `embargoedLabel: "span.ui.label.access-status.embargoed"`     |
+| `Locator` getters and actions (click, fill, open) | Page classes in `src/pages/`                                                                  | `get embargoedLabel(): Locator`, `clickEdit()`                |
+| Assertions                                        | Tests in `src/tests/`                                                                         | `await expect(recordDetailPage.embargoedLabel).toBeVisible()` |
+
+Rules:
+
+- **Never put a selector string in a page or test.** Add it to the locators, so repositories with a different UI can override it.
+- **Pages return locators; tests assert.** A page exposes an element as a getter (or a method if it takes a parameter), built with `this.visible(this.locators.…)`. `visible()` returns the first visible match, so it is safe with `toBeVisible()` even if the selector matches several elements.
+- **Don't add `isXxx()` / `hasXxx()` methods that return `true`/`false`** for tests to check. Use Playwright's assertions (`toBeVisible`, `toHaveCount(0)`, `toHaveText`, `toContainText`, `toBeVisible({ visible: flag })`): they wait by themselves and a failure names the selector and shows what was found. A boolean method is fine only when code branches on it (e.g. `loginService.isUserLoggedIn`).
+- To retry after reloading (e.g. until the search index caught up), wrap the steps in `await expect(async () => { …; await expect(…).toBeVisible({ timeout: 2_000 }); }).toPass()`.
+
+Adding a check for a new element in this package:
+
+```ts
+// src/locators/defaultLocators.ts, in recordDetailPage
+doiBadge: "#record-doi-badge",
+
+// src/pages/recordDetailPage.ts
+/** The DOI badge in the record sidebar. */
+get doiBadge(): Locator {
+  return this.visible(this.locators.recordDetailPage.doiBadge);
+}
+
+// a test
+await expect(recordDetailPage.doiBadge).toContainText("10.");
+```
+
+In a repository, overriding a selector is enough to make the bundled tests work with your UI. The overrides are deep-merged into the defaults:
+
+```ts
+// e2e/locators/index.ts
+export const locators = {
+  recordDetailPage: { doiBadge: ".my-theme .doi" },
+};
+```
+
+For checks that only your repository needs, add the selector to the same file and use it in your own tests through the `locators` fixture: `await expect(page.locator(locators.recordDetailPage.myField)).toBeVisible()`.
 
 ## Development
 

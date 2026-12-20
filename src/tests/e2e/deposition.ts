@@ -172,8 +172,8 @@ export function depositionTests(test: InvenioTest) {
       await depositPage.confirmPublication();
 
       // Verify embargo status on the record landing page
-      expect(await recordDetailPage.isEmbargoedLabelPresent()).toBeTruthy();
-      expect(await recordDetailPage.isEmbargoedStatusSectionPresent()).toBeTruthy();
+      await expect(recordDetailPage.embargoedLabel).toBeVisible();
+      await expect(recordDetailPage.embargoedStatusSection).toBeVisible();
     });
   });
 }

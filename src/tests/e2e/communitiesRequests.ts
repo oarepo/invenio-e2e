@@ -17,7 +17,7 @@ export function communityRequestsTests(test: InvenioTest) {
 
       // Verify it ended up in Closed
       await communityDetailPage.navigateToClosedRequests();
-      expect(await communityDetailPage.hasAnyClosedRequest()).toBeTruthy();
+      await expect(communityDetailPage.requestResults).toBeVisible();
     });
   });
 }

@@ -22,12 +22,13 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
         // As anonymous, verify whether the user is visible in Members list
         // (anonymous sees no "You" label, so match the name; re-open until indexed)
         await loginAs("anonymous");
-        await expect
-          .poll(async () => {
-            await communityDetailPage.openPage(community.slug, "members");
-            return await communityDetailPage.isMemberPresent(users.user.name);
-          })
-          .toBe(visibility === "Public");
+        await expect(async () => {
+          await communityDetailPage.openPage(community.slug, "members");
+          await expect(communityDetailPage.memberRow(users.user.name)).toHaveCount(
+            visibility === "Public" ? 1 : 0,
+            { timeout: 2_000 }
+          );
+        }).toPass();
       });
     }
   });
