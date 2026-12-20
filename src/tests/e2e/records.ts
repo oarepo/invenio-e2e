@@ -44,12 +44,7 @@ export function recordLandingPageTests(test: InvenioTest) {
     test(
       "Communities - Search",
       { tag: "@readonly" },
-      async ({
-        homePage,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- registers the page homePage.submitSearch navigates to
-        searchPage,
-        communitySearchPage,
-      }) => {
+      async ({ homePage, communitySearchPage }) => {
         await homePage.openPage();
 
         // Trigger global search (should navigate to search results context)

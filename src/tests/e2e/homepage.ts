@@ -8,8 +8,7 @@ import { InvenioTest } from "../../fixtures";
  */
 export function homepageTests(test: InvenioTest) {
   test.describe("Homepage Tests", { tag: "@readonly" }, () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
+    test.beforeEach(async ({ homePage }) => {
       await homePage.openPage();
     });
 

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { expect } from "@playwright/test";
 
 import { FileObject, appConfig } from "../..";
@@ -66,12 +65,7 @@ export function depositionTests(test: InvenioTest) {
       await previewPage.verifyUploadedFile(expectedFile);
     });
 
-    test("Test multipart upload", async ({
-      homePage,
-      previewPage,
-      formService,
-      depositionData,
-    }) => {
+    test("Test multipart upload", async ({ homePage, formService, depositionData }) => {
       const depositPage = await homePage.selectNewUpload();
       const formDataWithLargeFile = {
         ...depositionData["recordWithFile"],
@@ -104,7 +98,6 @@ export function depositionTests(test: InvenioTest) {
 
     test("Try to save an empty record", async ({
       homePage,
-      previewPage,
       formService,
       depositionData,
     }) => {

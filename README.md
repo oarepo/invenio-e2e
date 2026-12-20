@@ -258,8 +258,8 @@ For checks that only your repository needs, add the selector to the same file an
 
 Adding a page:
 
-- **In this package:** write the class in `src/pages/`, export it from `src/pages/index.ts`, and add it to `AllPages` and `defaultPages` in the same file (the compiler checks that the class in `defaultPages` matches the `AllPages` entry). Fixtures and the `availablePages` registry are generated from `defaultPages`.
-- **In a repository:** register your page (or a subclass replacing a default one) in `e2e/fixtures/index.ts`, and declare it so other pages can reach it through `availablePages`:
+- **In this package:** write the class in `src/pages/`, export it from `src/pages/index.ts`, and add it to `AllPages` and `defaultPages` in the same file (the compiler checks that the class in `defaultPages` matches the `AllPages` entry). The page fixtures are generated from `defaultPages`.
+- **In a repository:** register your page (or a subclass replacing a default one) in `e2e/fixtures/index.ts` — one `registerPages` call with all of them — and declare new names in `AllPages`:
 
   ```ts
   export const test = invenio_test.extend({
@@ -273,6 +273,10 @@ Adding a page:
     }
   }
   ```
+
+Pages are created when first used, by the `availablePages` registry of the test: a test asks for the fixture (`async ({ myPage }) => …`), and a page that navigates elsewhere returns `this.availablePages.otherPage`. Both get the same instance, and a test doesn't need to request the pages it navigates to.
+
+The browser locale is Playwright's `locale` option: `test.use({ locale: "cs" })` sets the `Accept-Language` header and `navigator.language`, and the i18n service starts with that language.
 
 ## Development
 

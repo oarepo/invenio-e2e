@@ -13,8 +13,5 @@
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true
   },
-  "include": [
-    "src/**/*", 
-    "example-tests/**/*"
-  ]
+  "include": ["src/**/*"]
 }

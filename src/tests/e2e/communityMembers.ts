@@ -83,7 +83,7 @@ export function communityMembersTests(test: InvenioTest) {
       await communityDetailPage.openPage(community.slug, "members");
       await expect(communityDetailPage.memberRow(memberName)).toBeVisible();
 
-      await communityDetailPage.removeMemberByEmail(memberName);
+      await communityDetailPage.removeMember(memberName);
 
       // Re-open Members until the (search index based) list is refreshed
       await expect(async () => {

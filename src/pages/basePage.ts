@@ -17,7 +17,8 @@ export class BasePage<
 > {
   protected page: Page;
   protected locators: L;
-  protected availablePages: P;
+  /** the pages of this test, created when first used; see the `availablePages` fixture */
+  readonly availablePages: P;
   protected services: S;
   protected expect: Expect<ExpectExtension>;
 
@@ -111,7 +112,8 @@ export class BasePage<
    */
   async logout(): Promise<HomePage<L>> {
     const loginService = this.services.login;
-    const homePage = await loginService.logout();
+    // (cast: BasePage generics, see TODO "Simplify the services and page generics")
+    const homePage = await loginService.logout(this as unknown as BasePage<L>);
     this.expect(
       await loginService.isUserLoggedIn(),
       "User should be logged out after logout flow."

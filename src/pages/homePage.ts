@@ -112,13 +112,7 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
     const newUploadItem = this.page.locator(this.locators.homePage.newUploadMenuItem);
     await newUploadItem.click();
 
-    const depositPage = new DepositPage({
-      page: this.page,
-      locators: this.locators,
-      availablePages: this.availablePages,
-      services: this.services,
-      expect: this.expect,
-    });
+    const depositPage = this.availablePages.depositPage;
     await depositPage.validatePageLoaded();
     return depositPage;
   }

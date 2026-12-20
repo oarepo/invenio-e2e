@@ -52,9 +52,16 @@ export interface AllPages<L extends Locators = Locators> {
 
 export type AllPagesKeys = Extract<keyof AllPages, string>;
 
+/** Page classes by fixture name; each is checked against its `AllPages` entry. */
+export type PageClasses = {
+  [K in AllPagesKeys]?: new (
+    ...args: ConstructorParameters<typeof BasePage>
+  ) => AllPages[K];
+};
+
 /**
- * The page classes of this package, registered as fixtures. Each entry is
- * checked against `AllPages`; add a new page to both.
+ * The page classes of this package (the default of the `pages` fixture). Each entry
+ * is checked against `AllPages`; add a new page to both.
  */
 export const defaultPages = {
   homePage: HomePage,
@@ -69,8 +76,4 @@ export const defaultPages = {
   previewPage: PreviewPage,
   recordDetailPage: RecordDetailPage,
   administrationPage: AdministrationPage,
-} satisfies {
-  [K in AllPagesKeys]?: new (
-    ...args: ConstructorParameters<typeof BasePage>
-  ) => AllPages[K];
-};
+} satisfies PageClasses;

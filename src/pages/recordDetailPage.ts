@@ -278,7 +278,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @param name Name (or email) of the user.
    */
   shareRow(name: string): Locator {
-    return this.visible(this.locators.recordDetailPage.shareRowByEmail(name));
+    return this.visible(this.locators.recordDetailPage.shareRow(name));
   }
 
   /**
@@ -286,6 +286,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @param name Name (or email) of the user.
    */
   sharePermission(name: string): Locator {
-    return this.visible(this.locators.recordDetailPage.sharePermissionByEmail(name));
+    return this.visible(this.locators.recordDetailPage.sharePermission(name));
   }
 }

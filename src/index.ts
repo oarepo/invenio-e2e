@@ -5,7 +5,7 @@ export { appConfig, AppConfig, skipTitles } from "./config";
 export * from "./types";
 
 // test runner
-export { test, registerPage, registerPages } from "./fixtures";
+export { test, registerPages } from "./fixtures";
 export type { InvenioTest } from "./fixtures";
 export { anonymous, authFile, usersFor, adminUser, apiUser } from "./fixtures/auth";
 export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";

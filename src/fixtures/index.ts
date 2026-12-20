@@ -8,7 +8,7 @@ import type { AppConfig } from "../config";
 import { appConfig } from "../config";
 import type { Locators } from "../locators";
 import { locators } from "../locators";
-import { AllPages, defaultPages } from "../pages";
+import { AllPages, AllPagesKeys, BasePage, PageClasses, defaultPages } from "../pages";
 import {
   FormService,
   I18nExpected,
@@ -21,9 +21,9 @@ import { RecordsApiData, defaultRecordsApiData } from "./api";
 import { AuthUser, WorkerUsers, authFile, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
-import { registerPages } from "./utils";
+import { pageFixtures } from "./utils";
 
-export { registerPage, registerPages } from "./utils";
+export { registerPages } from "./utils";
 export type { DepositionData, FormData } from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
 
@@ -38,9 +38,10 @@ export const test = base.extend<
   {
     config: AppConfig;
     locators: Locators;
+    /** page classes by fixture name; extend with `registerPages` */
+    pages: PageClasses;
     availablePages: AllPages;
 
-    initialLocale: string;
     translations: Translations;
 
     i18nService: I18nService<Locators>;
@@ -71,29 +72,36 @@ export const test = base.extend<
   // for different invenio flavours/instances.
   locators,
 
-  // registry of all available pages. Page gets this registry in the constructor
-  // so it can navigate to other pages (for example, HomePage.submitSearch) will
-  // use this registry to navigate to the SearchPage.
-  // A page is only registered when a test (or fixture) requests it, and the
-  // registry must be fresh per test - otherwise it holds pages of closed browser pages.
-  availablePages: async ({}, use) => {
-    const registry = {} as AllPages;
-    await use(
-      new Proxy(registry, {
-        get(target, name: string) {
-          if (!(name in target) && typeof name === "string" && name.endsWith("Page")) {
-            throw new Error(
-              `Page "${name}" is not registered: add the \`${name}\` fixture to the test.`
-            );
-          }
-          return target[name as keyof AllPages];
-        },
-      })
-    );
-  },
+  pages: defaultPages,
 
-  // initial locale (do not limit the locale by default)
-  initialLocale: undefined,
+  // registry of the pages of this test: a page is created when first used (by a
+  // test, a fixture or another page navigating to it), from the `pages` classes
+  availablePages: async ({ page, locators, services, expect, pages }, use) => {
+    const created: Record<string, BasePage> = {};
+    const registry = new Proxy(created, {
+      get(target, name) {
+        if (typeof name !== "string" || name in target)
+          return Reflect.get(target, name) as unknown;
+        const PageClass = pages[name as AllPagesKeys];
+        if (PageClass) {
+          return (target[name] = new PageClass({
+            page,
+            locators,
+            availablePages: registry,
+            services,
+            expect,
+          }));
+        }
+        if (name.endsWith("Page")) {
+          throw new Error(
+            `Page "${name}" is not registered: add it with \`registerPages({ ${name}: … })\`.`
+          );
+        }
+        return undefined;
+      },
+    }) as unknown as AllPages;
+    await use(registry);
+  },
 
   // translations from `translations/translations.json` (`npm run build-translations`);
   // empty if not generated: only `toHaveI18nText` needs them, and fails then
@@ -111,27 +119,21 @@ export const test = base.extend<
 
   config: appConfig,
 
-  // browser context with initial locale
-  context: async ({ context: originalContext, initialLocale }, use) => {
-    if (initialLocale) {
-      // TODO: will this work???
-      await originalContext.setExtraHTTPHeaders({ "Accept-Language": initialLocale });
-    }
-    await use(originalContext);
-  },
-
-  i18nService: async ({ page, locators, initialLocale, translations }, use) => {
-    const i18nService = new I18nService(page, locators, initialLocale, translations);
+  // the browser locale is Playwright's `locale` option (`test.use({ locale: "cs" })`:
+  // Accept-Language header and navigator.language); the i18n service starts with it
+  i18nService: async ({ page, locators, locale, translations }, use) => {
+    // translations are keyed by language ("cs"), the locale may be "cs-CZ"
+    const language = locale?.split("-")[0];
+    const i18nService = new I18nService(page, locators, language, translations);
     await use(i18nService);
   },
 
-  loginService: async ({ config, page, locators, availablePages }, use) => {
-    const loginService = new LocalLoginService(config, page, locators, availablePages);
+  loginService: async ({ config, page, locators }, use) => {
+    const loginService = new LocalLoginService(config, page, locators);
     await use(loginService);
   },
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  defaultUserLoggedIn: async ({ loginService, homePage, loginPage }, use) => {
+  defaultUserLoggedIn: async ({ loginService, homePage }, use) => {
     // this fixture logs in the default user (unless the stored session already did)
     await homePage.openPage();
     if (!(await loginService.isUserLoggedIn())) {
@@ -231,7 +233,7 @@ export const test = base.extend<
   // pages provide a set of methods to interact with a UI page, abstracting low-level
   // Playwright API calls. They are registered in the availablePages registry
   // so that they can be easily accessed from other pages and tests.
-  ...registerPages(defaultPages),
+  ...pageFixtures(Object.keys(defaultPages)),
 });
 
 export type InvenioTest = typeof test;

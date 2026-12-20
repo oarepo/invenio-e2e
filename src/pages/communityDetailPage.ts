@@ -151,7 +151,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    * @param name Name (or email) of the invited user.
    */
   invitationRow(name: string): Locator {
-    return this.visible(this.locators.communityDetailPage.invitationRowByEmail(name));
+    return this.visible(this.locators.communityDetailPage.invitationRow(name));
   }
 
   /** The "You" label next to the current user in the members list. */
@@ -180,7 +180,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    * @param name Name (or email) of the member.
    */
   memberRow(name: string): Locator {
-    return this.visible(this.locators.communityDetailPage.memberRowByEmail(name));
+    return this.visible(this.locators.communityDetailPage.memberRow(name));
   }
 
   /** The members list once loaded (check it before checking that a member is absent). */
@@ -188,10 +188,14 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     return this.visible(this.locators.communityDetailPage.membersLoaded);
   }
 
-  async removeMemberByEmail(email: string): Promise<void> {
+  /**
+   * Removes a member from the community.
+   * @param nameOrEmail Member's full name (as listed) or email.
+   */
+  async removeMember(nameOrEmail: string): Promise<void> {
     // fails if the member is not listed (instead of silently doing nothing)
     const removeBtn = this.page.locator(
-      this.locators.communityDetailPage.memberRemoveButtonInRow(email)
+      this.locators.communityDetailPage.memberRemoveButtonInRow(nameOrEmail)
     );
     await removeBtn.click();
 

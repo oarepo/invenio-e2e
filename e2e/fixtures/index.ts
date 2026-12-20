@@ -1,4 +1,4 @@
-import { test as invenio_test, registerPage, updateLocators } from '@inveniosoftware/invenio-e2e';
+import { test as invenio_test, updateLocators } from '@inveniosoftware/invenio-e2e';
 
 import { locators } from '../locators';
 

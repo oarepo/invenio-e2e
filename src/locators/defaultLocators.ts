@@ -358,16 +358,17 @@ export const locators = {
     memberDropdownInput: 'div.field:has-text("Member") input.search',
     memberSuggestion: (email: string) => `div.visible.menu .item:has-text("${email}")`,
 
-    invitationRowByEmail: (nameOrEmail: string) =>
-      `tr:has(td:has-text("${nameOrEmail}"))`,
+    /** Row of a pending invitation; the list shows full names. */
+    invitationRow: (nameOrEmail: string) => `tr:has(td:has-text("${nameOrEmail}"))`,
 
-    memberRowByEmail: (email: string) => `tbody tr:has-text("${email}")`,
+    /** Row of a member; the list shows full names. */
+    memberRow: (nameOrEmail: string) => `tbody tr:has-text("${nameOrEmail}")`,
 
     /** The loaded members list: its rows, or the "no members" message. */
     membersLoaded: "tbody tr, .ui.placeholder.segment",
 
-    memberRemoveButtonInRow: (email: string) =>
-      `tbody tr:has-text("${email}") button:has-text("Remove")`,
+    memberRemoveButtonInRow: (nameOrEmail: string) =>
+      `tbody tr:has-text("${nameOrEmail}") button:has-text("Remove")`,
 
     // Filters (re-using accessStatusCheckbox for resource types too)
     filterCheckbox: (label: string) =>
@@ -597,18 +598,17 @@ export const locators = {
       `label:has-text("${permission}")`,
 
     /**
-     * Returns selector for a share access row containing the given email.
-     * @param email User email.
+     * Returns selector for a share access row; the list shows full names.
+     * @param nameOrEmail User's full name or email.
      */
-    shareRowByEmail: (email: string) => `tr:has-text("${email}")`,
+    shareRow: (nameOrEmail: string) => `tr:has-text("${nameOrEmail}")`,
 
     /**
-     * Returns selector for permission cell in the share row for the given email.
-     * Assumes permission is displayed somewhere in the same row.
-     * @param email User email.
+     * Returns selector for the permission cell in a share row ("Can view", "Can edit").
+     * @param nameOrEmail User's full name (as listed) or email.
      */
-    sharePermissionByEmail: (email: string) =>
-      `tr:has-text("${email}") td:has-text("Can")`,
+    sharePermission: (nameOrEmail: string) =>
+      `tr:has-text("${nameOrEmail}") td:has-text("Can")`,
 
     // Navigation ----------------------------------
 

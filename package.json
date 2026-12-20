@@ -3,9 +3,18 @@
   "version": "1.0.0",
   "description": "E2E Testing Framework for Invenio",
   "main": "src/index.ts",
-  "types": "src/index.d.ts",
+  "types": "src/index.ts",
+  "files": [
+    "dist",
+    "fixtures",
+    "scripts"
+  ],
+  "publishConfig": {
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts"
+  },
   "scripts": {
-    "build": "tsc; cat package.json | sed 's@dist/index.ts@dist/index.js@' > dist/package.json; cp -r scripts dist/",
+    "build": "rm -rf dist && tsc && cp -r src/data dist/",
     "docs": "documentation build src/**/*.ts -f md -o api_docs.md --shallow --github --sort-order kind",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

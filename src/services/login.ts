@@ -2,7 +2,7 @@ import { Page } from "@playwright/test";
 
 import { AppConfig } from "../config";
 import { Locators } from "../locators";
-import { AllPages, BasePage, HomePage } from "../pages";
+import { BasePage, HomePage } from "../pages";
 
 export interface LoginServiceInterface<L extends Locators> {
   isUserLoggedIn: () => Promise<boolean>;
@@ -10,15 +10,14 @@ export interface LoginServiceInterface<L extends Locators> {
     currentPage: S,
     credentials?: { username: string; password: string }
   ): Promise<S>;
-  logout: () => Promise<HomePage<L>>;
+  logout: (currentPage: BasePage<L>) => Promise<HomePage<L>>;
 }
 
 export class LocalLoginService<L extends Locators> implements LoginServiceInterface<L> {
   constructor(
     protected config: AppConfig,
     protected page: Page,
-    protected locators: L,
-    protected availablePages: AllPages<L>
+    protected locators: L
   ) {}
 
   async isUserLoggedIn(): Promise<boolean> {
@@ -36,16 +35,15 @@ export class LocalLoginService<L extends Locators> implements LoginServiceInterf
     const username = credentials?.username || this.config.userEmail;
     const password = credentials?.password || this.config.userPassword;
 
-    const loginPage = this.availablePages.loginPage;
+    const loginPage = currentPage.availablePages.loginPage;
     await loginPage.openPage({ nextURL: this.page.url() });
     return await loginPage.loginUser(username, password, currentPage);
   }
 
-  async logout(): Promise<HomePage<L>> {
+  async logout(currentPage: BasePage<L>): Promise<HomePage<L>> {
     if (!(await this.isUserLoggedIn())) {
-      return this.availablePages.homePage;
+      return currentPage.availablePages.homePage;
     }
-    const loginPage = this.availablePages.loginPage;
-    return await loginPage.logout();
+    return await currentPage.availablePages.loginPage.logout();
   }
 }
