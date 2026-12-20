@@ -89,9 +89,16 @@ write(
 write("records.yaml", fs.readFileSync(path.join(SOURCE, "records.yaml"), "utf-8"));
 
 console.log(`
-The files are loaded by \`invenio-cli services setup\`. To add only the users to an
-already set-up instance (existing users are skipped; re-running the whole fixtures
-command would duplicate the records), run in the repository folder:
+The files are loaded by \`invenio-cli services setup\`. Run it with the test users'
+profiles and emails public (the user search of the tests finds only those):
+
+  export INVENIO_ACCOUNTS_DEFAULT_USER_VISIBILITY=public
+  export INVENIO_ACCOUNTS_DEFAULT_EMAIL_VISIBILITY=public
+  invenio-cli services setup
+
+To add only the users to an already set-up instance (existing users are skipped;
+re-running the whole fixtures command would duplicate the records), run instead
+of the setup, in the repository folder with the same two variables:
 
   invenio shell <<'EOF'
 from pathlib import Path
