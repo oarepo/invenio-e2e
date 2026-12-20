@@ -9,7 +9,6 @@ export function recordsCrudTests(test: InvenioTest) {
       homePage,
       depositPage,
       myDashboardPage,
-      formService,
       depositionData,
     }) => {
       const fileCount = 7;
@@ -18,7 +17,7 @@ export function recordsCrudTests(test: InvenioTest) {
       await homePage.openPage();
       await homePage.selectNewUpload();
 
-      await formService.fill(depositPage, depositionData.minimalRecord.data);
+      await depositPage.fill(depositionData.minimalRecord);
 
       // Upload multiple files
       for (let i = 0; i < fileCount; i++) {

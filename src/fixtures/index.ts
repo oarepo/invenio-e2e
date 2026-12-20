@@ -4,19 +4,11 @@ import type { APIRequestContext } from "@playwright/test";
 /* eslint-disable no-empty-pattern */
 import { Expect, test as base, expect as playwrightExpect } from "@playwright/test";
 
-import type { AppConfig } from "../config";
 import { appConfig } from "../config";
 import type { Locators } from "../locators";
 import { locators } from "../locators";
 import { AllPages, AllPagesKeys, BasePage, PageClasses, defaultPages } from "../pages";
-import {
-  FormService,
-  I18nExpected,
-  I18nService,
-  LocalLoginService,
-  Services,
-  Translations,
-} from "../services";
+import { I18nExpected, I18nService, Translations } from "../services";
 import { RecordsApiData, defaultRecordsApiData } from "./api";
 import { AuthUser, WorkerUsers, authFile, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
@@ -24,7 +16,12 @@ import { DepositionData, defaultDepositionData } from "./depositionData";
 import { pageFixtures } from "./utils";
 
 export { registerPages } from "./utils";
-export type { DepositionData, FormData } from "./depositionData";
+export type {
+  Creator,
+  DepositionData,
+  ExpectedError,
+  RecordForm,
+} from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
 
 /**
@@ -36,7 +33,6 @@ export type { CommunityData, CommunityDataRecord } from "./communityData";
  */
 export const test = base.extend<
   {
-    config: AppConfig;
     locators: Locators;
     /** page classes by fixture name; extend with `registerPages` */
     pages: PageClasses;
@@ -45,10 +41,7 @@ export const test = base.extend<
     translations: Translations;
 
     i18nService: I18nService<Locators>;
-    loginService: LocalLoginService<Locators>;
     defaultUserLoggedIn: true;
-    formService: FormService;
-    services: Services<Locators>;
 
     communityData: CommunityData;
     depositionData: DepositionData;
@@ -76,7 +69,7 @@ export const test = base.extend<
 
   // registry of the pages of this test: a page is created when first used (by a
   // test, a fixture or another page navigating to it), from the `pages` classes
-  availablePages: async ({ page, locators, services, expect, pages }, use) => {
+  availablePages: async ({ page, locators, expect, pages }, use) => {
     const created: Record<string, BasePage> = {};
     const registry = new Proxy(created, {
       get(target, name) {
@@ -88,7 +81,6 @@ export const test = base.extend<
             page,
             locators,
             availablePages: registry,
-            services,
             expect,
           }));
         }
@@ -117,8 +109,6 @@ export const test = base.extend<
     await use(translations);
   },
 
-  config: appConfig,
-
   // the browser locale is Playwright's `locale` option (`test.use({ locale: "cs" })`:
   // Accept-Language header and navigator.language); the i18n service starts with it
   i18nService: async ({ page, locators, locale, translations }, use) => {
@@ -128,16 +118,11 @@ export const test = base.extend<
     await use(i18nService);
   },
 
-  loginService: async ({ config, page, locators }, use) => {
-    const loginService = new LocalLoginService(config, page, locators);
-    await use(loginService);
-  },
-
-  defaultUserLoggedIn: async ({ loginService, homePage }, use) => {
+  defaultUserLoggedIn: async ({ homePage }, use) => {
     // this fixture logs in the default user (unless the stored session already did)
     await homePage.openPage();
-    if (!(await loginService.isUserLoggedIn())) {
-      await loginService.login(homePage);
+    if (!(await homePage.isUserLoggedIn())) {
+      await homePage.login();
     }
     await use(true);
   },
@@ -161,18 +146,6 @@ export const test = base.extend<
   // tests start logged in as their worker's default user (override with `test.use`)
   storageState: async ({}, use, testInfo) => {
     await use(authFile("user", testInfo.parallelIndex));
-  },
-
-  formService: async ({ config }, use) => {
-    const formService = new FormService(config);
-    await use(formService);
-  },
-
-  services: async ({ i18nService, loginService, formService }, use) => {
-    // services are used to interact with the application, for example,
-    // loginService is used to log in the user, i18nService is used to
-    // interact with the internationalization service.
-    await use({ i18n: i18nService, login: loginService, form: formService });
   },
 
   expect: async ({ i18nService }, use) => {

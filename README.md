@@ -226,7 +226,7 @@ Rules:
 
 - **Never put a selector string in a page or test.** Add it to the locators, so repositories with a different UI can override it.
 - **Pages return locators; tests assert.** A page exposes an element as a getter (or a method if it takes a parameter), built with `this.visible(this.locators.…)`. `visible()` returns the first visible match, so it is safe with `toBeVisible()` even if the selector matches several elements.
-- **Don't add `isXxx()` / `hasXxx()` methods that return `true`/`false`** for tests to check. Use Playwright's assertions (`toBeVisible`, `toHaveCount(0)`, `toHaveText`, `toContainText`, `toBeVisible({ visible: flag })`): they wait by themselves and a failure names the selector and shows what was found. A boolean method is fine only when code branches on it (e.g. `loginService.isUserLoggedIn`).
+- **Don't add `isXxx()` / `hasXxx()` methods that return `true`/`false`** for tests to check. Use Playwright's assertions (`toBeVisible`, `toHaveCount(0)`, `toHaveText`, `toContainText`, `toBeVisible({ visible: flag })`): they wait by themselves and a failure names the selector and shows what was found. A boolean method is fine only when code branches on it (e.g. `isUserLoggedIn`, used by `logout()`).
 - To retry after reloading (e.g. until the search index caught up), wrap the steps in `await expect(async () => { …; await expect(…).toBeVisible({ timeout: 2_000 }); }).toPass()`.
 
 Adding a check for a new element in this package:

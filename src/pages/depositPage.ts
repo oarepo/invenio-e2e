@@ -1,8 +1,11 @@
 import { Locator, expect } from "@playwright/test";
 
 import { dataFilePath } from "../config";
+import type {
+  ExpectedError as ErrorWithLocation,
+  RecordForm,
+} from "../fixtures/depositionData";
 import { Locators } from "../locators";
-import { ExpectedError as ErrorWithLocation } from "../services/form";
 import type { FileObject } from "../types";
 import { BasePage } from "./basePage";
 import { PreviewPage } from "./previewPage";
@@ -410,6 +413,31 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   // FLOWS -------------------------------------------------------------------------------
 
   /**
+   * Fills the given fields of the form (in the order of `RecordForm`) and uploads
+   * the files.
+   * @param form Content of the form; missing fields are left as they are.
+   */
+  async fill(form: RecordForm): Promise<void> {
+    if (form.title !== undefined) await this.fillTitle(form.title);
+    if (form.resourceType !== undefined)
+      await this.selectResourceType(form.resourceType);
+    for (const creator of form.creators ?? []) await this.addCreator(creator);
+    if (form.metadataOnly !== undefined) await this.fillMetadataOnly(form.metadataOnly);
+    for (const file of form.files ?? []) await this.uploadFileAndConfirm(file);
+  }
+
+  /**
+   * Fills the form, saves the draft and checks that exactly the expected errors
+   * (`form.errors`, none by default) are shown.
+   * @param form Content of the form.
+   */
+  async fillAndSave(form: RecordForm): Promise<void> {
+    await this.fill(form);
+    await this.clickSave();
+    await this.verifyErrorMessages(form.errors ?? []);
+  }
+
+  /**
    * Adds a new creator with given details.
    * @param data Object containing the creator details.
    * @param data.givenName Optional given name of the creator.
@@ -500,14 +528,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     await this.clickDeleteButton();
     await this.confirmDeletion();
   }
-
-  // WAITS --------------------------------------------------------------------------------
-
-  /**
-   * async fillAndSubmit(data: Record&lt;string, any>): Promise&lt;DepositPage> {
-   *
-   * }
-   */
 }
 
 const lower = (level: "Restricted" | "Public") =>

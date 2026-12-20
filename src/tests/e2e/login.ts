@@ -20,8 +20,8 @@ export function loginTests(test: InvenioTest) {
     });
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- requesting the fixture logs in
-    test("Logged in fixture works", async ({ defaultUserLoggedIn, loginService }) => {
-      expect(await loginService.isUserLoggedIn()).toBeTruthy();
+    test("Logged in fixture works", async ({ defaultUserLoggedIn, homePage }) => {
+      expect(await homePage.isUserLoggedIn()).toBeTruthy();
     });
   });
 }

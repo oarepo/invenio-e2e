@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import type { Creator, RecordForm } from "../fixtures/depositionData";
 import { Locators } from "../locators";
 import { FileObject } from "../types";
 import { BasePage } from "./basePage";
@@ -64,21 +65,13 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   /**
-   * Verifies that the creator matches the expected value.
-   * @param expected Expected creator name or object with name property.
+   * Verifies the creators, in order, as "Family, Given".
+   * @param creators Expected creators.
    */
-  async verifyCreator(expected: string | { name: string }): Promise<void> {
-    const creatorLocator = this.page.locator(this.locators.previewPage.creator);
-    await creatorLocator.first().waitFor({ state: "visible" });
-
-    const actualValue = (await creatorLocator.first().textContent())?.trim();
-    const expectedValue = typeof expected === "string" ? expected : expected.name;
-
-    if (actualValue !== expectedValue) {
-      throw new Error(
-        `Expected Creator "${expectedValue}", but found "${actualValue}"`
-      );
-    }
+  async verifyCreators(creators: Creator[]): Promise<void> {
+    await expect(this.page.locator(this.locators.previewPage.creator)).toContainText(
+      creators.map((c) => `${c.familyName}, ${c.givenName}`)
+    );
   }
 
   /**
@@ -115,30 +108,16 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   /**
-   * Iterates over provided field-value pairs and calls the corresponding verification methods.
-   * @param filledData Array of [field, value] pairs for verification.
+   * Verifies the given fields of a deposit form on the preview (see `DepositPage.fill`).
+   * @param form The filled form.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async verifyData(filledData: any[][]): Promise<void> {
-    for (const data of filledData) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const [field, value] = data;
-      if (!field) {
-        throw new Error(
-          `verifyData: expected [field, value], but got ${JSON.stringify(data)}`
-        );
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-      const methodName = `verify${field.charAt(0).toUpperCase() + field.slice(1)}`;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-      if (typeof (this as any)[methodName] === "function") {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-        await (this as any)[methodName](value);
-      } else {
-        throw new Error(`No verification method found for field ${field}`);
-      }
-    }
+  async verify(form: RecordForm): Promise<void> {
+    if (form.title !== undefined) await this.verifyTitle(form.title);
+    if (form.resourceType !== undefined)
+      await this.verifyResourceType(form.resourceType);
+    if (form.creators?.length) await this.verifyCreators(form.creators);
+    if (form.metadataOnly) await this.verifyMetadataOnly();
+    for (const file of form.files ?? []) await this.verifyUploadedFile(file);
   }
 
   /**

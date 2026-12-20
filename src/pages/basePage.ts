@@ -1,53 +1,34 @@
 import { Expect, Locator, Page } from "@playwright/test";
 
 import type { AllPages } from ".";
+import { appConfig } from "../config";
 import { Locators } from "../locators";
-import { I18nExpected, Services } from "../services";
+import { I18nExpected } from "../services";
 import { HomePage } from "./homePage";
 
+/** What a page gets when it is created (by the `availablePages` registry). */
+export interface PageParams<L extends Locators = Locators> {
+  page: Page;
+  locators: L;
+  availablePages: AllPages<L>;
+  expect: Expect<I18nExpected>;
+}
+
 /**
- * Abstract class representing a base page with common functionality for all pages.
- * Provides validation, navigation, and common flows like login.
+ * Base class of all pages: common checks, the header (login / logout) and helpers.
+ * `L` is the type of the locators (a repository's extended locators).
  */
-export class BasePage<
-  L extends Locators = Locators,
-  S extends Services<L> = Services<L>,
-  ExpectExtension extends I18nExpected = I18nExpected,
-  P extends AllPages<L> = AllPages<L>,
-> {
+export class BasePage<L extends Locators = Locators> {
   protected page: Page;
   protected locators: L;
   /** the pages of this test, created when first used; see the `availablePages` fixture */
-  readonly availablePages: P;
-  protected services: S;
-  protected expect: Expect<ExpectExtension>;
+  readonly availablePages: AllPages<L>;
+  protected expect: Expect<I18nExpected>;
 
-  /**
-   * Creates a new instance of the abstract base page.
-   * @param conf Configuration object.
-   * @param conf.page Playwright Page object representing the current page.
-   * @param conf.locators An object containing locators for elements on the page.
-   * @param conf.availablePages An object containing available pages for navigation.
-   * @param conf.services An object containing available services.
-   * @param conf.expect Playwright expect function with extensions.
-   */
-  constructor({
-    page,
-    locators,
-    availablePages,
-    services,
-    expect,
-  }: {
-    page: Page;
-    locators: L;
-    availablePages: P;
-    services: S;
-    expect: Expect<ExpectExtension>;
-  }) {
+  constructor({ page, locators, availablePages, expect }: PageParams<L>) {
     this.page = page;
     this.locators = locators;
     this.availablePages = availablePages;
-    this.services = services;
     this.expect = expect;
   }
 
@@ -89,35 +70,41 @@ export class BasePage<
   }
 
   /**
-   * Performs a login flow using the login service.
-   * @param credentials Optional credentials object.
-   * @param credentials.username Optional username to log in with.
-   * @param credentials.password Optional password to log in with.
-   * @returns The current page instance for method chaining.
+   * Whether a user is logged in (the header shows no "Log in" link).
+   * @returns True if logged in.
+   */
+  async isUserLoggedIn(): Promise<boolean> {
+    return !(await this.page.locator(this.locators.header.logInButton).isVisible());
+  }
+
+  /**
+   * Logs in through the login page and comes back to this page. A repository with
+   * another login (e.g. SSO) replaces `loginPage`: `registerPages({ loginPage: MyLoginPage })`.
+   * @param credentials Username and password; defaults to `appConfig.userEmail` / `userPassword`.
+   * @param credentials.username Username (email).
+   * @param credentials.password The user's password.
+   * @returns This page.
    */
   async login(credentials?: { username: string; password: string }): Promise<this> {
-    const loginService = this.services.login;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await loginService.login(this as any, credentials);
-    this.expect(
-      await loginService.isUserLoggedIn(),
-      "User should be logged in after login flow."
-    ).toBe(true);
+    const loginPage = this.availablePages.loginPage;
+    await loginPage.openPage({ nextURL: this.page.url() });
+    await loginPage.loginUser(
+      credentials?.username ?? appConfig.userEmail,
+      credentials?.password ?? appConfig.userPassword,
+      this
+    );
+    this.expect(await this.isUserLoggedIn(), "User should be logged in").toBe(true);
     return this;
   }
 
   /**
-   * Logs out the current user and verifies the logout was successful.
-   * @returns A promise that resolves to the HomePage instance after logout.
+   * Logs out (if logged in) through the header menu.
+   * @returns The home page shown after logout.
    */
   async logout(): Promise<HomePage<L>> {
-    const loginService = this.services.login;
-    // (cast: BasePage generics, see TODO "Simplify the services and page generics")
-    const homePage = await loginService.logout(this as unknown as BasePage<L>);
-    this.expect(
-      await loginService.isUserLoggedIn(),
-      "User should be logged out after logout flow."
-    ).toBe(false);
+    if (!(await this.isUserLoggedIn())) return this.availablePages.homePage;
+    const homePage = await this.availablePages.loginPage.logout();
+    this.expect(await this.isUserLoggedIn(), "User should be logged out").toBe(false);
     return homePage;
   }
 

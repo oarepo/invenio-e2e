@@ -28,23 +28,9 @@ export interface Translations {
 }
 
 /**
- * Interface for changing languages and checking translations in tests
- */
-export interface I18nServiceInterface {
-  switchLocale(locale: string): Promise<void>;
-  currentLocale: string;
-  translations: Translations;
-  extendExpect<T extends Record<string, unknown> = Record<string, never>>(
-    expect: Expect<T>
-  ): Expect<T & I18nExpected>;
-  hasTranslation(key: string, locale?: string, packageName?: string): boolean;
-  getLocalizedText(key: string, locale?: string, packageName?: string): string;
-}
-
-/**
  * Service for handling internationalization (i18n) in E2E tests
  */
-export class I18nService<L extends Locators> implements I18nServiceInterface {
+export class I18nService<L extends Locators> {
   private page: Page;
   private locators: L;
   private currentLocaleValue: string;

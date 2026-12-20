@@ -11,7 +11,6 @@ export function communitySettingsTests(test: InvenioTest) {
       communityDetailPage,
       depositPage,
       myDashboardPage,
-      formService,
       depositionData,
     }) => {
       const community = await createCommunity(api);
@@ -26,7 +25,7 @@ export function communitySettingsTests(test: InvenioTest) {
       // Create a record (basic publish smoke)
       await homePage.openPage();
       await homePage.selectNewUpload();
-      await formService.fill(depositPage, depositionData.minimalRecord.data);
+      await depositPage.fill(depositionData.minimalRecord);
       await depositPage.uploadFileAndConfirm("Anon.jpg");
 
       await depositPage.clickPublish();

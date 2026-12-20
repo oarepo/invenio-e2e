@@ -6,7 +6,13 @@ export * from "./types";
 
 // test runner
 export { test, registerPages } from "./fixtures";
-export type { InvenioTest } from "./fixtures";
+export type {
+  InvenioTest,
+  Creator,
+  DepositionData,
+  ExpectedError,
+  RecordForm,
+} from "./fixtures";
 export { anonymous, authFile, usersFor, adminUser, apiUser } from "./fixtures/auth";
 export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";
 export * from "./fixtures/seed";
