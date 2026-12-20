@@ -1,9 +1,7 @@
 import { Locator, expect } from "@playwright/test";
 
 import { dataFilePath } from "../config";
-import { getCurrentDateFormatted } from "../fixtures/utils";
 import { Locators } from "../locators";
-import { ExpectedTexts } from "../locators/expectedTexts";
 import { ExpectedError as ErrorWithLocation } from "../services/form";
 import type { FileObject } from "../types";
 import { BasePage } from "./basePage";
@@ -128,7 +126,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    * @param date Optional date to enter.
    */
   async fillPublicationDate(date?: string): Promise<void> {
-    const dateToUse = date ?? getCurrentDateFormatted();
+    const dateToUse = date ?? new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     await this.page
       .locator(this.locators.uploadPage.publicationDateField)
       .fill(dateToUse);
@@ -265,7 +263,8 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    * Verifies that the Save Draft message appears.
    */
   async verifySaveDraftMessage(): Promise<void> {
-    await this.verifyToastMessage(ExpectedTexts.draftSaved);
+    // "Record successfully saved." or "Record saved with validation feedback in …"
+    await this.verifyToastMessage("saved");
   }
 
   /**

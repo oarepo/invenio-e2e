@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { expect } from "@playwright/test";
 
-import { FileObject, testConfig } from "../..";
+import { FileObject, appConfig } from "../..";
 import { InvenioTest } from "../../fixtures";
 
 export function depositionTests(test: InvenioTest) {
@@ -80,8 +80,8 @@ export function depositionTests(test: InvenioTest) {
             name: "largeFile.txt",
             mimeType: "text/plain",
             buffer: Buffer.alloc(
-              testConfig.s3DefaultBlockSize +
-                Math.ceil(testConfig.s3DefaultBlockSize / 10),
+              appConfig.s3DefaultBlockSize +
+                Math.ceil(appConfig.s3DefaultBlockSize / 10),
               "a"
             ),
           } as FileObject,

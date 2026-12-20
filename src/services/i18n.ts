@@ -33,8 +33,6 @@ export interface Translations {
 export interface I18nServiceInterface {
   switchLocale(locale: string): Promise<void>;
   currentLocale: string;
-  untranslatedStrings: string[];
-  translatableSelectors: string[];
   translations: Translations;
   extendExpect<T extends Record<string, unknown> = Record<string, never>>(
     expect: Expect<T>
@@ -52,23 +50,17 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
   private currentLocaleValue: string;
   private i18nextInstances: Map<string, typeof i18next> = new Map();
   public translations: Translations;
-  public untranslatedStrings: string[];
-  public translatableSelectors: string[];
 
   constructor(
     page: Page,
     locators: L,
     initialLocale: string = "en",
-    translations: Translations = {},
-    untranslatedStrings: string[] = [],
-    translatableSelectors: string[] = []
+    translations: Translations = {}
   ) {
     this.page = page;
     this.locators = locators;
     this.currentLocaleValue = initialLocale;
     this.translations = translations;
-    this.untranslatedStrings = untranslatedStrings;
-    this.translatableSelectors = translatableSelectors;
 
     void this.initializeI18next();
   }
@@ -99,10 +91,6 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
 
   get currentLocale(): string {
     return this.currentLocaleValue;
-  }
-
-  getAvailableCatalogues(): string[] {
-    return Object.keys(this.translations);
   }
 
   hasTranslation(key: string, locale?: string, packageName?: string): boolean {

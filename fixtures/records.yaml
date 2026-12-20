@@ -17,20 +17,3 @@
           type: personal
           family_name: Doe
           given_name: Jane
-
-- access:
-    record: public
-    files: public
-  files:
-    enabled: false
-  metadata:
-    title: "E2E fixture record: search"
-    description: Record used by the search tests.
-    publication_date: "2024-01-01"
-    resource_type:
-      id: publication-article
-    creators:
-      - person_or_org:
-          type: personal
-          family_name: Doe
-          given_name: John

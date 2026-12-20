@@ -1,4 +1,4 @@
-import { TestConfig } from "../config";
+import { AppConfig } from "../config";
 import { FormData } from "../fixtures/depositionData";
 import { BasePage, DepositPage } from "../pages";
 import type { FileObject } from "../types";
@@ -70,7 +70,7 @@ export class FormService implements FormServiceInterface {
   /**
    * Implementation of the deposition service that invokes deposition & checking steps.
    */
-  constructor(protected config: TestConfig) {}
+  constructor(protected config: AppConfig) {}
 
   // Dynamic form handling requires any types for flexibility
   async fillForm(

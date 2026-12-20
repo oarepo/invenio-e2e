@@ -4,8 +4,8 @@ import type { APIRequestContext } from "@playwright/test";
 /* eslint-disable no-empty-pattern */
 import { Expect, test as base, expect as playwrightExpect } from "@playwright/test";
 
-import type { TestConfig } from "../config";
-import { testConfig } from "../config";
+import type { AppConfig } from "../config";
+import { appConfig } from "../config";
 import type { Locators } from "../locators";
 import { locators } from "../locators";
 import { AllPages, defaultPages } from "../pages";
@@ -28,23 +28,6 @@ export type { DepositionData, FormData } from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
 
 /**
- * Helper function to format JSON for logging.
- * If the JSON is longer than 100 lines, it will show the first 50 and last 50 lines with ellipsis.
- */
-function formatJsonForLogging(jsonData: unknown): string {
-  const formatted = JSON.stringify(jsonData, null, 2);
-  const lines = formatted.split("\n");
-
-  if (lines.length > 100) {
-    const firstLines = lines.slice(0, 50).join("\n");
-    const lastLines = lines.slice(-50).join("\n");
-    return `${firstLines}\n... (${lines.length - 100} lines omitted) ...\n${lastLines}`;
-  }
-
-  return formatted;
-}
-
-/**
  * The Playwright `test` with the invenio-e2e fixtures. The test suites
  * (`homepageTests(test)`, …) take it, or a test extended from it with the
  * repository's own fixtures. To skip some of their tests, use Playwright's
@@ -53,14 +36,12 @@ function formatJsonForLogging(jsonData: unknown): string {
  */
 export const test = base.extend<
   {
-    config: TestConfig;
+    config: AppConfig;
     locators: Locators;
     availablePages: AllPages;
 
     initialLocale: string;
     translations: Translations;
-    untranslatedStrings: string[];
-    translatableSelectors: string[];
 
     i18nService: I18nService<Locators>;
     loginService: LocalLoginService<Locators>;
@@ -128,49 +109,7 @@ export const test = base.extend<
     await use(translations);
   },
 
-  // untranslated strings for translation testing
-  untranslatedStrings: [],
-
-  // selectors for elements that should be translatable
-  translatableSelectors: [
-    "nav a:not(:empty)",
-    "nav button:not(:empty)",
-    "nav span:not(:empty)",
-    ".navbar a:not(:empty)",
-    ".navbar button:not(:empty)",
-    ".navbar span:not(:empty)",
-    "header a:not(:empty)",
-    "header button:not(:empty)",
-    "header span:not(:empty)",
-
-    "label:not(:empty)",
-    ".form-label:not(:empty)",
-    "legend:not(:empty)",
-    "button:not(:empty)",
-    'input[type="submit"][value]',
-
-    "h1:not(:empty)",
-    "h2:not(:empty)",
-    "h3:not(:empty)",
-    "h4:not(:empty)",
-    "h5:not(:empty)",
-    "h6:not(:empty)",
-    ".alert:not(:empty)",
-    ".error:not(:empty)",
-    ".warning:not(:empty)",
-    ".success:not(:empty)",
-    ".help-text:not(:empty)",
-    ".tooltip:not(:empty)",
-
-    '[role="menuitem"]:not(:empty)',
-    '[role="tab"]:not(:empty)',
-    '[role="button"]:not(:empty)',
-    ".menu-item:not(:empty)",
-    ".tab-label:not(:empty)",
-    ".btn:not(:empty)",
-  ],
-
-  config: testConfig,
+  config: appConfig,
 
   // browser context with initial locale
   context: async ({ context: originalContext, initialLocale }, use) => {
@@ -181,75 +120,8 @@ export const test = base.extend<
     await use(originalContext);
   },
 
-  // page fixture with optional XHR/Fetch request/response logging
-  page: async ({ page, config }, use) => {
-    if (config.logXhrRequests) {
-      // Log requests
-      page.on("request", (request) => {
-        if (request.resourceType() === "xhr" || request.resourceType() === "fetch") {
-          console.log("➡️", request.method(), request.url());
-          console.log("Headers:", request.headers());
-
-          const postData = request.postData();
-          if (postData) {
-            try {
-              const jsonData = JSON.parse(postData); // eslint-disable-line
-              console.log("Request payload (JSON):", formatJsonForLogging(jsonData));
-            } catch {
-              // Not JSON, skip logging
-            }
-          }
-        }
-      });
-
-      // Log responses
-      page.on("response", async (response) => {
-        if (
-          response.request().resourceType() === "xhr" ||
-          response.request().resourceType() === "fetch"
-        ) {
-          console.log("⬅️", response.status(), response.url());
-          console.log("Response headers:", response.headers());
-
-          try {
-            const body = await response.text();
-            if (body) {
-              try {
-                const jsonData = JSON.parse(body); // eslint-disable-line
-                console.log("Response payload (JSON):", formatJsonForLogging(jsonData));
-              } catch {
-                // Not JSON, skip logging
-              }
-            }
-          } catch {
-            // Unable to get response body, skip
-          }
-        }
-      });
-    }
-
-    await use(page);
-  },
-
-  i18nService: async (
-    {
-      page,
-      locators,
-      initialLocale,
-      translations,
-      untranslatedStrings,
-      translatableSelectors,
-    },
-    use
-  ) => {
-    const i18nService = new I18nService(
-      page,
-      locators,
-      initialLocale,
-      translations,
-      untranslatedStrings,
-      translatableSelectors
-    );
+  i18nService: async ({ page, locators, initialLocale, translations }, use) => {
+    const i18nService = new I18nService(page, locators, initialLocale, translations);
     await use(i18nService);
   },
 
@@ -315,7 +187,7 @@ export const test = base.extend<
         extraHTTPHeaders: {
           "X-CSRFToken":
             authFile.cookies.find((cookie) => cookie.name === "csrftoken")?.value || "",
-          "Referer": testConfig.baseURL,
+          "Referer": appConfig.baseURL,
         },
         storageState: authFile,
       });

@@ -33,88 +33,43 @@ export type FixtureRegistrationFunction<
 > = (params: PageFixtureParams<L>, use: UseFunction<L, T>) => Promise<void>;
 
 /**
- * RegisterPage is a utility function to register a page in the test fixture.
- * Usage:
+ * Registers a page class as a fixture; spread the result into `test.extend`:
+ * `...registerPage("myPage", MyPage)`. The page gets `page`, `locators`,
+ * `availablePages`, `services` and `expect`, and is added to `availablePages`.
+ *
+ * A page that needs other fixtures is registered by hand (Playwright reads the
+ * fixture names from the destructured parameter, so list them there):
  *
  * ```typescript
- * import { registerPage } from '@inveniosoftware/invenio-e2e';
- * export const test = invenio_test.extend({
- *   blah: 1, // this is just an example of an extra fixture
- *   ...registerPage('myPage', MyPage, { extraFixtures: ['blah'] }),
- * });
- *
- * ```
- *
- * It is equivalent to:
- *
- * ```typescript
- * export const test = invenio_test.extend({
- *   blah: 1,
- *   myPage: async ({ page, locators, availablePages, blah }, use) => {
- *     const inst = new MyPage({ page, locators, availablePages, blah });
- *     availablePages.myPage = inst;
- *     await use(inst);
- *   }
- * });
+ * myPage: async ({ page, locators, availablePages, services, expect, blah }, use) => {
+ *   const myPage = new MyPage({ page, locators, availablePages, services, expect, blah });
+ *   availablePages.myPage = myPage;
+ *   await use(myPage);
+ * },
  * ```
  * @param name The name of the fixture that will contain the page instance.
  * @param PageType Page class to be registered.
- * @param options Optional options for the registration.
- * @param options.extraFixtures Additional fixtures to be passed to the page constructor.
- * @returns An object with the fixture registration function for the page
- * to be used deconstructed in the test fixture.
+ * @returns The fixture registration function, to be spread into `test.extend`.
  */
 export function registerPage<L extends Locators, T extends typeof BasePage<L>>(
   name: AllPagesKeys,
-  PageType: T,
-  options: { extraFixtures: string[] } = { extraFixtures: [] }
+  PageType: T
 ): { [key: string]: FixtureRegistrationFunction<L, T> } {
-  const pageCreator = async (
-    fixtures: PageFixtureParams<L>,
-    use: UseFunction<L, T>
-  ) => {
-    const pageInstance = new PageType(fixtures);
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-    (fixtures.availablePages as any)[name] = pageInstance;
-    await use(pageInstance as InstanceType<T>);
-  };
-
-  if (options.extraFixtures?.length > 0) {
-    // playwright needs to know about the extra fixtures. How it knows about them:
-    // 1. it takes the function passed to the test.extend method
-    // 2. it serializes the function to javascript code
-    // 3. it parses the code to find fixture names
-    // See innerFixtureParameterNames at
-    // https://github.com/microsoft/playwright/blob/main/packages/playwright/src/common/fixtures.ts
-    //
-    // To ensure that the extra fixtures are recognized, we need to generate a function
-    // that explicitly references them in object destructuring brackets and return this
-    // function to playwright.
-
-    const parameters = [
-      "page",
-      "locators",
-      "availablePages",
-      "services",
-      "expect",
-      ...options.extraFixtures, // extra fixtures are passed as parameters
-    ].join(", ");
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const func = eval(
-      `async ({ ${parameters} } , use) => { return await pageCreator({ ${parameters} }, use); }`
-    );
-    return {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      [name]: func,
-    };
-  }
-
   return {
     [name]: async (
       { page, locators, availablePages, services, expect }: PageFixtureParams<L>,
       use: UseFunction<L, T>
     ) => {
-      await pageCreator({ page, locators, availablePages, services, expect }, use);
+      const pageInstance = new PageType({
+        page,
+        locators,
+        availablePages,
+        services,
+        expect,
+      });
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
+      (availablePages as any)[name] = pageInstance;
+      await use(pageInstance as InstanceType<T>);
     },
   };
 }
@@ -134,10 +89,4 @@ export function registerPages<L extends Locators>(
       registerPage<L, typeof BasePage<L>>(name as AllPagesKeys, PageType)
     )
   ) as { [key: string]: FixtureRegistrationFunction<L, typeof BasePage<L>> };
-}
-
-// Utility function to get current date formatted as YYYY-MM-DD
-export function getCurrentDateFormatted(): string {
-  const date = new Date();
-  return date.toISOString().split("T")[0];
 }

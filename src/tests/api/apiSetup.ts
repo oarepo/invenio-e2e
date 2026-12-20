@@ -4,7 +4,7 @@ import path from "path";
 import { expect } from "@playwright/test";
 
 import { ROLES, workerUser } from "../../../scripts/users";
-import { appConfig, testConfig } from "../../config";
+import { appConfig } from "../../config";
 import { test as setup } from "../../fixtures";
 import { TestUser, adminUser, anonymous, apiUser, authFile } from "../../fixtures/auth";
 import { FIXTURE_RECORD } from "../../fixtures/seed";
@@ -40,9 +40,9 @@ export function authenticateUsers() {
       await Promise.all(
         allUsers(testInfo.config.workers).map(async ([user, file]) => {
           const api = await playwright.request.newContext({
-            baseURL: testConfig.baseURL,
+            baseURL: appConfig.baseURL,
             ignoreHTTPSErrors: true,
-            extraHTTPHeaders: { Referer: testConfig.baseURL },
+            extraHTTPHeaders: { Referer: appConfig.baseURL },
             // (otherwise it inherits the test's storageState: the session being created)
             storageState: anonymous,
           });
@@ -77,7 +77,7 @@ export function checkFixtures() {
     { tag: "@readonly" },
     async ({ playwright, communityData }) => {
       const api = await playwright.request.newContext({
-        baseURL: testConfig.baseURL,
+        baseURL: appConfig.baseURL,
         ignoreHTTPSErrors: true,
         storageState: anonymous,
       });

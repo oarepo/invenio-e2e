@@ -1,5 +1,5 @@
 // config
-export { testConfig, appConfig, TestConfig, AppConfig, skipTitles } from "./config";
+export { appConfig, AppConfig, skipTitles } from "./config";
 
 // types
 export * from "./types";

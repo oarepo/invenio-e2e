@@ -1,6 +1,6 @@
 import { Page } from "@playwright/test";
 
-import { TestConfig } from "../config";
+import { AppConfig } from "../config";
 import { Locators } from "../locators";
 import { AllPages, BasePage, HomePage } from "../pages";
 
@@ -15,7 +15,7 @@ export interface LoginServiceInterface<L extends Locators> {
 
 export class LocalLoginService<L extends Locators> implements LoginServiceInterface<L> {
   constructor(
-    protected config: TestConfig,
+    protected config: AppConfig,
     protected page: Page,
     protected locators: L,
     protected availablePages: AllPages<L>
