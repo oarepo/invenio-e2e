@@ -145,16 +145,17 @@ export function depositionTests(test: InvenioTest) {
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Apply Embargo", async ({ homePage, depositPage, recordDetailPage }) => {
+    test("Apply Embargo", async ({
+      homePage,
+      depositPage,
+      recordDetailPage,
+      formService,
+      depositionData,
+    }) => {
       // Navigate to "New upload" (Deposit page)
-      const dp = await homePage.selectNewUpload();
+      await homePage.selectNewUpload();
 
-      // Fill minimum required metadata
-      await depositPage.fillTitle(`Embargo record ${Date.now()}`);
-      await depositPage.addCreator({ familyName: "Tester", givenName: "Embargo" });
-
-      // Resource type is usually required
-      await depositPage.selectResourceType("Dataset"); // change if your instance uses different label
+      await formService.fill(depositPage, depositionData.minimalRecord.data);
 
       // Upload a file
       await depositPage.uploadFileAndConfirm("Anon.jpg");

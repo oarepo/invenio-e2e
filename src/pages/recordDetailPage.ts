@@ -89,14 +89,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
   }
 
   /**
-   * Clicks the "Share" button on the record management panel.
-   */
-  async clickShare(): Promise<void> {
-    const btn = this.page.locator(this.locators.recordDetailPage.shareButton);
-    await btn.click();
-  }
-
-  /**
    * Opens the "Export selection" dropdown (Export section).
    */
   async clickExportSelection(): Promise<void> {
@@ -160,7 +152,9 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @param style Citation style label (e.g. "Harvard", "APA", "IEEE").
    */
   async selectCitationStyle(style: string): Promise<void> {
-    const dropdown = this.page.locator(".ui.selection.dropdown.citation-dropdown");
+    const dropdown = this.page.locator(
+      this.locators.recordDetailPage.citationStyleDropdown
+    );
     if ((await this.getSelectedStyle()) === style) return;
     await dropdown.click();
 
@@ -209,7 +203,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
 
     await suggestion.click();
     // the (multi-select) user dropdown stays open and covers the options: close it
-    await this.page.locator('[role="dialog"] h2').last().click();
+    await this.page.locator(this.locators.global.dialogHeading).click();
   }
 
   /**
@@ -283,23 +277,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
   }
 
   /**
-   * Validates citation format using a provided RegExp.
-   * @param citation Citation string to validate.
-   * @param regex Regular expression to validate against.
-   */
-  validateCitationFormat(citation: string, regex: RegExp): boolean {
-    return regex.test(citation);
-  }
-
-  /**
-   * A user suggestion in the share dialog.
-   * @param email Email (or name) of the user.
-   */
-  shareUserSuggestion(email: string): Locator {
-    return this.visible(this.locators.recordDetailPage.shareUserSuggestion(email));
-  }
-
-  /**
    * A user's row in the share list.
    * @param name Name (or email) of the user.
    */
@@ -313,15 +290,5 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   sharePermission(name: string): Locator {
     return this.visible(this.locators.recordDetailPage.sharePermissionByEmail(name));
-  }
-
-  /** Panel with the Edit / New version / Share buttons. */
-  get managementMenu(): Locator {
-    return this.visible(this.locators.communityDetailPage.recordManagementMenu);
-  }
-
-  /** Label shown while the record waits for community review. */
-  get submittedForReviewLabel(): Locator {
-    return this.visible(this.locators.recordDetailPage.submittedForReviewLabel);
   }
 }

@@ -5,17 +5,20 @@ import { createRecord } from "../../fixtures/seed";
 
 export function recordsCrudTests(test: InvenioTest) {
   test.describe("Records – CRUD", () => {
-    test("Bulk File Upload", async ({ homePage, depositPage, myDashboardPage }) => {
+    test("Bulk File Upload", async ({
+      homePage,
+      depositPage,
+      myDashboardPage,
+      formService,
+      depositionData,
+    }) => {
       const fileCount = 7;
 
       // New upload
       await homePage.openPage();
       await homePage.selectNewUpload();
 
-      // Minimal required metadata (adjust if your instance requires more)
-      await depositPage.fillTitle(`Bulk upload ${Date.now()}`);
-      await depositPage.addCreator({ familyName: "Bulk", givenName: "Tester" });
-      await depositPage.selectResourceType("Image");
+      await formService.fill(depositPage, depositionData.minimalRecord.data);
 
       // Upload multiple files
       for (let i = 0; i < fileCount; i++) {

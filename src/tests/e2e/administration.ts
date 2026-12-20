@@ -7,19 +7,23 @@ export function administrationPageTests(test: InvenioTest) {
   test.describe("Administration Page Tests", () => {
     test.use({ storageState: authFile("admin") });
 
-    // remove the banners created by these tests (through the REST API - fast and robust)
+    // the banner created by the current test; other workers run the other tests of
+    // this group in parallel, so remove only this one (through the REST API)
+    let bannerMessage: string | undefined;
     test.afterEach(async ({ apiAs }) => {
+      if (!bannerMessage) return;
       const api = await apiAs("admin");
       const res = await api.get("/api/banners/?size=100");
       const { hits } = (await res.json()) as {
         hits: { hits: { id: number; message: string }[] };
       };
+      // the message is stored as HTML ("<p>E2E banner …</p>")
       for (const banner of hits.hits.filter((b) =>
-        // the message is stored as HTML ("<p>E2E banner …</p>")
-        b.message.includes("E2E banner")
+        b.message.includes(bannerMessage!)
       )) {
         await api.delete(`/api/banners/${banner.id}`);
       }
+      bannerMessage = undefined;
     });
 
     test("Access Administration page as admin", async ({ administrationPage }) => {
@@ -43,7 +47,7 @@ export function administrationPageTests(test: InvenioTest) {
     test("Create a new banner and validate it appears in the list and on site", async ({
       administrationPage,
     }) => {
-      const bannerMessage = `E2E banner ${Date.now()}`;
+      bannerMessage = `E2E banner ${Date.now()}-${test.info().parallelIndex}`;
       const bannerUrlPath = "/search";
 
       await administrationPage.openPage();

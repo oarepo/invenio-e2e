@@ -1,5 +1,6 @@
 import { Locators } from "../locators";
 import { AdministrationPage } from "./administrationPage";
+import { BasePage } from "./basePage";
 import { CommunitiesPage } from "./communitiesPage";
 import { CommunityDetailPage } from "./communityDetailPage";
 import { CommunitySearchPage } from "./communitySearchPage";
@@ -31,8 +32,8 @@ export { RecordDetailPage } from "./recordDetailPage";
 export { AdministrationPage } from "./administrationPage";
 
 /**
- * Interface representing all available pages in the application.
- * Provides type safety and clear structure for page objects.
+ * All available pages, by fixture name. An interface, so a repository can add its
+ * own pages: `declare module "@inveniosoftware/invenio-e2e" { interface AllPages { myPage: MyPage } }`.
  */
 export interface AllPages<L extends Locators = Locators> {
   homePage: HomePage<L>;
@@ -50,3 +51,26 @@ export interface AllPages<L extends Locators = Locators> {
 }
 
 export type AllPagesKeys = Extract<keyof AllPages, string>;
+
+/**
+ * The page classes of this package, registered as fixtures. Each entry is
+ * checked against `AllPages`; add a new page to both.
+ */
+export const defaultPages = {
+  homePage: HomePage,
+  searchPage: SearchPage,
+  loginPage: LoginPage,
+  communitiesPage: CommunitiesPage,
+  communityDetailPage: CommunityDetailPage,
+  communitySearchPage: CommunitySearchPage,
+  myDashboardPage: MyDashboardPage,
+  newCommunityPage: NewCommunityPage,
+  depositPage: DepositPage,
+  previewPage: PreviewPage,
+  recordDetailPage: RecordDetailPage,
+  administrationPage: AdministrationPage,
+} satisfies {
+  [K in AllPagesKeys]?: new (
+    ...args: ConstructorParameters<typeof BasePage>
+  ) => AllPages[K];
+};

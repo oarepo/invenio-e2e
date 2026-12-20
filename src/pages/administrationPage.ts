@@ -95,18 +95,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     await submitButton.click();
   }
 
-  async deleteBannerById(id: string) {
-    const deleteButton = this.page
-      .locator(this.locators.administrationPage.searchBannerRowById(id))
-      .locator(this.locators.administrationPage.deleteBannerButton);
-    await deleteButton.click();
-    const confirmDeleteButton = this.page.locator(
-      this.locators.administrationPage.confirmDeleteBannerButton
-    );
-    await confirmDeleteButton.click();
-    await this.page.waitForLoadState("networkidle");
-  }
-
   // FIELDS ------------------------------------------------------------------------------
 
   /**
@@ -153,13 +141,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     return this.visible(this.locators.administrationPage.findBannerOnSite(message));
   }
 
-  /** The "no banners" placeholder in the search results. */
-  get noBannersPlaceholder(): Locator {
-    return this.page
-      .locator(this.locators.administrationPage.bannersSearchResultsSection)
-      .locator(this.locators.administrationPage.bannersSearchResultsPlaceholderText);
-  }
-
   async waitForSubmission() {
     await this.page.waitForLoadState("networkidle");
     await this.expect(
@@ -174,39 +155,5 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
 
   // FLOWS ------------------------------------------------------------------------------
 
-  async deleteAllBanners() {
-    const searchResults = this.page.locator(
-      this.locators.administrationPage.bannersSearchResultsSection
-    );
-    let hasBanners =
-      !(await this.noBannersPlaceholder.isVisible()) &&
-      (await searchResults
-        .locator(this.locators.administrationPage.bannersSearchResultsRows)
-        .count()) > 0;
-    while (hasBanners) {
-      const bannerRow = searchResults
-        .locator(this.locators.administrationPage.bannersSearchResultsRows)
-        .first();
-      const bannerId = await bannerRow.locator('td[data-label="Id"] > a').innerText();
-      await this.deleteBannerById(bannerId);
-      await searchResults
-        .locator(this.locators.administrationPage.bannersSearchResultsLoader)
-        .waitFor({ state: "hidden" });
-      hasBanners =
-        !(await this.noBannersPlaceholder.isVisible()) &&
-        (await searchResults
-          .locator(this.locators.administrationPage.bannersSearchResultsRows)
-          .count()) > 0;
-    }
-  }
-
   // HELPERS ----------------------------------------------------------------------------
-
-  async getBannerIdByMessage(message: string) {
-    const bannerRow = this.page.locator(
-      this.locators.administrationPage.searchBannerRow(message)
-    );
-    const bannerId = await bannerRow.locator('td[data-label="Id"] > a').innerText();
-    return bannerId;
-  }
 }

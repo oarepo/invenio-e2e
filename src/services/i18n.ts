@@ -169,8 +169,7 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
         const localeOption = this.page
           .locator(this.locators.footer.languageOption)
           .filter({ hasText: new RegExp(locale, "i") })
-          .or(this.page.locator(`[href*="ln=${locale}"]`))
-          .or(this.page.locator(`[data-locale="${locale}"]`));
+          .or(this.page.locator(this.locators.footer.languageLinkByLocale(locale)));
 
         if (await localeOption.first().isVisible()) {
           await localeOption.first().click();

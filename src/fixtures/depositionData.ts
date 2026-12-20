@@ -8,6 +8,16 @@ export interface FormData {
 }
 
 export const defaultDepositionData: Record<string, FormData> = {
+  // the required fields only; tests add files, access etc. themselves
+  minimalRecord: {
+    data: [
+      ["title", "E2E record"],
+      ["resourceType", "Dataset"],
+      ["creator", { givenName: "Jane", familyName: "Doe" }],
+    ],
+    files: [],
+    errors: [],
+  },
   metadataOnlyRecord: {
     data: [
       ["title", "My metadata only record {order}"],

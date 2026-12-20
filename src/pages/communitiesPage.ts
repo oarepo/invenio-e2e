@@ -28,19 +28,6 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Opens a community detail page by clicking the community name link.
-   */
-  async openCommunityByName(name: string): Promise<void> {
-    const link = this.page
-      .locator(this.locators.communitiesPage.communityNameLink)
-      .filter({
-        hasText: name,
-      });
-
-    await link.first().click();
-  }
-
-  /**
    * Waits until the communities list is loaded (first community name is visible).
    * @param timeoutMs Max time to wait (default 30s).
    */
@@ -49,23 +36,6 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
       .locator(this.locators.communitiesPage.communityNameLink)
       .first();
     await expect(firstName).toBeVisible({ timeout: timeoutMs });
-  }
-
-  /**
-   * Waits until a community with the given name appears in the list.
-   * @param name Community name to wait for.
-   * @param timeoutMs Max time to wait (default 30s).
-   */
-  async waitForCommunityVisible(
-    name: string,
-    timeoutMs: number = 30000
-  ): Promise<void> {
-    const match = this.page
-      .locator(this.locators.communitiesPage.communityNameLink)
-      .filter({ hasText: name })
-      .first();
-
-    await expect(match).toBeVisible({ timeout: timeoutMs });
   }
 
   /**
@@ -147,19 +117,11 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Returns the visible name of the first community in the list.
-   * Useful for comparisons between logged-in and logged-out state.
-   */
-  async getFirstCommunityNameText(): Promise<string> {
-    return await this.getFirstText(this.locators.communitiesPage.communityNameLink);
-  }
-
-  /**
    * Verify that the community is not present in the list.
    * @param name Name of the community expected to be absent.
    */
   async verifyCommunityNotPresent(name: string) {
-    const locator = this.page.locator(`.community-list .community-item`, {
+    const locator = this.page.locator(this.locators.communitiesPage.communityItem, {
       hasText: name,
     });
     await expect(locator).toHaveCount(0);

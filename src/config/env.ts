@@ -48,3 +48,12 @@ console.log("[ENV] Loaded from .env:", {
 });
 
 export type AppConfig = typeof appConfig;
+
+/**
+ * Absolute path of a file in the test data folder (`appConfig.dataFolderPath`).
+ * @param parts Path segments below the data folder, e.g. `("UploadFiles", "Anon.jpg")`.
+ * @returns The absolute path.
+ */
+export function dataFilePath(...parts: string[]): string {
+  return path.resolve(__dirname, "..", appConfig.dataFolderPath, ...parts);
+}

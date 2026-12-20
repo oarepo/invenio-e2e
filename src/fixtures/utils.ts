@@ -119,6 +119,23 @@ export function registerPage<L extends Locators, T extends typeof BasePage<L>>(
   };
 }
 
+/**
+ * Registers several pages at once, see `registerPage`.
+ * Usage: `...registerPages({ myPage: MyPage, recordDetailPage: MyRecordDetailPage })`.
+ * @param pages Page classes by fixture name.
+ * @returns The fixture registration functions, to be spread into `test.extend`.
+ */
+export function registerPages<L extends Locators>(
+  pages: Record<string, typeof BasePage<L>>
+): { [key: string]: FixtureRegistrationFunction<L, typeof BasePage<L>> } {
+  return Object.assign(
+    {},
+    ...Object.entries(pages).map(([name, PageType]) =>
+      registerPage<L, typeof BasePage<L>>(name as AllPagesKeys, PageType)
+    )
+  ) as { [key: string]: FixtureRegistrationFunction<L, typeof BasePage<L>> };
+}
+
 // Utility function to get current date formatted as YYYY-MM-DD
 export function getCurrentDateFormatted(): string {
   const date = new Date();

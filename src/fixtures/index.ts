@@ -8,21 +8,7 @@ import type { TestConfig } from "../config";
 import { testConfig } from "../config";
 import type { Locators } from "../locators";
 import { locators } from "../locators";
-import {
-  AdministrationPage,
-  AllPages,
-  CommunitiesPage,
-  CommunityDetailPage,
-  CommunitySearchPage,
-  DepositPage,
-  HomePage,
-  LoginPage,
-  MyDashboardPage,
-  NewCommunityPage,
-  PreviewPage,
-  RecordDetailPage,
-  SearchPage,
-} from "../pages";
+import { AllPages, defaultPages } from "../pages";
 import {
   FormService,
   I18nExpected,
@@ -35,9 +21,9 @@ import { RecordsApiData, defaultRecordsApiData } from "./api";
 import { AuthUser, WorkerUsers, authFile, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
-import { registerPage } from "./utils";
+import { registerPages } from "./utils";
 
-export { registerPage } from "./utils";
+export { registerPage, registerPages } from "./utils";
 export type { DepositionData, FormData } from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
 
@@ -58,51 +44,40 @@ function formatJsonForLogging(jsonData: unknown): string {
   return formatted;
 }
 
-const _test = base.extend<{
-  config: TestConfig;
-  locators: Locators;
-  availablePages: AllPages<Locators>;
+const _test = base.extend<
+  {
+    config: TestConfig;
+    locators: Locators;
+    availablePages: AllPages;
 
-  initialLocale: string;
-  translations: Translations;
-  untranslatedStrings: string[];
-  translatableSelectors: string[];
+    initialLocale: string;
+    translations: Translations;
+    untranslatedStrings: string[];
+    translatableSelectors: string[];
 
-  i18nService: I18nService<Locators>;
-  loginService: LocalLoginService<Locators>;
-  defaultUserLoggedIn: true;
-  formService: FormService;
-  services: Services<Locators>;
+    i18nService: I18nService<Locators>;
+    loginService: LocalLoginService<Locators>;
+    defaultUserLoggedIn: true;
+    formService: FormService;
+    services: Services<Locators>;
 
-  communityData: CommunityData;
-  depositionData: DepositionData;
-  recordsApiData: RecordsApiData;
-  /** this worker's own users (and the admin), see scripts/users.js */
-  users: WorkerUsers;
+    communityData: CommunityData;
+    depositionData: DepositionData;
+    recordsApiData: RecordsApiData;
+    /** this worker's own users (and the admin), see scripts/users.js */
+    users: WorkerUsers;
 
-  expect: Expect<I18nExpected>;
+    expect: Expect<I18nExpected>;
 
-  createApiContext: (authFilePath: string) => Promise<APIRequestContext>;
-  /** switch the browser to another stored session (no UI login/logout) */
-  loginAs: (user: AuthUser | "anonymous") => Promise<void>;
-  /** REST API context of a user, for creating test data */
-  apiAs: (user: AuthUser) => Promise<APIRequestContext>;
-  /** REST API context of the worker's default user */
-  api: APIRequestContext;
-
-  homePage: HomePage;
-  searchPage: SearchPage;
-  loginPage: LoginPage;
-  communitiesPage: CommunitiesPage;
-  communityDetailPage: CommunityDetailPage;
-  communitySearchPage: CommunitySearchPage;
-  myDashboardPage: MyDashboardPage;
-  newCommunityPage: NewCommunityPage;
-  depositPage: DepositPage;
-  previewPage: PreviewPage;
-  recordDetailPage: RecordDetailPage;
-  administrationPage: AdministrationPage;
-}>({
+    createApiContext: (authFilePath: string) => Promise<APIRequestContext>;
+    /** switch the browser to another stored session (no UI login/logout) */
+    loginAs: (user: AuthUser | "anonymous") => Promise<void>;
+    /** REST API context of a user, for creating test data */
+    apiAs: (user: AuthUser) => Promise<APIRequestContext>;
+    /** REST API context of the worker's default user */
+    api: APIRequestContext;
+  } & AllPages
+>({
   // locators are used to find elements on the page and they are separated
   // from the page classes so that they can be easily overwritten in tests
   // for different invenio flavours/instances.
@@ -383,18 +358,7 @@ const _test = base.extend<{
   // pages provide a set of methods to interact with a UI page, abstracting low-level
   // Playwright API calls. They are registered in the availablePages registry
   // so that they can be easily accessed from other pages and tests.
-  ...registerPage("homePage", HomePage),
-  ...registerPage("searchPage", SearchPage),
-  ...registerPage("depositPage", DepositPage),
-  ...registerPage("previewPage", PreviewPage),
-  ...registerPage("loginPage", LoginPage),
-  ...registerPage("communitiesPage", CommunitiesPage),
-  ...registerPage("communityDetailPage", CommunityDetailPage),
-  ...registerPage("communitySearchPage", CommunitySearchPage),
-  ...registerPage("myDashboardPage", MyDashboardPage),
-  ...registerPage("newCommunityPage", NewCommunityPage),
-  ...registerPage("recordDetailPage", RecordDetailPage),
-  ...registerPage("administrationPage", AdministrationPage),
+  ...registerPages(defaultPages),
 });
 
 type _invenio_base_test = typeof _test;

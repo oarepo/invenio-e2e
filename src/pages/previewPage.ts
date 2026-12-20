@@ -115,21 +115,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   /**
-   * Verifies that the description matches the expected value.
-   * @param expectedValue Expected description text.
-   */
-  async verifyDescription(expectedValue: string): Promise<void> {
-    const locator = this.page.locator(this.locators.previewPage.recordDescription);
-    const actualValue = (await locator.textContent())?.trim();
-
-    if (actualValue !== expectedValue) {
-      throw new Error(
-        `Expected description "${expectedValue}", but got "${actualValue}"`
-      );
-    }
-  }
-
-  /**
    * Iterates over provided field-value pairs and calls the corresponding verification methods.
    * @param filledData Array of [field, value] pairs for verification.
    */
@@ -167,16 +152,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   // GETTERS ---------------------------------------------------------------------------
 
   /**
-   * Gets the record description text.
-   * @returns The description text of the record.
-   */
-  async getRecordDescription(): Promise<string> {
-    return await this.page
-      .locator(this.locators.previewPage.recordDescription)
-      .innerText();
-  }
-
-  /**
    * Gets the record title text.
    * @returns The title text of the record.
    */
@@ -184,16 +159,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     return await this.page
       .locator(this.locators.uploadPage.recordTitleHeader)
       .innerText();
-  }
-
-  /**
-   * Counts the number of uploaded files displayed in the preview page.
-   * @returns Number of uploaded files.
-   */
-  async countUploadedFiles(): Promise<number> {
-    const rows = this.page.locator(this.locators.previewPage.uploadedFilesRows);
-    const count = await rows.count();
-    return count;
   }
 
   /**

@@ -1,6 +1,6 @@
 import { Expect, Locator, Page } from "@playwright/test";
 
-import { AllPages } from ".";
+import type { AllPages } from ".";
 import { Locators } from "../locators";
 import { I18nExpected, Services } from "../services";
 import { HomePage } from "./homePage";
@@ -66,19 +66,6 @@ export class BasePage<
   }
 
   /**
-   * Navigates to the home page as we should always have a home page link in the header.
-   * @returns The home page instance.
-   */
-  async navigateToHomePage(): Promise<HomePage> {
-    const logoLink = this.page.locator(this.locators.header.logoLink);
-    await logoLink.click();
-
-    const homePage = this.availablePages.homePage;
-    await homePage.validatePageLoaded();
-    return homePage;
-  }
-
-  /**
    * Performs a login flow using the login service.
    * @param credentials Optional credentials object.
    * @param credentials.username Optional username to log in with.
@@ -108,20 +95,6 @@ export class BasePage<
       "User should be logged out after logout flow."
     ).toBe(false);
     return homePage;
-  }
-
-  /**
-   * Returns trimmed text content of the first element matching the selector.
-   * Useful as a small helper for assertions and comparisons.
-   * @param selector Locator selector string.
-   */
-  async getFirstText(selector: string): Promise<string> {
-    const el = this.page.locator(selector).first();
-    await el.waitFor({ state: "visible" });
-
-    const text = await el.textContent();
-    if (!text) throw new Error(`Text is empty for selector: ${selector}`);
-    return text.trim();
   }
 
   /**

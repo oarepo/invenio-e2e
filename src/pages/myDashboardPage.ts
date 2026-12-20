@@ -12,13 +12,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
   // NAVIGATION ------------------------------------------------------------------------
 
   /**
-   * Navigate to the "Communities" section from the dashboard.
-   */
-  async navigateToCommunities(): Promise<void> {
-    await this.page.locator(this.locators.myDashboardPage.communitiesLink).click();
-  }
-
-  /**
    * Navigate directly to the "My Dashboard" page.
    */
   async navigateToMyDashboard() {
@@ -58,44 +51,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Clicks the "Accept" button for a request at a given index.
-   * @param index Index of the request (default 0).
-   */
-  async clickAcceptButton(index = 0) {
-    await this.page.locator(this.locators.myDashboardPage.acceptButton(index)).click();
-  }
-
-  /**
-   * Clicks the "Decline" button for a request at a given index.
-   * @param index Index of the request (default 0).
-   */
-  async clickDeclineButton(index = 0) {
-    await this.page.locator(this.locators.myDashboardPage.declineButton(index)).click();
-  }
-
-  /**
-   * The "Decline" button of a request.
-   * @param index Index of the request (default 0).
-   */
-  declineButton(index = 0): Locator {
-    return this.visible(this.locators.myDashboardPage.declineButton(index));
-  }
-
-  /**
-   * Confirms the accept action by clicking the confirmation button.
-   */
-  async clickAcceptButtonConfirm() {
-    await this.page.locator(this.locators.myDashboardPage.acceptConfirmButton).click();
-  }
-
-  /**
-   * Confirms the decline action by clicking the confirmation button.
-   */
-  async clickDeclineButtonConfirm() {
-    await this.page.locator(this.locators.myDashboardPage.declineConfirmButton).click();
-  }
-
-  /**
    * Toggles the versions dropdown for a record.
    */
   async clickVersionsToggle() {
@@ -121,11 +76,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
     return this.visible(this.locators.myDashboardPage.allDoneMessage);
   }
 
-  /** Label marking a record that has an unpublished new version. */
-  get newVersionDraftLabel(): Locator {
-    return this.visible(this.locators.myDashboardPage.newVersionDraftLabel);
-  }
-
   /**
    * A record in the dashboard list, by title (use `toBeVisible` / `toHaveCount(0)`).
    * @param title Title as shown in the list.
@@ -137,13 +87,5 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
   /** The first record in the dashboard list. */
   get firstRecord(): Locator {
     return this.visible(this.locators.myDashboardPage.firstRecordDetail);
-  }
-
-  async getFirstRecordTitle(): Promise<string> {
-    const first = this.page
-      .locator(this.locators.myDashboardPage.firstRecordDetail)
-      .first();
-    const txt = await first.textContent();
-    return txt?.trim() ?? "";
   }
 }

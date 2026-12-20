@@ -6,7 +6,7 @@ import path from "path";
 
 import { APIRequestContext, expect } from "@playwright/test";
 
-import { appConfig } from "../../config";
+import { appConfig, dataFilePath } from "../../config";
 import { InvenioTest } from "../../fixtures";
 
 type FileUploadDescriptor = {
@@ -124,13 +124,7 @@ export function recordsApiTests(
   const testFiles: FileUploadDescriptor[] = [
     {
       key: "Anon.jpg",
-      path: path.resolve(
-        __dirname,
-        "../..",
-        appConfig.dataFolderPath,
-        "UploadFiles",
-        "Anon.jpg"
-      ),
+      path: dataFilePath("UploadFiles", "Anon.jpg"),
       mimetype: "image/jpeg",
     },
     {
@@ -140,13 +134,7 @@ export function recordsApiTests(
     },
     {
       key: "test.pdf",
-      path: path.resolve(
-        __dirname,
-        "../..",
-        appConfig.dataFolderPath,
-        "api",
-        "test.pdf"
-      ),
+      path: dataFilePath("api", "test.pdf"),
       mimetype: "application/pdf",
     },
     { key: "large-file-5mb.dat", path: "", mimetype: "application/octet-stream" }, // This file will be generated on the fly for testing multipart upload with a large file

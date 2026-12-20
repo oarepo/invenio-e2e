@@ -1,8 +1,6 @@
-import path from "path";
-
 import { Locator, expect } from "@playwright/test";
 
-import { appConfig } from "../config";
+import { dataFilePath } from "../config";
 import { getCurrentDateFormatted } from "../fixtures/utils";
 import { Locators } from "../locators";
 import { ExpectedTexts } from "../locators/expectedTexts";
@@ -37,63 +35,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     await this.validatePageLoaded();
   }
 
-  /**
-   * Opens the "Select a community" modal.
-   */
-  async openCommunitySelector(): Promise<void> {
-    const btn = this.page.locator(this.locators.uploadPage.communitySelectButton);
-    await btn.click();
-  }
-
-  /**
-   * Switches to "My communities" tab inside the community selector.
-   */
-  async selectMyCommunitiesTab(): Promise<void> {
-    const tab = this.page.locator(this.locators.uploadPage.myCommunitiesTab);
-    await tab.click();
-  }
-
-  /**
-   * Selects a community by name in the modal table.
-   */
-  async selectCommunityByName(name: string): Promise<void> {
-    const btn = this.page.locator(
-      this.locators.uploadPage.communitySelectRowButton(name)
-    );
-    await btn.click();
-  }
-
-  /**
-   * Submits the record for community review and confirms required checkboxes.
-   */
-  async submitForReview(): Promise<void> {
-    const submit = this.page.locator(this.locators.uploadPage.submitForReviewButton);
-    await submit.click();
-
-    // Check confirmation checkboxes if present
-    const accessCb = this.page.locator(
-      this.locators.uploadPage.acceptAccessToRecordCheckbox
-    );
-    const publishCb = this.page.locator(
-      this.locators.uploadPage.acceptPublishRecordCheckbox
-    );
-
-    if (await accessCb.isVisible().catch(() => false))
-      await accessCb.check({ force: true });
-    if (await publishCb.isVisible().catch(() => false))
-      await publishCb.check({ force: true });
-
-    const confirm = this.page.locator(
-      this.locators.uploadPage.submitForReviewConfirmButton
-    );
-    await confirm.click();
-  }
-
-  /** The "Submitted" status label on the record page. */
-  get submittedStatusLabel(): Locator {
-    return this.visible(this.locators.uploadPage.submittedStatusLabel);
-  }
-
   // VALIDATION -------------------------------------------------------------------------
 
   /**
@@ -111,16 +52,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async fillTitle(title: string): Promise<void> {
     await this.page.locator(this.locators.uploadPage.titleField).fill(title);
-  }
-
-  /**
-   * Fills the Description field.
-   * @param description Description text to enter.
-   */
-  async fillDescription(description: string): Promise<void> {
-    await this.page
-      .locator(this.locators.uploadPage.descriptionField)
-      .fill(description);
   }
 
   /**
@@ -144,17 +75,11 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async uploadFile(file: string | FileObject): Promise<void> {
     if (typeof file !== "string") {
-      await this.page.setInputFiles('input[type="file"]', file);
+      await this.page.setInputFiles(this.locators.uploadPage.fileInput, file);
       return;
     }
-    const filePath = path.join(
-      __dirname,
-      "..",
-      appConfig.dataFolderPath,
-      "UploadFiles",
-      file
-    );
-    await this.page.setInputFiles('input[type="file"]', filePath);
+    const filePath = dataFilePath("UploadFiles", file);
+    await this.page.setInputFiles(this.locators.uploadPage.fileInput, filePath);
   }
 
   /**
@@ -187,7 +112,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     await dropdown.click();
 
     // Locate the exact option by text
-    const option = dropdown.locator(".item .text", {
+    const option = dropdown.locator(this.locators.uploadPage.resourceTypeOptionText, {
       hasText: new RegExp(`^${optionLabel}$`),
     });
 
@@ -235,13 +160,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   // BUTTONS -----------------------------------------------------------------------------
-
-  /**
-   * Clicks the Browse Files link.
-   */
-  async clickBrowseFiles(): Promise<void> {
-    await this.page.locator(this.locators.uploadPage.browseFilesButton).click();
-  }
 
   /**
    * Clicks the Add Creator button.
@@ -341,28 +259,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async verifySaveDraftMessage(): Promise<void> {
     await this.verifyToastMessage(ExpectedTexts.draftSaved);
-  }
-
-  /**
-   * Verifies that the Record Published message appears.
-   */
-  async verifySuccessfulPublishMessage(): Promise<void> {
-    await this.verifyToastMessage(ExpectedTexts.recordPublished);
-  }
-
-  /**
-   * Verifies that the Record Deleted message appears.
-   */
-  async verifyRecordWasDeleted(): Promise<void> {
-    await this.verifyToastMessage(ExpectedTexts.recordDeleted);
-  }
-
-  /**
-   * Verifies that a specific title is visible on the page.
-   * @param title Title text to verify.
-   */
-  async verifyTitleIsVisible(title: string): Promise<void> {
-    await expect(this.page.getByRole("heading", { name: title })).toBeVisible();
   }
 
   /**
@@ -594,29 +490,11 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   async deleteRecord(): Promise<void> {
-    const deleteBtn = this.page.locator(
-      '#rdm-deposit-form button.negative:has-text("Delete")'
-    );
-    await deleteBtn.click();
-
-    const confirm = this.page.locator('.ui.modal button.negative:has-text("Delete")');
-    await confirm.click();
-
-    await this.page.waitForLoadState("networkidle");
+    await this.clickDeleteButton();
+    await this.confirmDeletion();
   }
 
   // WAITS --------------------------------------------------------------------------------
-
-  /**
-   * Waits until the file upload progress bar reports completion.
-   * @throws Will throw an error if the upload does not complete within 20 seconds.
-   */
-  async waitForUploadComplete(): Promise<void> {
-    await this.page.waitForSelector(this.locators.uploadPage.uploadCompleteBar(), {
-      state: "visible",
-      timeout: 20000,
-    });
-  }
 
   /**
    * async fillAndSubmit(data: Record&lt;string, any>): Promise&lt;DepositPage> {

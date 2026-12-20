@@ -1,9 +1,8 @@
 import { readFileSync } from "fs";
-import path from "path";
 
 import { APIRequestContext, expect } from "@playwright/test";
 
-import { appConfig } from "../config";
+import { dataFilePath } from "../config";
 
 /**
  * Small REST helpers that create test preconditions (communities, records,
@@ -68,9 +67,7 @@ export async function createCommunity(
 }
 
 async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
-  const content = readFileSync(
-    path.resolve(__dirname, "..", appConfig.dataFolderPath, "UploadFiles", name)
-  );
+  const content = readFileSync(dataFilePath("UploadFiles", name));
   const base = `/api/records/${recordId}/draft/files`;
   await ok(await api.post(base, { data: [{ key: name }] }), `start upload ${name}`);
   await ok(

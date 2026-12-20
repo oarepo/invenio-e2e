@@ -48,13 +48,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     );
   }
 
-  async navigateToFirstRecord(): Promise<void> {
-    await this.page
-      .locator(this.locators.communityDetailPage.firstRecordLink)
-      .first()
-      .click();
-  }
-
   async navigateToClosedRequests(): Promise<void> {
     await this.page.click(this.locators.communityDetailPage.closedRequestsButton);
   }
@@ -88,16 +81,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
         .locator(this.locators.communityDetailPage.deleteIdentifierInput)
         .fill(identifier);
     }
-  }
-
-  /**
-   * Select a member role checkbox by index.
-   * @param index Index of the role checkbox to select.
-   */
-  async selectRoleByIndex(index: number): Promise<void> {
-    await this.page
-      .locator(this.locators.communityDetailPage.roleCheckbox(index))
-      .click();
   }
 
   /**
@@ -151,14 +134,17 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     );
     await suggestion.click();
     // the (multi-select) user dropdown stays open and covers the roles: close it
-    await this.page.locator('[role="dialog"] h2').last().click();
+    await this.page.locator(this.locators.global.dialogHeading).click();
 
     await this.page
       .locator(this.locators.communityDetailPage.inviteRoleRadio(role))
       .click();
 
+    const invited = this.page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().includes("/invitations")
+    );
     await this.clickInviteButtonConfirmation();
-    await this.page.waitForLoadState("networkidle");
+    await invited;
   }
 
   /**
@@ -214,23 +200,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     expect((await removed).ok()).toBeTruthy();
   }
 
-  async setMemberRole(
-    email: string,
-    role: "Reader" | "Curator" | "Manager" | "Owner"
-  ): Promise<void> {
-    const dropdown = this.page.locator(
-      this.locators.communityDetailPage.memberRoleDropdownInRow(email)
-    );
-    await dropdown.click();
-
-    const option = this.page.locator(
-      this.locators.communityDetailPage.memberRoleOption(role)
-    );
-    await option.click();
-
-    await this.page.waitForLoadState("networkidle");
-  }
-
   // BUTTONS -----------------------------------------------------------
 
   /**
@@ -240,13 +209,21 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await this.saveCommunity(this.locators.communityDetailPage.saveButton);
   }
 
-  /** Clicks a settings "Save" button and waits until the server stored the community. */
+  /**
+   * Clicks a settings "Save" button and waits until the server stored the community.
+   * The profile (`/settings`) and pages (`/settings/pages`) forms reload the page after
+   * saving; wait for that too, otherwise the reload interrupts the next navigation.
+   * @param button Selector of the Save button.
+   */
   private async saveCommunity(button: string) {
+    const reloads = /\/settings(\/pages)?\/?$/.test(new URL(this.page.url()).pathname);
     const saved = this.page.waitForResponse(
       (r) => r.request().method() === "PUT" && r.url().includes("/api/communities/")
     );
+    const reloaded = reloads ? this.page.waitForEvent("load") : undefined;
     await this.page.locator(button).click();
     await saved;
+    await reloaded;
   }
 
   /**
@@ -265,7 +242,14 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const btn = this.page.locator(
       this.locators.communityDetailPage.permanentlyDeleteButton
     );
+    const settingsUrl = this.page.url();
     await btn.click();
+    // the dialog redirects (to the communities list) once the community is deleted;
+    // let that page finish loading - navigating away while its requests are still
+    // in flight can leave the next page hanging on the (single-process) dev server
+    await this.page.waitForURL((url) => url.href !== settingsUrl, {
+      waitUntil: "networkidle",
+    });
   }
 
   /**
@@ -419,16 +403,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     );
 
     await expect(nameField).toHaveValue(expectedName, { timeout: 15000 });
-  }
-
-  /**
-   * Verifies that the record date tag label is visible on the community Records page.
-   */
-  async verifyDateTag(): Promise<void> {
-    const label = this.page.locator(
-      this.locators.communityDetailPage.recordDateTagLabel
-    );
-    await expect(label.first()).toBeVisible();
   }
 
   /** First item in the (closed) requests results. */
