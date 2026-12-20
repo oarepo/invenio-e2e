@@ -1,25 +1,21 @@
 import fs from "fs";
-import path from "path";
 
 import { expect } from "@playwright/test";
 
 import { ROLES, workerUser } from "../../../scripts/users";
 import { appConfig } from "../../config";
 import { test as setup } from "../../fixtures";
-import { TestUser, adminUser, anonymous, apiUser, authFile } from "../../fixtures/auth";
+import { TestUser, adminUser, anonymous, authFile } from "../../fixtures/auth";
 import { FIXTURE_RECORD } from "../../fixtures/seed";
 
 /**
- * Everyone the tests log in as: the API tests' user, the admin and, for each
+ * Everyone the tests log in as: the admin and, for each
  * Playwright worker of this run, its own set of users (see scripts/users.js).
  * @param workers Number of workers of the run (`testInfo.config.workers`).
  * @returns Users with the path of their stored session.
  */
 function allUsers(workers: number): [TestUser, string][] {
-  const users: [TestUser, string][] = [
-    [apiUser, path.resolve(appConfig.e2eRootPath, appConfig.authUserFilePath)],
-    [adminUser, authFile("admin")],
-  ];
+  const users: [TestUser, string][] = [[adminUser, authFile("admin")]];
   for (let index = 0; index < workers; index++) {
     for (const role of ROLES)
       users.push([workerUser(role, index), authFile(role, index)]);

@@ -1,9 +1,8 @@
-import path from "path";
-
-import { APIRequestContext, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { appConfig, dataFilePath } from "../../config";
 import { InvenioTest } from "../../fixtures";
+import { anonymous } from "../../fixtures/auth";
 import {
   ApiRecord,
   RecordFilesList,
@@ -17,37 +16,15 @@ import {
 import { createRecord } from "../../fixtures/seed";
 
 /**
- * Declares the core API end-to-end tests for Invenio records.
+ * Declares the core API end-to-end tests for Invenio records. They run as the
+ * worker's `user` (the `api` fixture) and, where needed, the admin (`apiAs("admin")`).
  * @param test The Playwright test fixture enhanced by `InvenioTest`.
- * @param authUserFilePath Absolute path to the file where the authenticated user
- * state is stored.
- * @param authAdminFilePath Absolute path to the file where the authenticated admin user state is stored.
  * @param recordsApiPath Optional path to the Records API root endpoint, defaults to `/api/records`.
  */
 export function recordsApiTests(
   test: InvenioTest,
-  authUserFilePath: string = path.resolve(
-    appConfig.e2eRootPath,
-    appConfig.authUserFilePath
-  ),
-  authAdminFilePath: string = path.resolve(
-    appConfig.e2eRootPath,
-    appConfig.authAdminFilePath
-  ),
   recordsApiPath: string = "/api/records"
 ) {
-  let userApiContext: APIRequestContext;
-  let adminApiContext: APIRequestContext;
-
-  test.beforeAll(async ({ createApiContext }) => {
-    userApiContext = await createApiContext(authUserFilePath);
-    adminApiContext = await createApiContext(authAdminFilePath);
-  });
-
-  test.afterAll(async () => {
-    await Promise.allSettled([userApiContext.dispose(), adminApiContext.dispose()]);
-  });
-
   // Shared test files used across all upload transfer scenarios.
   const testFiles: UploadFile[] = [
     {
@@ -77,8 +54,8 @@ export function recordsApiTests(
       test(
         "Should return list of records with correct structure",
         { tag: "@readonly" },
-        async () => {
-          const response = await userApiContext.get(recordsApiPath);
+        async ({ api }) => {
+          const response = await api.get(recordsApiPath);
           expect(response.status()).toBe(200);
           expect(await response.json()).toEqual(
             expect.objectContaining({
@@ -99,66 +76,72 @@ export function recordsApiTests(
       );
 
       test("Should create and publish a new metadata-only record", async ({
+        api,
         recordsApiData,
       }) => {
         const payload = recordsApiData.defaultRecord;
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
-        await publishAndVerify(userApiContext, draft, payload);
+        const draft = await createDraft(api, payload, recordsApiPath);
+        await publishAndVerify(api, draft, payload);
       });
 
       test("Should create and publish a new record with local file upload transfer", async ({
+        api,
         recordsApiData,
       }) => {
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
-        await uploadFileLocal(userApiContext, draft, testFiles[0]);
-        await publishAndVerify(userApiContext, draft, payload);
+        const draft = await createDraft(api, payload, recordsApiPath);
+        await uploadFileLocal(api, draft, testFiles[0]);
+        await publishAndVerify(api, draft, payload);
       });
 
       test("Should create and publish a new record with fetch file upload transfer", async ({
+        api,
+        apiAs,
         recordsApiData,
       }) => {
+        const admin = await apiAs("admin");
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath);
         // only super-users may use the fetch transfer by default
-        await uploadFileFetch(adminApiContext, draft, testFiles[1]);
-        await publishAndVerify(userApiContext, draft, payload);
+        await uploadFileFetch(admin, draft, testFiles[1]);
+        await publishAndVerify(api, draft, payload);
       });
 
       test("Should create and publish a new record with multipart file upload transfer (single part)", async ({
+        api,
         recordsApiData,
       }) => {
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
-        await uploadFileMultipart(userApiContext, draft, testFiles[2], 1);
-        await publishAndVerify(userApiContext, draft, payload);
+        const draft = await createDraft(api, payload, recordsApiPath);
+        await uploadFileMultipart(api, draft, testFiles[2], 1);
+        await publishAndVerify(api, draft, payload);
       });
 
       test("Should create and publish a new record with multipart file upload transfer (two parts)", async ({
+        api,
         recordsApiData,
       }) => {
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath);
         // S3_DEFAULT_BLOCK_SIZE (5 MB) is the minimum part size: 1.1 blocks = 2 parts
         const content = Buffer.alloc(
           appConfig.s3DefaultBlockSize + Math.ceil(appConfig.s3DefaultBlockSize / 10),
           "a"
         );
-        await uploadFileMultipart(userApiContext, draft, testFiles[3], 2, content);
-        await publishAndVerify(userApiContext, draft, payload);
+        await uploadFileMultipart(api, draft, testFiles[3], 2, content);
+        await publishAndVerify(api, draft, payload);
       });
 
       test("Should create and publish a new record and then edit metadata successfully", async ({
+        api,
         recordsApiData,
       }) => {
         const payload = recordsApiData.defaultRecord;
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
-        const publishedRecord = await publishAndVerify(userApiContext, draft, payload);
+        const draft = await createDraft(api, payload, recordsApiPath);
+        const publishedRecord = await publishAndVerify(api, draft, payload);
 
         // First, transition the published record back to draft
-        const publishedToDraftResponse = await userApiContext.post(
-          publishedRecord.links.draft
-        );
+        const publishedToDraftResponse = await api.post(publishedRecord.links.draft);
         expect(publishedToDraftResponse.status()).toBe(201);
 
         // Then, update the record metadata while in draft state
@@ -166,7 +149,7 @@ export function recordsApiTests(
           ...payload,
           metadata: { ...payload.metadata, title: "Updated Title" },
         };
-        const updateResponse = await userApiContext.put(
+        const updateResponse = await api.put(
           ((await publishedToDraftResponse.json()) as ApiRecord).links.self,
           { data: updatedPayload }
         );
@@ -175,7 +158,7 @@ export function recordsApiTests(
 
         // Finally, publish the updated record again and verify the changes
         const publishedUpdatedRecord = await publishAndVerify(
-          userApiContext,
+          api,
           updatedRecord,
           updatedPayload
         );
@@ -190,17 +173,19 @@ export function recordsApiTests(
         );
       });
 
-      test("Should create and publish a new version with linked files from previous version and a new id", async () => {
+      test("Should create and publish a new version with linked files from previous version and a new id", async ({
+        api,
+      }) => {
         // a published record with a file (publishing is tested above)
-        const { id } = await createRecord(userApiContext, {
+        const { id } = await createRecord(api, {
           files: [testFiles[0].key],
         });
         const firstPublishedVersion = (await (
-          await userApiContext.get(`${recordsApiPath}/${id}`)
+          await api.get(`${recordsApiPath}/${id}`)
         ).json()) as ApiRecord;
 
         // Capture files from first published version.
-        const firstVersionFilesResponse = await userApiContext.get(
+        const firstVersionFilesResponse = await api.get(
           firstPublishedVersion.links.files
         );
         expect(firstVersionFilesResponse.status()).toBe(200);
@@ -212,7 +197,7 @@ export function recordsApiTests(
         ).toBeGreaterThan(0);
 
         // Create new draft version.
-        const createVersionResponse = await userApiContext.post(
+        const createVersionResponse = await api.post(
           firstPublishedVersion.links.versions
         );
         expect(createVersionResponse.status()).toBe(201);
@@ -271,16 +256,14 @@ export function recordsApiTests(
         ).toBe(firstParentId);
 
         // New version draft starts without files.
-        const beforeImportFilesResponse = await userApiContext.get(
-          newDraftVersion.links.files
-        );
+        const beforeImportFilesResponse = await api.get(newDraftVersion.links.files);
         expect(beforeImportFilesResponse.status()).toBe(200);
         const beforeImportFiles =
           (await beforeImportFilesResponse.json()) as RecordFilesList;
         expect(beforeImportFiles.entries).toHaveLength(0);
 
         // Link all files from previous version.
-        const filesImportResponse = await userApiContext.post(
+        const filesImportResponse = await api.post(
           `${newDraftVersion.links.self}/actions/files-import`
         );
         expect(filesImportResponse.status()).toBe(201);
@@ -304,24 +287,19 @@ export function recordsApiTests(
         );
 
         // Update metadata in the new draft version to include compulsory publication_date field
-        const updateMetadataResponse = await userApiContext.put(
-          newDraftVersion.links.self,
-          {
-            data: {
-              ...newDraftVersion,
-              metadata: {
-                ...newDraftVersion.metadata,
-                publication_date: "2026-01-01",
-              },
+        const updateMetadataResponse = await api.put(newDraftVersion.links.self, {
+          data: {
+            ...newDraftVersion,
+            metadata: {
+              ...newDraftVersion.metadata,
+              publication_date: "2026-01-01",
             },
-          }
-        );
+          },
+        });
         expect(updateMetadataResponse.status()).toBe(200);
 
         // Publish new version.
-        const publishNewVersionResponse = await userApiContext.post(
-          newDraftVersion.links.publish
-        );
+        const publishNewVersionResponse = await api.post(newDraftVersion.links.publish);
         expect(publishNewVersionResponse.status()).toBe(202);
         const secondPublishedVersion =
           (await publishNewVersionResponse.json()) as ApiRecord;
@@ -350,7 +328,7 @@ export function recordsApiTests(
         ).toBe(firstParentId);
 
         // Verify linked files are present in the newly published version.
-        const secondVersionFilesResponse = await userApiContext.get(
+        const secondVersionFilesResponse = await api.get(
           secondPublishedVersion.links.files
         );
         expect(secondVersionFilesResponse.status()).toBe(200);
@@ -392,6 +370,7 @@ export function recordsApiTests(
       });
 
       test("Should create and publish an embargoed restricted record and keep it hidden from unauthenticated users", async ({
+        api,
         recordsApiData,
         playwright,
       }) => {
@@ -408,12 +387,8 @@ export function recordsApiTests(
             },
           },
         };
-        const draft = await createDraft(userApiContext, payload, recordsApiPath);
-        const publishedEmbargoedRecord = await publishAndVerify(
-          userApiContext,
-          draft,
-          payload
-        );
+        const draft = await createDraft(api, payload, recordsApiPath);
+        const publishedEmbargoedRecord = await publishAndVerify(api, draft, payload);
 
         expect(publishedEmbargoedRecord).toEqual(
           expect.objectContaining({
@@ -430,6 +405,8 @@ export function recordsApiTests(
 
         const unauthenticatedApiContext = await playwright.request.newContext({
           baseURL: appConfig.baseURL,
+          // not logged in (otherwise it inherits the test's storageState)
+          storageState: anonymous,
         });
 
         try {
@@ -477,9 +454,13 @@ export function recordsApiTests(
         }
       });
 
-      test("Should create and publish a new record and then delete it and check tombstone details", async () => {
+      test("Should create and publish a new record and then delete it and check tombstone details", async ({
+        api,
+        apiAs,
+      }) => {
+        const admin = await apiAs("admin");
         // a published record (publishing is tested above)
-        const { id } = await createRecord(userApiContext);
+        const { id } = await createRecord(api);
         const publishedRecord = { id, links: { self: `${recordsApiPath}/${id}` } };
 
         const tombstonePayload = {
@@ -487,14 +468,11 @@ export function recordsApiTests(
         };
 
         // Delete published record with tombstone metadata (assuming admin permissions are required for deletion).
-        const deleteResponse = await adminApiContext.delete(
-          publishedRecord.links.self,
-          {
-            data: {
-              ...tombstonePayload,
-            },
-          }
-        );
+        const deleteResponse = await admin.delete(publishedRecord.links.self, {
+          data: {
+            ...tombstonePayload,
+          },
+        });
 
         expect(
           deleteResponse.status(),
@@ -502,9 +480,7 @@ export function recordsApiTests(
         ).toBe(204);
 
         // Verify tombstone is available on deleted record endpoint.
-        const deletedRecordResponse = await userApiContext.get(
-          publishedRecord.links.self
-        );
+        const deletedRecordResponse = await api.get(publishedRecord.links.self);
         expect(
           deletedRecordResponse.status(),
           "deleted record should return a deleted status"
@@ -532,7 +508,7 @@ export function recordsApiTests(
         // }));
 
         // Deleted record should no longer be listed in search.
-        const searchResponse = await userApiContext.get(recordsApiPath, {
+        const searchResponse = await api.get(recordsApiPath, {
           params: {
             q: `id:${publishedRecord.id}`,
             allversions: true,

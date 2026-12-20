@@ -20,13 +20,6 @@ export const adminUser: TestUser = {
   name: process.env.INVENIO_ADMIN_NAME ?? "E2E Admin",
 };
 
-/** Default user of the API tests (`appConfig.authUserFilePath`). UI tests don't use it. */
-export const apiUser: TestUser = {
-  email: appConfig.userEmail,
-  password: appConfig.userPassword,
-  name: process.env.INVENIO_USER_NAME ?? "E2E User",
-};
-
 /** Users a UI test can act as: its worker's own set (scripts/users.js) and the admin. */
 export type AuthUser = WorkerRole | "admin";
 export type WorkerUsers = Record<AuthUser, TestUser>;

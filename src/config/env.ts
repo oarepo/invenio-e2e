@@ -16,7 +16,6 @@ dotenv.config({ path: path.resolve(process.cwd(), `.env.${ENV}`) });
  * @property e2eRootPath - Root path for end-to-end tests.
  * @property userEmail - Login email for authentication in the tested application.
  * @property userPassword - Login password for authentication in the tested application.
- * @property authUserFilePath - Path (relative to e2eRootPath) to the file where the authenticated user state is stored.
  * @property adminEmail - Login email for admin authentication in the tested application (for tests that require admin privileges).
  * @property adminPassword - Login password for admin authentication in the tested application (for tests that require admin privileges).
  * @property authAdminFilePath - Path (relative to e2eRootPath) to the file where the authenticated admin state is stored.
@@ -29,7 +28,6 @@ export const appConfig = {
   // User login for tested app
   userEmail: process.env.INVENIO_USER_EMAIL || "user@demo.org",
   userPassword: process.env.INVENIO_USER_PASSWORD || "123456",
-  authUserFilePath: process.env.AUTH_USER_FILE_PATH || "playwright/.auth/user.json",
   // Admin login for tested app (for tests that require admin privileges)
   adminEmail: process.env.INVENIO_ADMIN_EMAIL || "admin@demo.org",
   adminPassword: process.env.INVENIO_ADMIN_PASSWORD || "123456",

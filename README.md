@@ -76,7 +76,7 @@ parent-directory
 
    | File               | Content                                                                                                                                                                                                                                |
    | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `users.yaml`       | `user@demo.org` (API tests), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
+   | `users.yaml`       | `user@demo.org` (default user of `login()`), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
    | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`)                                                                                                                                                     |
    | `records.yaml`     | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`)                                                                                                                                            |
 
