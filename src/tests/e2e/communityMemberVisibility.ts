@@ -8,6 +8,7 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
     for (const visibility of ["Hidden", "Public"] as const) {
       test(`Member Visibility - ${visibility}`, async ({
         api,
+        users,
         loginAs,
         communityDetailPage,
       }) => {
@@ -20,13 +21,15 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
         await communityDetailPage.setMyMemberVisibility(visibility);
 
         // As anonymous, verify whether the user is visible in Members list
+        // (anonymous sees no "You" label, so match the name; re-open until indexed)
         await loginAs("anonymous");
-        await communityDetailPage.openPage(community.slug);
-        await communityDetailPage.navigateToMembersSection();
-
-        expect(await communityDetailPage.isCurrentUserListed()).toBe(
-          visibility === "Public"
-        );
+        await expect
+          .poll(async () => {
+            await communityDetailPage.openPage(community.slug);
+            await communityDetailPage.navigateToMembersSection();
+            return await communityDetailPage.isMemberPresent(users.user.name);
+          })
+          .toBe(visibility === "Public");
       });
     }
   });

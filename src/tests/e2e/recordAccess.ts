@@ -28,9 +28,14 @@ export function recordAccessTests(test: InvenioTest) {
       expect(await recordDetailPage.isRecordAccessStatusSectionPresent()).toBeTruthy();
 
       // As anonymous, the restricted record is not visible in the community listing
+      // (re-open until the search index caught up with the access change)
       await loginAs("anonymous");
-      await communityDetailPage.openPage(community.slug);
-      expect(await communityDetailPage.verifyRestrictedRecordNotPresent()).toBeTruthy();
+      await expect
+        .poll(async () => {
+          await communityDetailPage.openPage(community.slug);
+          return await communityDetailPage.verifyRestrictedRecordNotPresent();
+        })
+        .toBeTruthy();
     });
 
     //-----------------------------------------------------------------------------------

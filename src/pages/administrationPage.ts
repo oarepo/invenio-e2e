@@ -58,12 +58,11 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
    */
   async validatePageLoaded() {
     await super.validatePageLoaded();
-    const administrationBody = await this.page.waitForSelector(
-      this.locators.administrationPage.administrationBody
-    );
-    await administrationBody.waitForSelector(
-      this.locators.administrationPage.dashboardHeader
-    );
+    await this.page
+      .locator(this.locators.administrationPage.dashboardHeader)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
   }
 
   /**
@@ -122,7 +121,7 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     const messageFieldIframe = this.page.locator(
       this.locators.administrationPage.createBannerMessageInput
     );
-    const messageTextArea = messageFieldIframe.contentFrame().locator("body#tinymce");
+    const messageTextArea = messageFieldIframe.contentFrame().locator("body"); // TinyMCE or HugeRTE editor body;
     await messageTextArea.fill(message);
   }
 
@@ -151,7 +150,14 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     const bannerRow = searchResults.locator(
       this.locators.administrationPage.searchBannerRow(message)
     );
-    return bannerRow.isVisible();
+    // wait: the list / page renders after load
+    return bannerRow
+      .first()
+      .waitFor({ timeout: 10000 })
+      .then(
+        () => true,
+        () => false
+      );
   }
 
   /**
@@ -163,7 +169,14 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     const bannerOnSite = this.page.locator(
       this.locators.administrationPage.findBannerOnSite(message)
     );
-    return bannerOnSite.isVisible();
+    // wait: the list / page renders after load
+    return bannerOnSite
+      .first()
+      .waitFor({ timeout: 10000 })
+      .then(
+        () => true,
+        () => false
+      );
   }
 
   /**

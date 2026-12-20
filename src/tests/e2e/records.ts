@@ -1,7 +1,6 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
-import { authUsers } from "../../fixtures/auth";
 import { createRecord } from "../../fixtures/seed";
 
 export function recordLandingPageTests(test: InvenioTest) {
@@ -42,7 +41,12 @@ export function recordLandingPageTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Communities - Search", async ({ homePage, communitySearchPage }) => {
+    test("Communities - Search", async ({
+      homePage,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- registers the page homePage.submitSearch navigates to
+      searchPage,
+      communitySearchPage,
+    }) => {
       await homePage.openPage();
 
       // Trigger global search (should navigate to search results context)
@@ -69,9 +73,9 @@ export function recordLandingPageTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Share", async ({ api, recordDetailPage }) => {
+    test("Share", async ({ api, users, recordDetailPage }) => {
       const record = await createRecord(api);
-      const email = authUsers.reader.email;
+      const user = users.reader;
 
       // Open Share dialog
       await recordDetailPage.openPage(record.id);
@@ -79,7 +83,7 @@ export function recordLandingPageTests(test: InvenioTest) {
 
       // Open "Add people" section and add a user by email
       await recordDetailPage.openAddPeople();
-      await recordDetailPage.addUserToShare(email);
+      await recordDetailPage.addUserToShare(user.email);
 
       // Set permission level to "Can edit"
       await recordDetailPage.setSharePermission("Can edit");
@@ -87,12 +91,12 @@ export function recordLandingPageTests(test: InvenioTest) {
       // Confirm adding the selected user
       await recordDetailPage.confirmShareAdd();
 
-      // Verify that the user appears in the share list
-      expect(await recordDetailPage.isUserInShareList(email)).toBeTruthy();
+      // Verify that the user appears in the share list (shown by full name)
+      expect(await recordDetailPage.isUserInShareList(user.name)).toBeTruthy();
 
       // Verify that the user has the correct permission
       expect(
-        await recordDetailPage.isPermissionPresent(email, "Can edit")
+        await recordDetailPage.isPermissionPresent(user.name, "Can edit")
       ).toBeTruthy();
     });
   });

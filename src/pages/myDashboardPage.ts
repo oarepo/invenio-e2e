@@ -21,7 +21,7 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    * Navigate directly to the "My Dashboard" page.
    */
   async navigateToMyDashboard() {
-    await this.page.goto("/me");
+    await this.page.goto("/me/uploads");
   }
 
   /**
@@ -80,11 +80,7 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    * @returns True if present, false otherwise.
    */
   async isDeclineButtonPresent(index = 0): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.myDashboardPage.declineButton(index))
-        .count()) > 0
-    );
+    return this.isPresent(this.locators.myDashboardPage.declineButton(index));
   }
 
   /**
@@ -164,18 +160,11 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    * @returns True if matching record is found, false otherwise.
    */
   async isRecordTitleMatching(title: string): Promise<boolean> {
-    const recordTitleLocator = this.page.locator(
-      this.locators.myDashboardPage.recordTitle(title)
-    );
-    return (await recordTitleLocator.count()) > 0;
+    return this.isPresent(this.locators.myDashboardPage.recordTitle(title));
   }
 
   async isAnyRecordVisible(): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.myDashboardPage.firstRecordDetail)
-        .count()) > 0
-    );
+    return this.isPresent(this.locators.myDashboardPage.firstRecordDetail);
   }
 
   async getFirstRecordTitle(): Promise<string> {

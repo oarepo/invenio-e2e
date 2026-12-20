@@ -73,7 +73,7 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Refreshes the page and waits until a community with the given name appears in the list.
+   * Waits until a community with the given name appears in the list (searches for it if needed).
    */
   async refreshAndWaitForCommunity(
     name: string,
@@ -90,7 +90,8 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
       await expect(match).toBeVisible({ timeout: Math.min(5000, timeoutMs) });
       return;
     } catch {
-      await this.page.reload({ waitUntil: "domcontentloaded" });
+      // not on the first page (e.g. communities created in parallel): search for it
+      await this.page.goto(`/communities?q=${encodeURIComponent(`"${name}"`)}`);
       await this.waitForListLoaded(timeoutMs);
       await expect(
         this.page

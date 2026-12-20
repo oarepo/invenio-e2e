@@ -320,18 +320,23 @@ export async function addMember(
  * @param api Any API context that can see the records.
  * @param community Community whose records are counted.
  * @param count Expected number of records.
+ * @param options Search options.
+ * @param options.allVersions Count all versions, not only the latest ones.
  */
 export async function waitForCommunityRecords(
   api: APIRequestContext,
   community: SeededCommunity,
-  count: number
+  count: number,
+  { allVersions = false } = {}
 ): Promise<void> {
   await expect
     .poll(
       async () =>
         (
           await ok<{ hits: { total: number } }>(
-            await api.get(`/api/communities/${community.id}/records`),
+            await api.get(
+              `/api/communities/${community.id}/records?allversions=${allVersions}`
+            ),
             "community records"
           )
         ).hits.total,

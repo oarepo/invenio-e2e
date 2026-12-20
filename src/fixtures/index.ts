@@ -33,16 +33,14 @@ import {
   Translations,
 } from "../services";
 import { RecordsApiData, defaultRecordsApiData } from "./api";
-import { AuthUser, authFile } from "./auth";
+import { AuthUser, WorkerUsers, authFile, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
-import { RoleUsers, defaultRoleUsers } from "./roleUsers";
 import { registerPage } from "./utils";
 
 export { registerPage } from "./utils";
 export type { DepositionData, FormData } from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
-export type { RoleUsers, RoleUser } from "./roleUsers";
 
 /**
  * Helper function to format JSON for logging.
@@ -80,7 +78,8 @@ const _test = base.extend<{
   communityData: CommunityData;
   depositionData: DepositionData;
   recordsApiData: RecordsApiData;
-  roleUsers: RoleUsers;
+  /** this worker's own users (and the admin), see scripts/users.js */
+  users: WorkerUsers;
 
   expect: Expect<I18nExpected>;
 
@@ -89,7 +88,7 @@ const _test = base.extend<{
   loginAs: (user: AuthUser | "anonymous") => Promise<void>;
   /** REST API context of a user, for creating test data */
   apiAs: (user: AuthUser) => Promise<APIRequestContext>;
-  /** REST API context of the default user */
+  /** REST API context of the worker's default user */
   api: APIRequestContext;
 
   homePage: HomePage;
@@ -115,7 +114,23 @@ const _test = base.extend<{
   // registry of all available pages. Page gets this registry in the constructor
   // so it can navigate to other pages (for example, HomePage.submitSearch) will
   // use this registry to navigate to the SearchPage.
-  availablePages: {} as AllPages,
+  // A page is only registered when a test (or fixture) requests it, and the
+  // registry must be fresh per test - otherwise it holds pages of closed browser pages.
+  availablePages: async ({}, use) => {
+    const registry = {} as AllPages;
+    await use(
+      new Proxy(registry, {
+        get(target, name: string) {
+          if (!(name in target) && typeof name === "string" && name.endsWith("Page")) {
+            throw new Error(
+              `Page "${name}" is not registered: add the \`${name}\` fixture to the test.`
+            );
+          }
+          return target[name as keyof AllPages];
+        },
+      })
+    );
+  },
 
   // initial locale (do not limit the locale by default)
   initialLocale: undefined,
@@ -292,8 +307,13 @@ const _test = base.extend<{
     await use(defaultRecordsApiData);
   },
 
-  roleUsers: async ({}, use) => {
-    await use(defaultRoleUsers);
+  users: async ({}, use, testInfo) => {
+    await use(usersFor(testInfo.parallelIndex));
+  },
+
+  // tests start logged in as their worker's default user (override with `test.use`)
+  storageState: async ({}, use, testInfo) => {
+    await use(authFile("user", testInfo.parallelIndex));
   },
 
   formService: async ({ config }, use) => {
@@ -336,25 +356,28 @@ const _test = base.extend<{
     await use(createApiContext);
   },
 
-  loginAs: async ({ context }, use) => {
+  loginAs: async ({ context }, use, testInfo) => {
     // Swap the session cookies instead of logging out: a UI logout would kill the
     // stored session that other tests (and workers) share.
     await use(async (user) => {
       await context.clearCookies();
       if (user !== "anonymous") {
-        const state = JSON.parse(await readFile(authFile(user), "utf-8")) as Awaited<
-          ReturnType<APIRequestContext["storageState"]>
-        >;
+        const state = JSON.parse(
+          await readFile(authFile(user, testInfo.parallelIndex), "utf-8")
+        ) as Awaited<ReturnType<APIRequestContext["storageState"]>>;
         await context.addCookies(state.cookies);
       }
     });
   },
 
-  apiAs: async ({ createApiContext }, use) => {
+  apiAs: async ({ createApiContext }, use, testInfo) => {
     const contexts = new Map<AuthUser, APIRequestContext>();
     await use(async (user) => {
       if (!contexts.has(user)) {
-        contexts.set(user, await createApiContext(authFile(user)));
+        contexts.set(
+          user,
+          await createApiContext(authFile(user, testInfo.parallelIndex))
+        );
       }
       return contexts.get(user)!;
     });

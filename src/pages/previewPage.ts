@@ -32,8 +32,8 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const successMessage = this.page.locator(
       this.locators.previewPage.saveDraftInfoMessage
     );
-    await expect(successMessage).toHaveText(
-      "Preview You are previewing a new record that has not yet been published."
+    await expect(successMessage).toContainText(
+      "You are previewing a new record that has not yet been published."
     );
   }
 
@@ -44,8 +44,9 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const successMessage = this.page.locator(
       this.locators.previewPage.saveDraftVersionsInfoMessage
     );
-    await expect(successMessage).toHaveText(
-      "PreviewOnly published versions are displayed."
+    // older versions: "Only published versions are displayed."
+    await expect(successMessage).toContainText(
+      /This version of the record has not yet been published|Only published versions are displayed/
     );
   }
 
@@ -69,7 +70,7 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async verifyCreator(expected: string | { name: string }): Promise<void> {
     const creatorLocator = this.page.locator(this.locators.previewPage.creator);
-    await creatorLocator.first().waitFor({ state: "visible", timeout: 10000 });
+    await creatorLocator.first().waitFor({ state: "visible" });
 
     const actualValue = (await creatorLocator.first().textContent())?.trim();
     const expectedValue = typeof expected === "string" ? expected : expected.name;
@@ -92,7 +93,7 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const titleLocator = this.page.locator(this.locators.uploadPage.recordTitleHeader);
 
     // Wait until the record title becomes visible
-    await titleLocator.waitFor({ state: "visible", timeout: 10000 });
+    await titleLocator.waitFor({ state: "visible" });
 
     const titleText = (await titleLocator.textContent())?.trim();
 
@@ -109,7 +110,7 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async verifyResourceType(expectedValue: string): Promise<void> {
     const locator = this.page.locator(this.locators.previewPage.resourceType);
-    await locator.waitFor({ state: "visible", timeout: 10000 });
+    await locator.waitFor({ state: "visible" });
     const actualValue = (await locator.textContent())?.trim();
     if (actualValue !== expectedValue) {
       throw new Error(
@@ -215,6 +216,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     await this.page
       .locator(this.locators.previewPage.uploadedFilesRows)
       .first()
-      .waitFor({ state: "visible", timeout: 5000 });
+      .waitFor({ state: "visible" });
   }
 }

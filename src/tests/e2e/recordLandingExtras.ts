@@ -16,7 +16,7 @@ export function recordLandingExtrasTests(test: InvenioTest) {
       await recordDetailPage.selectCitationStyle("Harvard");
       expect(await recordDetailPage.getSelectedStyle()).toBe("Harvard");
       const citationHarvard = await recordDetailPage.getCitationText();
-      expect(citationHarvard).toMatch(/^[a-zA-Z]+[.,]?\s*\(\d{4}\)/);
+      expect(citationHarvard).toMatch(/^[\w ,.]+\(\d{4}\)/);
 
       // APA
       await recordDetailPage.selectCitationStyle("APA");

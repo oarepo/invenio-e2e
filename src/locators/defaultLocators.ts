@@ -9,8 +9,9 @@ export const locators = {
   // ------------------------ GLOBALS -----------------------
 
   global: {
-    /** Selector for the "Permission required" message displayed on restricted pages. */
-    permisionRequiredMessage: 'div.error-page h1:has-text("Permission required")',
+    /** "Access denied" (older: "Permission required") heading on restricted pages. */
+    permisionRequiredMessage:
+      'h1:has-text("Access denied"), div.error-page h1:has-text("Permission required")',
   },
 
   // ------------------------ HEADER ------------------------
@@ -161,7 +162,7 @@ export const locators = {
       `//div[contains(@role, "listbox")]//div[contains(text(), "${optionText}")]`,
 
     /** Selector for the "Add creator" button. */
-    addCreatorButton: 'button:has-text("Add author")',
+    addCreatorButton: 'button:text-is("Add author")',
 
     /** Selector for the creator’s family name input. */
     familyNameField: 'input[name="person_or_org.family_name"]',
@@ -183,8 +184,10 @@ export const locators = {
      * @param filename Name of the uploaded file.
      * @returns Selector for the uploaded file element.
      */
+    // older versions: Uppy dashboard item; newer: files table row with the checksum
+    // (shown once the upload is committed)
     uploadedFile: (filename: string) =>
-      `.uppy-Dashboard-Item-name:has-text("${filename}")`,
+      `.uppy-Dashboard-Item-name:has-text("${filename}"), tr:has(a:text-is("${filename}")):has-text("md5:")`,
 
     /** Selector for the button that removes an uploaded file. */
     removeFileButton: '[data-testid="remove-file"]',
@@ -235,7 +238,8 @@ export const locators = {
      * @param text Text contained in the toast message.
      * @returns Selector for the toast element.
      */
-    toastMessage: (text: string) => `[role="status"]:has-text("${text}")`,
+    toastMessage: (text: string) =>
+      `[role="status"]:has-text("${text}"), .message.flashed:has-text("${text}")`,
 
     /** Selector for the record title displayed on the page. */
     recordTitleHeader: "#record-title",
@@ -257,14 +261,22 @@ export const locators = {
     /** Input field to set the embargo end date. */
     embargoDateInput: '[name="embargo-until"]',
 
-    /** Dropdown for "Full record" access level (Restricted/Public). */
-    fullRecordAccessDropdown: '[aria-label="Full record access"]',
+    /**
+     * Returns selector for the "Full record" access button (first pair in the section).
+     * @param level "public" or "restricted".
+     */
+    fullRecordAccessButton: (level: "public" | "restricted") =>
+      `#visibility-section button[data-testid="protection-buttons-component-${level}"] >> nth=0`,
 
-    /** Dropdown for "Files access" level (Restricted/Public). */
-    filesAccessDropdown: '[aria-label="Files access"], [data-testid="files-access"]',
+    /**
+     * Returns selector for the "Files only" access button.
+     * @param level "public" or "restricted".
+     */
+    filesAccessButton: (level: "public" | "restricted") =>
+      `[data-testid="access-files"] button[data-testid="protection-buttons-component-${level}"]`,
 
     /** "Apply an embargo" checkbox (record access). */
-    embargoCheckbox: 'label:has-text("Apply an embargo")',
+    embargoCheckbox: '[data-testid="embargo-checkbox-component"]',
 
     /** "Embargo until" date input. */
     embargoUntilField:
@@ -362,10 +374,11 @@ export const locators = {
 
   previewPage: {
     /** Selector for the informational message displayed when a draft is saved. */
-    saveDraftInfoMessage: "div.ui.info.flashed.bottom.attached.manage.message",
+    saveDraftInfoMessage: '.message:has-text("You are previewing")',
 
     /** Selector for the informational message showing draft versions. */
-    saveDraftVersionsInfoMessage: "div.ui.info.message.no-border-radius.m-0",
+    saveDraftVersionsInfoMessage:
+      "#record-versions .message, .ui.info.message.no-border-radius.m-0",
 
     /** Container element for the record description text. */
     recordDescription: "#description > div",
@@ -473,8 +486,7 @@ export const locators = {
 
   communitySearchPage: {
     /** Dropdown to sort community search results. */
-    sortDropdown:
-      '(//div[@aria-label="Sort" and contains(@class, "ui selection dropdown")])[2]',
+    sortDropdown: 'div.ui.selection.dropdown[aria-label="Sort"]:visible',
 
     /**
      * Returns a selector for a specific sort option in the dropdown.
@@ -482,11 +494,10 @@ export const locators = {
      * @returns Selector for the sort option element.
      */
     sortOption: (option: string) =>
-      `//div[contains(@class,"visible menu")]/div[@role="option"]/span[text()="${option}"]`,
+      `div[aria-label="Sort"] [role="option"]:visible >> text="${option}"`,
 
     /** Selector for the currently selected sort option. */
-    sortOptionSelected:
-      '//div[@aria-label="Sort"]//div[contains(@class,"divider text")]',
+    sortOptionSelected: 'div[aria-label="Sort"]:visible .divider.text',
   },
 
   // ------------------------ COMMUNITY DETAIL PAGE ------------------------
@@ -514,8 +525,8 @@ export const locators = {
    * @property curationPolicyIframe - Iframe for editing curation policy content.
    * @property aboutPageIframe - Iframe for editing the "About" page content.
    * @property headerCommunityName - Header element showing the community name.
-   * @property roleDropdown - Dropdown to select member roles.
-   * @property visibilityDropdown - Dropdown to select community visibility.
+   * @property inviteRoleRadio - Role radio option in the invite members dialog.
+   * @property visibilityOption - Community visibility radio option.
    * @property saveButton - Button to save changes.
    * @property deleteCommunityButton - Button to trigger community deletion.
    * @property permanentlyDeleteButton - Button to permanently delete the community.
@@ -536,7 +547,7 @@ export const locators = {
    * @property leaveCommunityMessage - Message shown when leaving a community.
    * @property recordManagementMenu - Selector for the record management menu.
    * @property accessStatusCheckbox - Function returning selector for an access status checkbox.
-   * @property numberLabel - Generic number label element.
+   * @property resultsCount - The "N results found" text above search results.
    */
 
   communityDetailPage: {
@@ -561,7 +572,7 @@ export const locators = {
     privilegesTab: "#privileges",
 
     /** Selector for the "Review Policy" tab */
-    reviewPolicyTab: 'a#curation_policy.item[role="tab"]',
+    reviewPolicyTab: '[role="tab"]:has-text("Submission policy")',
 
     /** Selector for the "Pages" tab */
     pagesTab: "#pages",
@@ -608,26 +619,34 @@ export const locators = {
       `(//div[@id="members-users-tab-panel"]//div[contains(@class, "checkbox")])[${index}]`,
 
     /** Iframe for editing curation policy content */
-    curationPolicyIframe: '(//div[@class="tox-edit-area"])[1]',
+    curationPolicyIframe: ".tox-edit-area iframe >> nth=0",
 
     /** Iframe for editing the "About" page content */
-    aboutPageIframe: '(//div[@class="tox-edit-area"])[2]',
+    aboutPageIframe: ".tox-edit-area iframe >> nth=1",
 
     /** Header element showing the community name */
-    headerCommunityName: 'a.ui.small.header[href^="/communities/"][href$="/records"]',
+    headerCommunityName: 'a.ui.small.header[href*="/communities/"]:visible',
 
-    /** Dropdown to select member roles */
-    roleDropdown: '//div[@aria-label="Role owner"]',
+    /**
+     * Returns selector for a role radio option in the invite members dialog.
+     * @param role Role label (Reader, Curator, Manager, Owner).
+     */
+    inviteRoleRadio: (role: string) =>
+      `[role="dialog"] .radio.checkbox label:text-is("${role}")`,
 
-    /** Dropdown to select community visibility */
-    visibilityDropdown:
-      '//div[@aria-label="Visibility Hidden" or @aria-label="Visibility Public"]',
+    /**
+     * Returns selector for a community visibility radio option (Settings → Privileges).
+     * @param visibility Visibility label (Public, Restricted).
+     */
+    visibilityOption: (visibility: string) =>
+      `.field:has(input[name="access.visibility"]) label:has-text("${visibility}")`,
 
     invitationsTab: 'a.item:has-text("Invitations")',
     memberDropdownInput: 'div.field:has-text("Member") input.search',
     memberSuggestion: (email: string) => `div.visible.menu .item:has-text("${email}")`,
 
-    invitationRowByEmail: (email: string) => `tr:has(td:has-text("${email}"))`,
+    invitationRowByEmail: (nameOrEmail: string) =>
+      `tr:has(td:has-text("${nameOrEmail}"))`,
 
     memberRowByEmail: (email: string) => `tbody tr:has-text("${email}")`,
 
@@ -646,12 +665,12 @@ export const locators = {
     // Requests / moderation
     requestsTab: 'a.item:has-text("Requests")',
     acceptAndPublishConfirmButton:
-      'button.ui.positive.button:has-text("Accept and publish")',
-    closedRequestsResults: 'div.item:has-text("Closed")',
+      '.ui.modal button.positive:has-text("Accept and publish")',
+    closedRequestsResults: ':text-matches("^[1-9][0-9]* results? found", "i")',
 
     // Review policy
     submissionReviewPolicyRadio: (index: number) =>
-      `(//div[@id="pages-tab-panel"]//div[contains(@class,"radio checkbox")])[${index}]`,
+      `#submission_policy-panel .radio.checkbox >> nth=${index - 1}`,
 
     communityRecordsListItems:
       '[data-testid="records-search-result"], .relaxed.divided.items .item, .ui.items .item',
@@ -694,10 +713,10 @@ export const locators = {
     saveButtonPages: '//button[@type="submit"]',
 
     /** Slider to view all record versions */
-    viewAllVersionsSlider: 'label:text("View all versions")',
+    viewAllVersionsSlider: 'label:text("View all versions"):visible',
 
-    leaveConfirmButton: 'button.ui.negative.button:has-text("Leave")',
-    removeConfirmButton: 'button.ui.negative.button:has-text("Remove")',
+    leaveConfirmButton: '.ui.modal button.negative:has-text("Leave")',
+    removeConfirmButton: '.ui.modal button.negative:has-text("Remove")',
 
     // Verification ----------------------------------
 
@@ -740,13 +759,14 @@ export const locators = {
     accessStatusCheckbox: (status: string) =>
       `(//input[@aria-label="${status}"]/ancestor::div[contains(@class,"checkbox")])[2]`,
 
-    /** Generic number label element */
-    numberLabel: '//div[@class="ui label"]',
+    /**
+     * Returns selector for the "N results found" text above search results.
+     * @param n Expected number of results.
+     */
+    resultsCount: (n: number) => `:text-matches("^${n} results? found", "i")`,
 
     // Member visibility (community members list)
-    myVisibilityDropdown: 'div[aria-label^="Visibility"]',
-    memberListRowWithYouLabel:
-      'tbody tr:has(div.ui.tiny.label.primary:has-text("You"))',
+    myVisibilityDropdown: 'tbody div[role="listbox"][aria-label^="Visibility "]',
   },
 
   // ------------------------ MY DASHBOARD PAGE ------------------------
@@ -885,10 +905,11 @@ export const locators = {
     citationSelectedStyle: ".ui.selection.dropdown.citation-dropdown .divider.text",
 
     /** Input for selecting a user to share with (Share modal). */
-    shareUserInput: 'input[placeholder*="User"], input[aria-label*="User"]',
+    shareUserInput: '[role="dialog"] input.search',
 
     // Suggestion row - tune this based on actual markup in your instance
-    shareUserSuggestion: (email: string) => `text=${email}`,
+    shareUserSuggestion: (email: string) =>
+      `[role="dialog"] [role="option"]:has-text("${email}")`,
 
     // Buttons ----------------------------------
 
@@ -1028,7 +1049,7 @@ export const locators = {
     administrationBody: "div.invenio-administration",
 
     /** Selector for the Administration dashboard page title/header. */
-    dashboardHeader: 'h1:text-matches("Welcome to .+ Administration", "i")',
+    dashboardHeader: 'h1:has-text("Administration")',
 
     // Banners section ----------------------------------
 

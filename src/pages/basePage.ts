@@ -124,4 +124,23 @@ export class BasePage<
     if (!text) throw new Error(`Text is empty for selector: ${selector}`);
     return text.trim();
   }
+
+  /**
+   * Waits (up to `timeout`) for a visible element matching the selector.
+   * Use for positive presence checks; for absence use `count()` or `expect.poll`.
+   * @param selector Locator selector string.
+   * @param timeout Max wait in ms.
+   * @returns True if the element appeared, false otherwise.
+   */
+  protected async isPresent(selector: string, timeout = 10000): Promise<boolean> {
+    return this.page
+      .locator(selector)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout })
+      .then(
+        () => true,
+        () => false
+      );
+  }
 }

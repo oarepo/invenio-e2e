@@ -28,7 +28,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   async isAccessible(slug: string): Promise<boolean> {
     const response = await this.page.goto(`/communities/${slug}`);
     await this.page.waitForLoadState("networkidle");
-    return response?.ok() ?? false;
+    // anonymous users are redirected to the (200 OK) login page
+    return (
+      (response?.ok() ?? false) &&
+      !new URL(this.page.url()).pathname.startsWith("/login")
+    );
   }
 
   /**
@@ -151,7 +155,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    */
   async fillCurationPolicy(text: string) {
     const iframe = this.page.frameLocator(
-      `${this.locators.communityDetailPage.curationPolicyIframe} iframe`
+      this.locators.communityDetailPage.curationPolicyIframe
     );
     const body = iframe.locator("body");
     await body.fill(text);
@@ -163,7 +167,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    */
   async fillAboutPage(text: string) {
     const iframe = this.page.frameLocator(
-      `${this.locators.communityDetailPage.aboutPageIframe} iframe`
+      this.locators.communityDetailPage.aboutPageIframe
     );
     const body = iframe.locator("body");
     await body.fill(text);
@@ -194,41 +198,33 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const input = this.page.locator(
       this.locators.communityDetailPage.memberDropdownInput
     );
-    await input.waitFor({ state: "visible", timeout: 15000 });
+    await input.waitFor({ state: "visible" });
     await input.fill(email);
 
     const suggestion = this.page.locator(
       this.locators.communityDetailPage.memberSuggestion(email)
     );
-    await suggestion.waitFor({ state: "visible", timeout: 15000 });
+    await suggestion.waitFor({ state: "visible" });
     await suggestion.click();
+    // the (multi-select) user dropdown stays open and covers the roles: close it
+    await this.page.locator('[role="dialog"] h2').last().click();
 
-    const roleDropdown = this.page.locator(
-      this.locators.communityDetailPage.roleDropdown
-    );
-    if (await roleDropdown.isVisible().catch(() => false)) {
-      await roleDropdown.click();
-      await this.page
-        .locator(this.locators.communityDetailPage.memberRoleOption(role))
-        .click();
-    }
+    await this.page
+      .locator(this.locators.communityDetailPage.inviteRoleRadio(role))
+      .click();
 
     await this.clickInviteButtonConfirmation();
     await this.page.waitForLoadState("networkidle");
   }
 
   async isInvitationPresent(email: string): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.communityDetailPage.invitationRowByEmail(email))
-        .count()) > 0
+    return this.isPresent(
+      this.locators.communityDetailPage.invitationRowByEmail(email)
     );
   }
 
   async isYouLabelPresent(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.communityDetailPage.youLabel)
-      .isVisible();
+    return this.isPresent(this.locators.communityDetailPage.youLabel);
   }
 
   async leaveCommunity(): Promise<void> {
@@ -236,15 +232,13 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const confirm = this.page.locator(
       this.locators.communityDetailPage.leaveConfirmButton
     );
-    await confirm.waitFor({ state: "visible", timeout: 15000 });
+    await confirm.waitFor({ state: "visible" });
     await confirm.click();
     await this.page.waitForLoadState("networkidle");
   }
 
   async isLeaveCommunityMessageVisible(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.communityDetailPage.leaveCommunityMessage)
-      .isVisible();
+    return this.isPresent(this.locators.communityDetailPage.leaveCommunityMessage);
   }
 
   async isMemberPresent(email: string): Promise<boolean> {
@@ -256,10 +250,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   }
 
   async removeMemberByEmail(email: string): Promise<void> {
-    const row = this.page.locator(
-      this.locators.communityDetailPage.memberRowByEmail(email)
-    );
-
     // fails if the member is not listed (instead of silently doing nothing)
     const removeBtn = this.page.locator(
       this.locators.communityDetailPage.memberRemoveButtonInRow(email)
@@ -269,9 +259,13 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const confirm = this.page.locator(
       this.locators.communityDetailPage.removeConfirmButton
     );
-    await confirm.waitFor({ state: "visible", timeout: 15000 });
+    await confirm.waitFor({ state: "visible" });
+    // the list is re-read from the search index, so wait for the server, not the row
+    const removed = this.page.waitForResponse(
+      (r) => r.request().method() === "DELETE" && r.url().endsWith("/members")
+    );
     await confirm.click();
-    await row.waitFor({ state: "detached" });
+    expect((await removed).ok()).toBeTruthy();
   }
 
   async setMemberRole(
@@ -281,13 +275,13 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const dropdown = this.page.locator(
       this.locators.communityDetailPage.memberRoleDropdownInRow(email)
     );
-    await dropdown.waitFor({ state: "visible", timeout: 15000 });
+    await dropdown.waitFor({ state: "visible" });
     await dropdown.click();
 
     const option = this.page.locator(
       this.locators.communityDetailPage.memberRoleOption(role)
     );
-    await option.waitFor({ state: "visible", timeout: 15000 });
+    await option.waitFor({ state: "visible" });
     await option.click();
 
     await this.page.waitForLoadState("networkidle");
@@ -299,9 +293,16 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    * Clicks the Save button.
    */
   async clickSaveButton() {
-    const btn = this.page.locator(this.locators.communityDetailPage.saveButton);
-    await btn.waitFor({ state: "visible" });
-    if (await btn.isEnabled()) await btn.click();
+    await this.saveCommunity(this.locators.communityDetailPage.saveButton);
+  }
+
+  /** Clicks a settings "Save" button and waits until the server stored the community. */
+  private async saveCommunity(button: string) {
+    const saved = this.page.waitForResponse(
+      (r) => r.request().method() === "PUT" && r.url().includes("/api/communities/")
+    );
+    await this.page.locator(button).click();
+    await saved;
   }
 
   /**
@@ -371,12 +372,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    * Saves changes in the Privileges section.
    */
   async clickSaveButtonPrivileges(): Promise<void> {
-    const btn = this.page.locator(
-      this.locators.communityDetailPage.saveButtonPrivileges
-    );
-    await btn.waitFor({ state: "visible" });
-    if (await btn.isEnabled()) await btn.click();
-    await this.page.waitForLoadState("networkidle");
+    await this.saveCommunity(this.locators.communityDetailPage.saveButtonPrivileges);
   }
 
   /**
@@ -386,16 +382,9 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   async setCommunityVisibility(
     visibility: "Restricted" | "Public" | "Hidden"
   ): Promise<void> {
-    const dropdown = this.page.locator(
-      this.locators.communityDetailPage.visibilityDropdown
-    );
-
-    await dropdown.waitFor({ state: "visible" });
-    await dropdown.click();
-
-    const option = this.page.getByRole("option", { name: visibility });
-    await option.waitFor({ state: "visible" });
-    await option.click();
+    await this.page
+      .locator(this.locators.communityDetailPage.visibilityOption(visibility))
+      .click();
 
     await this.page.waitForLoadState("networkidle");
   }
@@ -420,11 +409,9 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    * @returns True if visible, otherwise false.
    */
   async isNumberPresent(expectedNumber: number): Promise<boolean> {
-    const label = this.page.locator(this.locators.communityDetailPage.numberLabel, {
-      hasText: String(expectedNumber),
-    });
-
-    return (await label.count()) > 0;
+    return this.isPresent(
+      this.locators.communityDetailPage.resultsCount(expectedNumber)
+    );
   }
 
   // ACTIONS -----------------------------------------------------------
@@ -447,18 +434,15 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const dropdown = this.page.locator(
       this.locators.communityDetailPage.myVisibilityDropdown
     );
-    await dropdown.waitFor({ state: "visible", timeout: 15000 });
+    await dropdown.waitFor({ state: "visible" });
+    if ((await dropdown.getAttribute("aria-label")) === `Visibility ${visibility}`)
+      return;
+    const saved = this.page.waitForResponse(
+      (r) => r.request().method() === "PUT" && r.url().endsWith("/members")
+    );
     await dropdown.click();
     await this.page.getByRole("option", { name: visibility }).click();
-    await this.page.waitForLoadState("networkidle");
-  }
-
-  async isCurrentUserListed(): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.communityDetailPage.memberListRowWithYouLabel)
-        .count()) > 0
-    );
+    await saved;
   }
 
   async toggleFilterCheckbox(label: string): Promise<void> {
@@ -522,11 +506,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   }
 
   async hasAnyClosedRequest(): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.communityDetailPage.closedRequestsResults)
-        .count()) > 0
-    );
+    return this.isPresent(this.locators.communityDetailPage.closedRequestsResults);
   }
 
   async getCurationPolicyText(): Promise<string> {

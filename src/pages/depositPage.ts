@@ -44,7 +44,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async openCommunitySelector(): Promise<void> {
     const btn = this.page.locator(this.locators.uploadPage.communitySelectButton);
-    await btn.waitFor({ state: "visible", timeout: 15000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -53,7 +53,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async selectMyCommunitiesTab(): Promise<void> {
     const tab = this.page.locator(this.locators.uploadPage.myCommunitiesTab);
-    await tab.waitFor({ state: "visible", timeout: 15000 });
+    await tab.waitFor({ state: "visible" });
     await tab.click();
   }
 
@@ -64,7 +64,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     const btn = this.page.locator(
       this.locators.uploadPage.communitySelectRowButton(name)
     );
-    await btn.waitFor({ state: "visible", timeout: 15000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -73,7 +73,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async submitForReview(): Promise<void> {
     const submit = this.page.locator(this.locators.uploadPage.submitForReviewButton);
-    await submit.waitFor({ state: "visible", timeout: 15000 });
+    await submit.waitFor({ state: "visible" });
     await submit.click();
 
     // Check confirmation checkboxes if present
@@ -92,7 +92,7 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     const confirm = this.page.locator(
       this.locators.uploadPage.submitForReviewConfirmButton
     );
-    await confirm.waitFor({ state: "visible", timeout: 15000 });
+    await confirm.waitFor({ state: "visible" });
     await confirm.click();
   }
 
@@ -179,13 +179,15 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     const filename = typeof file === "string" ? file : file.name;
 
     const uploadBtn = this.page.locator(this.locators.uploadPage.uploadFilesButton);
-    await expect(uploadBtn).toBeEnabled({ timeout: 10000 });
-
-    await uploadBtn.click();
-
     const uploaded = this.page.locator(this.locators.uploadPage.uploadedFile(filename));
 
-    await expect(uploaded).toBeVisible({ timeout: 15000 });
+    // older versions need a confirmation click in Uppy; newer ones upload right away
+    await expect(uploaded.or(uploadBtn).first()).toBeVisible({ timeout: 15000 });
+    if (await uploadBtn.isVisible()) {
+      await expect(uploadBtn).toBeEnabled({ timeout: 10000 });
+      await uploadBtn.click();
+    }
+    await expect(uploaded.last()).toBeVisible({ timeout: 15000 });
     await this.page.evaluate(() => window.scrollTo(0, 0));
 
     console.log(`[DepositPage] Uploaded and confirmed file: ${filename}`);
@@ -242,15 +244,9 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    * Sets the access level for files (files-only access).
    */
   async setFilesOnlyAccess(level: "Restricted" | "Public"): Promise<void> {
-    const dropdown = this.page.locator(this.locators.uploadPage.filesAccessDropdown);
-    await dropdown.waitFor({ state: "visible", timeout: 15000 });
-    await dropdown.click();
-
-    const option = this.page.locator(".visible.menu .item", { hasText: level });
-    await option.waitFor({ state: "visible", timeout: 10000 });
-    await option.click();
-
-    await this.page.waitForLoadState("networkidle");
+    await this.page
+      .locator(this.locators.uploadPage.filesAccessButton(lower(level)))
+      .click();
   }
 
   /*
@@ -559,17 +555,9 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    * This is the "Full record" access option (not files-only).
    */
   async setFullRecordAccess(level: "Restricted" | "Public"): Promise<void> {
-    const dropdown = this.page.locator(
-      this.locators.uploadPage.fullRecordAccessDropdown
-    );
-    await dropdown.waitFor({ state: "visible" });
-    await dropdown.click();
-
-    const option = this.page.getByRole("option", { name: level });
-    await option.waitFor({ state: "visible" });
-    await option.click();
-
-    await this.page.waitForLoadState("networkidle");
+    await this.page
+      .locator(this.locators.uploadPage.fullRecordAccessButton(lower(level)))
+      .click();
   }
 
   /**
@@ -615,30 +603,34 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   async hasValidationErrors(): Promise<boolean> {
-    return (
-      (await this.page
-        .locator("div.ui.error.message, .ui.pointing.red.basic.label")
-        .count()) > 0
+    return this.isPresent(
+      ".field.error, div.ui.error.message, .ui.pointing.red.basic.label"
     );
   }
 
   async confirmPublicationIfPresent(): Promise<void> {
-    const confirmBtn = this.page.locator(
-      'button.ui.primary.button:has-text("Publish")'
-    );
-    if (await confirmBtn.isVisible().catch(() => false)) {
+    // the confirm modal adds a second "Publish" button
+    const confirmBtn = this.page.locator(this.locators.uploadPage.publishButton).nth(1);
+    if (
+      await confirmBtn.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false
+      )
+    ) {
       await confirmBtn.click();
       await this.page.waitForLoadState("networkidle");
     }
   }
 
   async deleteRecord(): Promise<void> {
-    const deleteBtn = this.page.locator('button.ui.negative.button:has-text("Delete")');
-    await deleteBtn.waitFor({ state: "visible", timeout: 15000 });
+    const deleteBtn = this.page.locator(
+      '#rdm-deposit-form button.negative:has-text("Delete")'
+    );
+    await deleteBtn.waitFor({ state: "visible" });
     await deleteBtn.click();
 
-    const confirm = this.page.locator('button.ui.negative.button:has-text("Delete")');
-    await confirm.waitFor({ state: "visible", timeout: 15000 });
+    const confirm = this.page.locator('.ui.modal button.negative:has-text("Delete")');
+    await confirm.waitFor({ state: "visible" });
     await confirm.click();
 
     await this.page.waitForLoadState("networkidle");
@@ -665,3 +657,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    * }
    */
 }
+
+const lower = (level: "Restricted" | "Public") =>
+  level.toLowerCase() as "restricted" | "public";

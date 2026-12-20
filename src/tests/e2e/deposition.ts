@@ -123,9 +123,17 @@ export function depositionTests(test: InvenioTest) {
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Save draft", async ({ homePage, previewPage }) => {
+    test("Save draft", async ({
+      homePage,
+      previewPage,
+      formService,
+      depositionData,
+    }) => {
       // Navigate to 'New upload'
       const depositPage = await homePage.selectNewUpload();
+
+      // Preview is only available for a valid draft
+      await formService.fillForm(depositPage, depositionData["metadataOnlyRecord"]);
 
       // Click the "Save draft" button
       await depositPage.clickSave();
@@ -148,7 +156,7 @@ export function depositionTests(test: InvenioTest) {
       const dp = await homePage.selectNewUpload();
 
       // Fill minimum required metadata
-      await depositPage.fillTitle("Embargo record ${Date.now()}");
+      await depositPage.fillTitle(`Embargo record ${Date.now()}`);
       await depositPage.addCreator({ familyName: "Tester", givenName: "Embargo" });
 
       // Resource type is usually required
@@ -163,7 +171,7 @@ export function depositionTests(test: InvenioTest) {
       // Enable embargo and fill embargo fields
       await depositPage.enableEmbargo(true);
       await depositPage.setEmbargoUntilDateRelative({ days: 7 }); // e.g. +7 days
-      await depositPage.fillEmbargoReason("Automated embargo reason ${Date.now()}");
+      await depositPage.fillEmbargoReason(`Automated embargo reason ${Date.now()}`);
 
       // Publish the record and confirm
       await depositPage.clickPublish();

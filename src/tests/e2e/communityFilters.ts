@@ -68,6 +68,7 @@ export function communityFiltersTests(test: InvenioTest) {
       const record = await createRecord(api, { community });
       await createNewVersion(api, record);
       await waitForCommunityRecords(api, community, 1);
+      await waitForCommunityRecords(api, community, 2, { allVersions: true });
 
       await communityDetailPage.openPage(community.slug);
       expect(await communityDetailPage.isNumberPresent(1)).toBeTruthy();

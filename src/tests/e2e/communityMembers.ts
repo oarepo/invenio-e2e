@@ -1,14 +1,10 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
-import { authUsers } from "../../fixtures/auth";
 import { addMember, createCommunity, inviteMember } from "../../fixtures/seed";
 
 export function communityMembersTests(test: InvenioTest) {
   test.describe("Communities – Members & Invitations", () => {
-    // the tests share the "member" user's request inbox, so run them one by one
-    test.describe.configure({ mode: "default" });
-
     test("Accept Invitation", async ({
       api,
       apiAs,
@@ -51,19 +47,20 @@ export function communityMembersTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Invite New Member", async ({ api, communityDetailPage }) => {
-      const inviteeEmail = authUsers.reader.email;
+    test("Invite New Member", async ({ api, users, communityDetailPage }) => {
+      const invitee = users.reader;
       const community = await createCommunity(api);
 
       await communityDetailPage.openPage(community.slug);
       await communityDetailPage.navigateToMembersSection();
 
       // Invite a member (Reader role is least privileged)
-      await communityDetailPage.inviteMember(inviteeEmail, "Reader");
+      await communityDetailPage.inviteMember(invitee.email, "Reader");
 
       // Go to Invitations and verify the invited member is present
       await communityDetailPage.openInvitationsTab();
-      expect(await communityDetailPage.isInvitationPresent(inviteeEmail)).toBeTruthy();
+      // the invitations list shows the full name, not the email
+      expect(await communityDetailPage.isInvitationPresent(invitee.name)).toBeTruthy();
     });
 
     //-----------------------------------------------------------------------------------
@@ -83,9 +80,9 @@ export function communityMembersTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Remove Member", async ({ api, apiAs, communityDetailPage }) => {
+    test("Remove Member", async ({ api, apiAs, users, communityDetailPage }) => {
       // member rows show the full name, not the email
-      const memberName = authUsers.member.name;
+      const memberName = users.member.name;
       const community = await createCommunity(api);
       await addMember(api, community, await apiAs("member"), "curator");
 

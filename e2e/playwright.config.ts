@@ -1,5 +1,5 @@
 import "module-alias/register";
-import { appConfig, authFile } from "@inveniosoftware/invenio-e2e";
+import { appConfig } from "@inveniosoftware/invenio-e2e";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -68,8 +68,7 @@ export default defineConfig({
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],
-        /* tests start logged in as the default user */
-        storageState: authFile("user"),
+        /* tests start logged in as their worker's own user (the `storageState` fixture) */
       },
     },
     // {

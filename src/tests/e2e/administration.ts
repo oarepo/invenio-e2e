@@ -5,17 +5,20 @@ import { authFile } from "../../fixtures/auth";
 
 export function administrationPageTests(test: InvenioTest) {
   test.describe("Administration Page Tests", () => {
-    // run as admin; one by one, because afterEach deletes all banners
     test.use({ storageState: authFile("admin") });
-    test.describe.configure({ mode: "default" });
 
-    test.afterEach(async ({ administrationPage, homePage, services }) => {
-      await homePage.openPage();
-      if (await services.login.isUserLoggedIn()) {
-        // Clean up any banners that might have been created during the tests
-        await administrationPage.openPage();
-        await administrationPage.navigateToBannersSection();
-        await administrationPage.deleteAllBanners();
+    // remove the banners created by these tests (through the REST API - fast and robust)
+    test.afterEach(async ({ apiAs }) => {
+      const api = await apiAs("admin");
+      const res = await api.get("/api/banners/?size=100");
+      const { hits } = (await res.json()) as {
+        hits: { hits: { id: number; message: string }[] };
+      };
+      for (const banner of hits.hits.filter((b) =>
+        // the message is stored as HTML ("<p>E2E banner …</p>")
+        b.message.includes("E2E banner")
+      )) {
+        await api.delete(`/api/banners/${banner.id}`);
       }
     });
 

@@ -65,17 +65,14 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
     const communitiesLink = this.page
       .locator(this.locators.header.communitiesLink)
       .first();
-    await communitiesLink.waitFor({ state: "visible", timeout: 10000 });
+    await communitiesLink.waitFor({ state: "visible" });
 
     await Promise.all([
-      this.page.waitForURL(/\/communities\/?(\?.*)?$/, { timeout: 15000 }),
+      this.page.waitForURL(/\/communities\/?(\?.*)?$/),
       communitiesLink.click(),
     ]);
 
-    await this.page.waitForSelector(this.locators.communitiesPage.pageTitle, {
-      state: "visible",
-      timeout: 15000,
-    });
+    await this.page.waitForSelector(this.locators.communitiesPage.pageTitle);
   }
 
   /**
@@ -118,7 +115,7 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
   async selectNewUpload(): Promise<DepositPage> {
     await this.clickQuickCreateButton();
     const newUploadItem = this.page.locator(this.locators.homePage.newUploadMenuItem);
-    await newUploadItem.waitFor({ state: "visible", timeout: 5000 });
+    await newUploadItem.waitFor({ state: "visible" });
     await newUploadItem.click();
     await this.page.waitForLoadState("networkidle");
 

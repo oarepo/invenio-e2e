@@ -23,7 +23,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickVersionV1(): Promise<void> {
     const link = this.page.locator(this.locators.recordDetailPage.versionV1Link);
-    await link.waitFor({ state: "visible", timeout: 10000 });
+    await link.waitFor({ state: "visible" });
     await link.click();
     await this.page.waitForLoadState("networkidle");
   }
@@ -36,7 +36,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async getRecordTitle(): Promise<string> {
     const title = this.page.locator(this.locators.recordDetailPage.recordTitle);
-    await title.waitFor({ state: "visible", timeout: 10000 });
+    await title.waitFor({ state: "visible" });
 
     const text = await title.textContent();
     if (!text) throw new Error("Record title element is empty or not found.");
@@ -61,7 +61,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const locator = this.page.locator(
       this.locators.recordDetailPage.citationSelectedStyle
     );
-    await locator.waitFor({ state: "visible", timeout: 10000 });
+    await locator.waitFor({ state: "visible" });
     return (await locator.innerText()).trim();
   }
 
@@ -72,7 +72,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickEdit(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.editButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
     await this.page.waitForLoadState("networkidle");
   }
@@ -91,7 +91,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickNewVersion(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.newVersionButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
     await this.page.waitForLoadState("networkidle");
   }
@@ -101,7 +101,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickShare(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -112,7 +112,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const dropdown = this.page.locator(
       this.locators.recordDetailPage.exportSelectionDropdown
     );
-    await dropdown.waitFor({ state: "visible", timeout: 10000 });
+    await dropdown.waitFor({ state: "visible" });
     await dropdown.click();
   }
 
@@ -126,7 +126,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const option = this.page.locator(
       this.locators.recordDetailPage.exportFormatOption(format)
     );
-    await option.waitFor({ state: "visible", timeout: 10000 });
+    await option.waitFor({ state: "visible" });
     await option.click();
   }
 
@@ -135,7 +135,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickExportButton() {
     const btn = this.page.locator(this.locators.recordDetailPage.exportButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
 
     const downloadPromise = this.page.waitForEvent("download");
     await btn.click();
@@ -148,7 +148,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickDownloadAll(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.downloadAllButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -157,7 +157,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickPreview(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.previewButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -166,7 +166,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickDownload(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.downloadButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -176,14 +176,18 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async selectCitationStyle(style: string): Promise<void> {
     const dropdown = this.page.locator(".ui.selection.dropdown.citation-dropdown");
-    await dropdown.waitFor({ state: "visible", timeout: 10000 });
+    await dropdown.waitFor({ state: "visible" });
+    if ((await this.getSelectedStyle()) === style) return;
     await dropdown.click();
 
     const option = this.page.locator(
       this.locators.recordDetailPage.citationStyleOption(style)
     );
-    await option.waitFor({ state: "visible", timeout: 10000 });
+    await option.waitFor({ state: "visible" });
+    // the citation text is replaced once the `?style=` request returns
+    const loaded = this.page.waitForResponse((r) => r.url().includes("style="));
     await option.click();
+    await loaded;
 
     // Verify selection is shown
     const selected = this.page.locator(
@@ -197,7 +201,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async openShareDialog(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -206,7 +210,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async openAddPeople(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.addPeopleButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -216,7 +220,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async addUserToShare(email: string): Promise<void> {
     const input = this.page.locator(this.locators.recordDetailPage.shareUserInput);
-    await input.waitFor({ state: "visible", timeout: 10000 });
+    await input.waitFor({ state: "visible" });
 
     await input.fill(email);
 
@@ -224,8 +228,10 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
       this.locators.recordDetailPage.shareUserSuggestion(email)
     );
 
-    await suggestion.waitFor({ state: "visible", timeout: 10000 });
+    await suggestion.waitFor({ state: "visible" });
     await suggestion.click();
+    // the (multi-select) user dropdown stays open and covers the options: close it
+    await this.page.locator('[role="dialog"] h2').last().click();
   }
 
   /**
@@ -237,7 +243,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const radio = this.page.locator(
       this.locators.recordDetailPage.sharePermissionRadio(permission)
     );
-    await radio.waitFor({ state: "visible", timeout: 10000 });
+    await radio.waitFor({ state: "visible" });
     await radio.click();
   }
 
@@ -246,7 +252,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async confirmShareAdd(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareAddButton);
-    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await btn.waitFor({ state: "visible" });
     await this.expect(btn).toBeEnabled();
     await btn.click();
 
@@ -261,10 +267,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @returns True if Version v2 is present, otherwise false.
    */
   async isVersionV2Present(): Promise<boolean> {
-    const locator = this.page.locator(
-      this.locators.recordDetailPage.versionV2ActiveLabel
-    );
-    return (await locator.count()) > 0;
+    return this.isPresent(this.locators.recordDetailPage.versionV2ActiveLabel);
   }
 
   /**
@@ -272,28 +275,21 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @returns True if Version v1 label is present, otherwise false.
    */
   async isVersionV1Present(): Promise<boolean> {
-    const locator = this.page.locator(
-      this.locators.recordDetailPage.versionV1HeaderLabel
-    );
-    return (await locator.count()) > 0;
+    return this.isPresent(this.locators.recordDetailPage.versionV1HeaderLabel);
   }
 
   /**
    * Checks whether Embargoed label is visible.
    */
   async isEmbargoedLabelPresent(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.recordDetailPage.embargoedLabel)
-      .isVisible();
+    return this.isPresent(this.locators.recordDetailPage.embargoedLabel);
   }
 
   /**
    * Checks whether Embargoed status section is visible.
    */
   async isEmbargoedStatusSectionPresent(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.recordDetailPage.embargoedStatusSection)
-      .isVisible();
+    return this.isPresent(this.locators.recordDetailPage.embargoedStatusSection);
   }
 
   /**
@@ -318,7 +314,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
       this.locators.recordDetailPage.recordAccessStatusSection
     );
     try {
-      await locator.waitFor({ state: "visible", timeout: 5000 });
+      await locator.waitFor({ state: "visible" });
       return true;
     } catch {
       return false;
@@ -345,18 +341,14 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * Checks whether the preview container (accordion panel) is visible.
    */
   async isPreviewContainerVisible(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.recordDetailPage.filesPreviewContainer)
-      .isVisible();
+    return this.isPresent(this.locators.recordDetailPage.filesPreviewContainer);
   }
 
   /**
    * Checks whether the preview iframe exists inside the preview container.
    */
   async isPreviewIframeInsideContainer(): Promise<boolean> {
-    return await this.page
-      .locator(this.locators.recordDetailPage.filesPreviewIframe)
-      .isVisible();
+    return this.isPresent(this.locators.recordDetailPage.filesPreviewIframe);
   }
 
   /**
@@ -373,10 +365,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @param email
    */
   async isUserSuggested(email: string): Promise<boolean> {
-    const suggestion = this.page.locator(
-      this.locators.recordDetailPage.shareUserSuggestion(email)
-    );
-    return (await suggestion.count()) > 0;
+    return this.isPresent(this.locators.recordDetailPage.shareUserSuggestion(email));
   }
 
   /**
@@ -384,10 +373,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    * @param email
    */
   async isUserInShareList(email: string): Promise<boolean> {
-    const row = this.page.locator(
-      this.locators.recordDetailPage.shareRowByEmail(email)
-    );
-    return (await row.count()) > 0;
+    return this.isPresent(this.locators.recordDetailPage.shareRowByEmail(email));
   }
 
   /**
@@ -403,7 +389,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
       this.locators.recordDetailPage.sharePermissionByEmail(email)
     );
     try {
-      await cell.waitFor({ state: "visible", timeout: 10000 });
+      await cell.waitFor({ state: "visible" });
       const text = (await cell.textContent())?.trim() ?? "";
       return text.includes(permission);
     } catch {
