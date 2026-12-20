@@ -8,7 +8,9 @@
 # Usage: run-server.sh [REPOSITORY_DIR]
 #   REPOSITORY_DIR defaults to the current directory, or to its parent when run
 #   from the repository's e2e/ folder (e.g. `npx invenio-e2e-run-server`).
-# Environment: HOST (127.0.0.1), PORT (5000), WORKERS (4), THREADS (4, per worker).
+# Environment: HOST (127.0.0.1), PORT (5000), WORKERS (4), THREADS (4, per worker),
+#   RELOAD=1 restarts the web app when site/, templates/ or invenio.cfg change
+#   (installs granian[reload]; the Celery worker is not restarted).
 # The Docker services (db, search, cache, mq) must be running: `invenio-cli services start`.
 set -euo pipefail
 
@@ -27,14 +29,31 @@ if [ ! -x "$venv/bin/python" ]; then
   echo "No $venv in $(pwd): install the repository first (invenio-cli install)." >&2
   exit 1
 fi
-if [ ! -x "$venv/bin/granian" ]; then
-  echo "Installing granian into $venv ..."
+install() {
+  echo "Installing $1 into $venv ..."
   if command -v uv >/dev/null; then
-    uv pip install --python "$venv/bin/python" granian
+    uv pip install --python "$venv/bin/python" "$1"
   else
-    "$venv/bin/python" -m pip install granian
+    "$venv/bin/python" -m pip install "$1"
   fi
+}
+[ -x "$venv/bin/granian" ] || install granian
+
+reload=()
+if [ "${RELOAD:-}" = 1 ]; then
+  "$venv/bin/python" -c "import watchfiles" 2>/dev/null || install "granian[reload]"
+  reload=(--reload)
+  for p in site templates invenio.cfg; do
+    if [ -e "$p" ]; then reload+=(--reload-paths "$p"); fi
+  done
 fi
+
+# settings the tests need (environment variables override invenio.cfg); export
+# another value to change one. Never disable the rate limit on a production instance:
+# the tests run in parallel from one IP and would hit it (e.g. 10 logins a minute).
+export INVENIO_RATELIMIT_ENABLED=${INVENIO_RATELIMIT_ENABLED:-False}
+# the FETCH file transfer test downloads from this domain
+export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS:-'["inveniordm.docs.cern.ch"]'}
 
 # stop the worker and scheduler together with the web server
 trap 'kill 0' EXIT
@@ -50,4 +69,4 @@ trap 'kill 0' EXIT
   --host "${HOST:-127.0.0.1}" --port "${PORT:-5000}" \
   --workers "${WORKERS:-4}" --blocking-threads "${THREADS:-4}" \
   --ssl-certificate docker/nginx/test.crt --ssl-keyfile docker/nginx/test.key \
-  --access-log
+  --access-log ${reload[@]+"${reload[@]}"}
