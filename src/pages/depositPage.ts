@@ -29,13 +29,11 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async openDraft(id: string): Promise<void> {
     await this.page.goto(`/uploads/${id}`);
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
   async openPage(): Promise<void> {
     await this.page.goto("/");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -44,7 +42,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async openCommunitySelector(): Promise<void> {
     const btn = this.page.locator(this.locators.uploadPage.communitySelectButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -53,7 +50,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async selectMyCommunitiesTab(): Promise<void> {
     const tab = this.page.locator(this.locators.uploadPage.myCommunitiesTab);
-    await tab.waitFor({ state: "visible" });
     await tab.click();
   }
 
@@ -64,7 +60,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     const btn = this.page.locator(
       this.locators.uploadPage.communitySelectRowButton(name)
     );
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -73,7 +68,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async submitForReview(): Promise<void> {
     const submit = this.page.locator(this.locators.uploadPage.submitForReviewButton);
-    await submit.waitFor({ state: "visible" });
     await submit.click();
 
     // Check confirmation checkboxes if present
@@ -92,7 +86,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     const confirm = this.page.locator(
       this.locators.uploadPage.submitForReviewConfirmButton
     );
-    await confirm.waitFor({ state: "visible" });
     await confirm.click();
   }
 
@@ -156,7 +149,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   async uploadFile(file: string | FileObject): Promise<void> {
     if (typeof file !== "string") {
       await this.page.setInputFiles('input[type="file"]', file);
-      console.log(`[BasePage] Uploading file from buffer: ${file.name}`);
       return;
     }
     const filePath = path.join(
@@ -167,7 +159,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
       file
     );
     await this.page.setInputFiles('input[type="file"]', filePath);
-    console.log(`[BasePage] Uploading file: ${filePath}`);
   }
 
   /**
@@ -189,8 +180,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     }
     await expect(uploaded.last()).toBeVisible({ timeout: 15000 });
     await this.page.evaluate(() => window.scrollTo(0, 0));
-
-    console.log(`[DepositPage] Uploaded and confirmed file: ${filename}`);
   }
 
   /**
@@ -249,14 +238,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
       .click();
   }
 
-  /*
-  // Upload a random file using the FileUploadHelper
-  async uploadFile(filename: string): Promise<void> {
-    const helper = new FileUploadHelper(this.page);
-    await helper.uploadRandomFileAndConfirm();
-  }
-    */
-
   // BUTTONS -----------------------------------------------------------------------------
 
   /**
@@ -289,7 +270,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async clickPreview(): Promise<PreviewPage> {
     await this.page.locator(this.locators.uploadPage.previewButton).click();
-    await this.page.waitForLoadState("networkidle");
     const previewPage = this.availablePages.previewPage;
     // Ensure the preview page is fully loaded before returning
     await previewPage.validatePageLoaded();
@@ -314,7 +294,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async clickPublish(): Promise<void> {
     await this.page.locator(this.locators.uploadPage.publishButton).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -330,7 +309,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async clickEditButton(): Promise<void> {
     await this.page.locator(this.locators.uploadPage.editButton).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -338,7 +316,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async clickDeleteButton(): Promise<void> {
     await this.page.locator(this.locators.uploadPage.deleteButton).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -598,7 +575,6 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async fillEmbargoReason(text: string): Promise<void> {
     const field = this.page.locator(this.locators.uploadPage.embargoReasonField);
-    await field.waitFor({ state: "visible" });
     await field.fill(text);
   }
 
@@ -626,11 +602,9 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
     const deleteBtn = this.page.locator(
       '#rdm-deposit-form button.negative:has-text("Delete")'
     );
-    await deleteBtn.waitFor({ state: "visible" });
     await deleteBtn.click();
 
     const confirm = this.page.locator('.ui.modal button.negative:has-text("Delete")');
-    await confirm.waitFor({ state: "visible" });
     await confirm.click();
 
     await this.page.waitForLoadState("networkidle");
@@ -639,16 +613,14 @@ export class DepositPage<T extends Locators = Locators> extends BasePage<T> {
   // WAITS --------------------------------------------------------------------------------
 
   /**
-   * Waits until the upload of a given file is completed.
-   * @param fileName Name of the file to wait for.
+   * Waits until the file upload progress bar reports completion.
    * @throws Will throw an error if the upload does not complete within 20 seconds.
    */
-  async waitForUploadComplete(fileName: string): Promise<void> {
+  async waitForUploadComplete(): Promise<void> {
     await this.page.waitForSelector(this.locators.uploadPage.uploadCompleteBar(), {
       state: "visible",
       timeout: 20000,
     });
-    console.log(`Upload complete for file: ${fileName}`);
   }
 
   /**

@@ -505,14 +505,6 @@ export const locators = {
   /**
    * Locators for the Community Detail Page section.
    * Contains navigation tabs, fields, buttons, and verification elements for community details.
-   * @property recordsTab - Selector for the "Records" navigation tab.
-   * @property membersTab - Selector for the "Members" navigation tab.
-   * @property settingsTab - Selector for the "Settings" navigation tab.
-   * @property curationPolicyTab - Selector for the "Curation policy" navigation tab.
-   * @property aboutTab - Selector for the "About" navigation tab.
-   * @property privilegesTab - Selector for the "Privileges" section/tab.
-   * @property reviewPolicyTab - Selector for the "Review Policy" tab.
-   * @property pagesTab - Selector for the "Pages" tab.
    * @property closedRequestsButton - Selector for the "Closed Requests" button.
    * @property communityNameInput - Input field for the community name.
    * @property deleteMembersCheckbox - Checkbox to confirm deletion of members.
@@ -552,30 +544,6 @@ export const locators = {
 
   communityDetailPage: {
     // Navigation ----------------------------------
-
-    /** Selector for the "Records" navigation tab */
-    recordsTab: 'a.item.active:has-text("Records")',
-
-    /** Selector for the "Members" navigation tab */
-    membersTab: 'a.item:has-text("Members")',
-
-    /** Selector for the "Settings" navigation tab */
-    settingsTab: 'a.item:has-text("Settings")',
-
-    /** Selector for the "Curation policy" navigation tab */
-    curationPolicyTab: 'a.item:has-text("Curation policy")',
-
-    /** Selector for the "About" navigation tab */
-    aboutTab: 'a.item:has-text("About")',
-
-    /** Selector for the "Privileges" section/tab */
-    privilegesTab: "#privileges",
-
-    /** Selector for the "Review Policy" tab */
-    reviewPolicyTab: '[role="tab"]:has-text("Submission policy")',
-
-    /** Selector for the "Pages" tab */
-    pagesTab: "#pages",
 
     /** Selector for the "Closed Requests" button */
     closedRequestsButton: 'button.request-search-filter:has-text("Closed")',
@@ -641,7 +609,6 @@ export const locators = {
     visibilityOption: (visibility: string) =>
       `.field:has(input[name="access.visibility"]) label:has-text("${visibility}")`,
 
-    invitationsTab: 'a.item:has-text("Invitations")',
     memberDropdownInput: 'div.field:has-text("Member") input.search',
     memberSuggestion: (email: string) => `div.visible.menu .item:has-text("${email}")`,
 

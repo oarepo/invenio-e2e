@@ -14,7 +14,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    */
   async navigateToCommunities(): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.communitiesLink).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -36,7 +35,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    */
   async navigateToFirstCommunity(): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.firstCommunityCard).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -44,7 +42,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    */
   async navigateToRequests(): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.requestsLink).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // BUTTONS ---------------------------------------------------------------------------

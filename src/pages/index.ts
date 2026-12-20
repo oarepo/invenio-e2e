@@ -23,7 +23,7 @@ export { DepositPage } from "./depositPage";
 export { PreviewPage } from "./previewPage";
 export { LoginPage } from "./loginPage";
 export { CommunitiesPage } from "./communitiesPage";
-export { CommunityDetailPage } from "./communityDetailPage";
+export { CommunityDetailPage, type CommunitySection } from "./communityDetailPage";
 export { CommunitySearchPage } from "./communitySearchPage";
 export { MyDashboardPage } from "./myDashboardPage";
 export { NewCommunityPage } from "./newCommunityPage";

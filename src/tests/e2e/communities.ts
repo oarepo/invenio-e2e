@@ -79,9 +79,7 @@ export function newCommunityTests(test: InvenioTest) {
       const community = await createCommunity(api);
 
       // Go to Settings -> Privileges
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToSettingsSection();
-      await communityDetailPage.navigateToPrivilegesSection();
+      await communityDetailPage.openPage(community.slug, "settings/privileges");
 
       // Set community visibility to Restricted and save
       await communityDetailPage.setCommunityVisibility("Restricted");
@@ -97,8 +95,7 @@ export function newCommunityTests(test: InvenioTest) {
     test("Edit community", async ({ api, communityDetailPage }) => {
       const community = await createCommunity(api);
 
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToSettingsSection();
+      await communityDetailPage.openPage(community.slug, "settings");
 
       // Change community name and save
       const editedCommunityName = await communityDetailPage.editCommunityName();
@@ -118,8 +115,7 @@ export function newCommunityTests(test: InvenioTest) {
     }) => {
       const community = await createCommunity(api);
 
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToSettingsSection();
+      await communityDetailPage.openPage(community.slug, "settings");
 
       // Open delete dialog
       await communityDetailPage.clickDeleteCommunityButton();

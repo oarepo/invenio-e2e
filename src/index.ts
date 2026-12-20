@@ -20,10 +20,4 @@ export * from "./pages";
 // tests
 export * from "./tests/e2e";
 
-export {
-  authenticateUserForApiTesting,
-  apiTestingCleanup,
-  authenticateUsers,
-  cleanupUsers,
-  recordsApiTests,
-} from "./tests/api";
+export { authenticateUsers, cleanupUsers, recordsApiTests } from "./tests/api";

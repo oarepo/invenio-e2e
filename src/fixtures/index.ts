@@ -6,7 +6,6 @@ import { Expect, test as base, expect as playwrightExpect } from "@playwright/te
 
 import type { TestConfig } from "../config";
 import { testConfig } from "../config";
-import { FileUploadHelper } from "../helpers/fileUploadHelper";
 import type { Locators } from "../locators";
 import { locators } from "../locators";
 import {
@@ -103,8 +102,6 @@ const _test = base.extend<{
   previewPage: PreviewPage;
   recordDetailPage: RecordDetailPage;
   administrationPage: AdministrationPage;
-
-  uploadHelper: FileUploadHelper;
 }>({
   // locators are used to find elements on the page and they are separated
   // from the page classes so that they can be easily overwritten in tests
@@ -331,11 +328,6 @@ const _test = base.extend<{
   expect: async ({ i18nService }, use) => {
     // TODO: find a type safe way to extend the expect multiple times
     await use(i18nService.extendExpect(playwrightExpect));
-  },
-
-  uploadHelper: async ({ page }, use) => {
-    const helper = new FileUploadHelper(page);
-    await use(helper);
   },
 
   createApiContext: async ({ playwright }, use) => {

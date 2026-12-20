@@ -12,7 +12,6 @@ export class SearchPage<T extends Locators = Locators> extends BasePage<T> {
    */
   async openPage(): Promise<void> {
     await this.page.goto("/search");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 

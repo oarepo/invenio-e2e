@@ -15,9 +15,7 @@ export function communitySettingsTests(test: InvenioTest) {
       const community = await createCommunity(api);
 
       // Open the community and change Review policy
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToSettingsSection();
-      await communityDetailPage.navigateToReviewPolicy();
+      await communityDetailPage.openPage(community.slug, "settings/submission-policy");
 
       // Select "Allow curators..." option (index-based as in old tests)
       await communityDetailPage.selectSubmissionReviewPolicyByIndex(2);
@@ -45,9 +43,7 @@ export function communitySettingsTests(test: InvenioTest) {
       const community = await createCommunity(api);
 
       // Open the community -> Settings -> Pages
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToSettingsSection();
-      await communityDetailPage.navigateToPages();
+      await communityDetailPage.openPage(community.slug, "settings/pages");
 
       const curationPolicyText = `Curation policy ${Date.now()}`;
       const aboutText = `About page ${Date.now()}`;
@@ -59,12 +55,12 @@ export function communitySettingsTests(test: InvenioTest) {
       await communityDetailPage.clickSaveButton();
 
       // Verify saved values on public sections
-      await communityDetailPage.navigateToCurationPolicySection();
+      await communityDetailPage.openPage(community.slug, "curation-policy");
       expect(await communityDetailPage.getCurationPolicyText()).toContain(
         curationPolicyText
       );
 
-      await communityDetailPage.navigateToAboutSection();
+      await communityDetailPage.openPage(community.slug, "about");
       expect(await communityDetailPage.getAboutText()).toContain(aboutText);
     });
   });

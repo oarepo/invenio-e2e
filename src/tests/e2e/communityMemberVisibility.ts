@@ -14,8 +14,7 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
       }) => {
         // the default user owns the community
         const community = await createCommunity(api);
-        await communityDetailPage.openPage(community.slug);
-        await communityDetailPage.navigateToMembersSection();
+        await communityDetailPage.openPage(community.slug, "members");
 
         // Set visibility for current user
         await communityDetailPage.setMyMemberVisibility(visibility);
@@ -25,8 +24,7 @@ export function communityMemberVisibilityTests(test: InvenioTest) {
         await loginAs("anonymous");
         await expect
           .poll(async () => {
-            await communityDetailPage.openPage(community.slug);
-            await communityDetailPage.navigateToMembersSection();
+            await communityDetailPage.openPage(community.slug, "members");
             return await communityDetailPage.isMemberPresent(users.user.name);
           })
           .toBe(visibility === "Public");

@@ -12,8 +12,7 @@ export function communityRequestsTests(test: InvenioTest) {
       await submitDraftForReview(api, community);
 
       // Go to the community -> Requests -> Accept & publish
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToRequestsSection();
+      await communityDetailPage.openPage(community.slug, "requests");
       await communityDetailPage.acceptAndPublishFirstRequest();
 
       // Verify it ended up in Closed

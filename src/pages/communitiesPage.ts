@@ -16,13 +16,10 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
    * Waits until the community card and the records tab are visible.
    */
   async navigateToFirstCommunity(): Promise<void> {
-    console.log("Navigating to the first Community detail...");
-
     const firstCommunity = this.page.locator(
       this.locators.communitiesPage.firstCommunityCard
     );
 
-    await firstCommunity.first().waitFor({ state: "visible" });
     await firstCommunity.first().click();
 
     await this.page.waitForSelector(this.locators.communitiesPage.recordsTab, {
@@ -40,7 +37,6 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
         hasText: name,
       });
 
-    await link.first().waitFor({ state: "visible" });
     await link.first().click();
   }
 
@@ -122,7 +118,6 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   async submitSearch(): Promise<void> {
     const submitButton = this.page.locator(this.locators.communitiesPage.searchButton);
     await submitButton.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // FLOWS -------------------------------------------------------------------------------

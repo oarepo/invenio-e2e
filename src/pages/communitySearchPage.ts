@@ -20,7 +20,6 @@ export class CommunitySearchPage<T extends Locators = Locators> extends BasePage
     const optionLocator = this.page.locator(
       this.locators.communitySearchPage.sortOption(option)
     );
-    await optionLocator.waitFor({ state: "visible" });
     await optionLocator.click();
   }
 

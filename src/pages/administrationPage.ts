@@ -15,7 +15,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
    */
   async openPage() {
     await this.page.goto("/administration");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -28,7 +27,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
       this.locators.administrationPage.bannersSectionLink
     );
     await bannersSectionLink.click();
-    await this.page.waitForLoadState("networkidle");
     const bannersSectionHeader = this.page.locator(
       this.locators.administrationPage.bannersSectionHeader
     );
@@ -44,7 +42,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
       this.locators.administrationPage.createBannerLink
     );
     await createBannerButton.click();
-    await this.page.waitForLoadState("networkidle");
     const bannerCreationHeader = this.page.locator(
       this.locators.administrationPage.createBannerHeader
     );
@@ -82,7 +79,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
    */
   async validateBannerPresentOnSite(message: string, urlPath: string) {
     await this.page.goto(urlPath);
-    await this.page.waitForLoadState("networkidle");
     await super.validatePageLoaded();
     this.expect(await this.isBannerPresentOnSite(message)).toBeTruthy();
   }

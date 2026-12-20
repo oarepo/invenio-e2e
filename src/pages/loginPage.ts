@@ -19,7 +19,6 @@ export class LoginPage<T extends Locators = Locators> extends BasePage<T> {
     } else {
       await this.page.goto("/login/");
     }
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -98,11 +97,9 @@ export class LoginPage<T extends Locators = Locators> extends BasePage<T> {
     const profileButton = this.page.locator(
       this.locators.header.userProfileDropdownButton
     );
-    await profileButton.waitFor({ state: "visible" });
     await profileButton.click();
 
     const logoutItem = this.page.locator(this.locators.header.logoutMenuItem);
-    await logoutItem.waitFor({ state: "visible" });
     await logoutItem.click();
 
     await this.page.waitForLoadState("networkidle");

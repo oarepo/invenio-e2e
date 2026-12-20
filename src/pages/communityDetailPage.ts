@@ -3,6 +3,18 @@ import { expect } from "@playwright/test";
 import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
+/** Community sections that have their own URL (`/communities/<slug>/<section>`). */
+export type CommunitySection =
+  | "about"
+  | "curation-policy"
+  | "invitations"
+  | "members"
+  | "requests"
+  | "settings"
+  | "settings/pages"
+  | "settings/privileges"
+  | "settings/submission-policy";
+
 /**
  * Represents the Community Detail page.
  * Provides methods to interact with and verify elements of a specific community.
@@ -12,11 +24,12 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
   // NAVIGATION --------------------------------------------------------
 
   /**
-   * Opens the community (its records) directly by slug.
+   * Opens the community, or one of its sections, directly by URL.
    * @param slug Community slug (identifier).
+   * @param section Section path below the community, e.g. "members" or "settings/privileges".
    */
-  async openPage(slug: string): Promise<void> {
-    await this.page.goto(`/communities/${slug}`);
+  async openPage(slug: string, section?: CommunitySection): Promise<void> {
+    await this.page.goto(`/communities/${slug}${section ? `/${section}` : ""}`);
     await this.page.waitForLoadState("networkidle");
   }
 
@@ -35,75 +48,15 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     );
   }
 
-  /**
-   * Navigates to the Settings section.
-   */
-  async navigateToSettingsSection() {
-    await this.page.click(this.locators.communityDetailPage.settingsTab);
-  }
-
-  /**
-   * Navigates to the Records section.
-   */
-  async navigateToRecordsSection() {
-    await this.page.click(this.locators.communityDetailPage.recordsTab);
-  }
-
-  /**
-   * Navigates to the Members section.
-   */
-  async navigateToMembersSection() {
-    await this.page.click(this.locators.communityDetailPage.membersTab);
-    await this.page.waitForLoadState("networkidle");
-  }
-
-  /**
-   * Navigates to the Curation Policy section.
-   */
-  async navigateToCurationPolicySection() {
-    await this.page.click(this.locators.communityDetailPage.curationPolicyTab);
-  }
-
-  /**
-   * Navigates to the About section.
-   */
-  async navigateToAboutSection() {
-    await this.page.click(this.locators.communityDetailPage.aboutTab);
-  }
-
-  /**
-   * Navigates to the Privileges section within community settings.
-   */
-  async navigateToPrivilegesSection(): Promise<void> {
-    await this.page.click(this.locators.communityDetailPage.privilegesTab);
-  }
-
   async navigateToFirstRecord(): Promise<void> {
     await this.page
       .locator(this.locators.communityDetailPage.firstRecordLink)
       .first()
       .click();
-    await this.page.waitForLoadState("networkidle");
-  }
-
-  async navigateToRequestsSection(): Promise<void> {
-    await this.page.locator(this.locators.communityDetailPage.requestsTab).click();
-    await this.page.waitForLoadState("networkidle");
-  }
-
-  async navigateToReviewPolicy(): Promise<void> {
-    await this.page.click(this.locators.communityDetailPage.reviewPolicyTab);
-    await this.page.waitForLoadState("networkidle");
-  }
-
-  async navigateToPages(): Promise<void> {
-    await this.page.click(this.locators.communityDetailPage.pagesTab);
-    await this.page.waitForLoadState("networkidle");
   }
 
   async navigateToClosedRequests(): Promise<void> {
     await this.page.click(this.locators.communityDetailPage.closedRequestsButton);
-    await this.page.waitForLoadState("networkidle");
   }
 
   // FIELDS ------------------------------------------------------------
@@ -120,7 +73,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const currentName = await nameField.inputValue();
     const editedName = `${currentName}_EDITED`;
     await nameField.fill(editedName);
-    console.log(`Updated community name to: ${editedName}`);
     return editedName;
   }
 
@@ -135,7 +87,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
       await this.page
         .locator(this.locators.communityDetailPage.deleteIdentifierInput)
         .fill(identifier);
-      console.log(`Filled delete confirmation input with: ${identifier}`);
     }
   }
 
@@ -184,11 +135,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     return text?.trim() ?? "";
   }
 
-  async openInvitationsTab(): Promise<void> {
-    await this.page.locator(this.locators.communityDetailPage.invitationsTab).click();
-    await this.page.waitForLoadState("networkidle");
-  }
-
   async inviteMember(
     email: string,
     role: "Reader" | "Curator" | "Manager" | "Owner"
@@ -198,13 +144,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const input = this.page.locator(
       this.locators.communityDetailPage.memberDropdownInput
     );
-    await input.waitFor({ state: "visible" });
     await input.fill(email);
 
     const suggestion = this.page.locator(
       this.locators.communityDetailPage.memberSuggestion(email)
     );
-    await suggestion.waitFor({ state: "visible" });
     await suggestion.click();
     // the (multi-select) user dropdown stays open and covers the roles: close it
     await this.page.locator('[role="dialog"] h2').last().click();
@@ -232,7 +176,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const confirm = this.page.locator(
       this.locators.communityDetailPage.leaveConfirmButton
     );
-    await confirm.waitFor({ state: "visible" });
     await confirm.click();
     await this.page.waitForLoadState("networkidle");
   }
@@ -259,7 +202,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const confirm = this.page.locator(
       this.locators.communityDetailPage.removeConfirmButton
     );
-    await confirm.waitFor({ state: "visible" });
     // the list is re-read from the search index, so wait for the server, not the row
     const removed = this.page.waitForResponse(
       (r) => r.request().method() === "DELETE" && r.url().endsWith("/members")
@@ -275,13 +217,11 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const dropdown = this.page.locator(
       this.locators.communityDetailPage.memberRoleDropdownInRow(email)
     );
-    await dropdown.waitFor({ state: "visible" });
     await dropdown.click();
 
     const option = this.page.locator(
       this.locators.communityDetailPage.memberRoleOption(role)
     );
-    await option.waitFor({ state: "visible" });
     await option.click();
 
     await this.page.waitForLoadState("networkidle");
@@ -321,8 +261,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     const btn = this.page.locator(
       this.locators.communityDetailPage.permanentlyDeleteButton
     );
-    await btn.waitFor({ state: "visible" });
-    if (await btn.isEnabled()) await btn.click();
+    await btn.click();
   }
 
   /**
@@ -385,8 +324,6 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await this.page
       .locator(this.locators.communityDetailPage.visibilityOption(visibility))
       .click();
-
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -398,9 +335,7 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
       this.locators.communityDetailPage.accessStatusCheckbox(status)
     );
 
-    await checkbox.waitFor({ state: "visible" });
     await checkbox.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -449,14 +384,12 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
     await this.page
       .locator(this.locators.communityDetailPage.filterCheckbox(label))
       .click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   async toggleViewAllVersions(): Promise<void> {
     await this.page
       .locator(this.locators.communityDetailPage.viewAllVersionsSlider)
       .click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // VERIFICATION ------------------------------------------------------
@@ -477,8 +410,8 @@ export class CommunityDetailPage<T extends Locators = Locators> extends BasePage
    * @param expectedName Expected text within the community name.
    */
   async verifyUpdatedCommunityName(expectedName: string): Promise<void> {
-    // Ensure we are on the Settings page where the name input exists
-    await this.navigateToSettingsSection();
+    // reload the Settings page to see the saved value
+    await this.page.reload();
 
     const nameField = this.page.locator(
       this.locators.communityDetailPage.communityNameInput

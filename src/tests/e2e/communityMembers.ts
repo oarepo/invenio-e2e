@@ -22,8 +22,7 @@ export function communityMembersTests(test: InvenioTest) {
       await myDashboardPage.acceptRequestAtIndex(0);
 
       // Verify "You" label is present in the community members
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToMembersSection();
+      await communityDetailPage.openPage(community.slug, "members");
       expect(await communityDetailPage.isYouLabelPresent()).toBeTruthy();
     });
 
@@ -51,14 +50,13 @@ export function communityMembersTests(test: InvenioTest) {
       const invitee = users.reader;
       const community = await createCommunity(api);
 
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToMembersSection();
+      await communityDetailPage.openPage(community.slug, "members");
 
       // Invite a member (Reader role is least privileged)
       await communityDetailPage.inviteMember(invitee.email, "Reader");
 
       // Go to Invitations and verify the invited member is present
-      await communityDetailPage.openInvitationsTab();
+      await communityDetailPage.openPage(community.slug, "invitations");
       // the invitations list shows the full name, not the email
       expect(await communityDetailPage.isInvitationPresent(invitee.name)).toBeTruthy();
     });
@@ -71,8 +69,7 @@ export function communityMembersTests(test: InvenioTest) {
 
       // As the member, go to community members and leave
       await loginAs("member");
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToMembersSection();
+      await communityDetailPage.openPage(community.slug, "members");
       await communityDetailPage.leaveCommunity();
 
       expect(await communityDetailPage.isLeaveCommunityMessageVisible()).toBeTruthy();
@@ -86,8 +83,7 @@ export function communityMembersTests(test: InvenioTest) {
       const community = await createCommunity(api);
       await addMember(api, community, await apiAs("member"), "curator");
 
-      await communityDetailPage.openPage(community.slug);
-      await communityDetailPage.navigateToMembersSection();
+      await communityDetailPage.openPage(community.slug, "members");
       expect(await communityDetailPage.isMemberPresent(memberName)).toBeTruthy();
 
       await communityDetailPage.removeMemberByEmail(memberName);
@@ -95,8 +91,7 @@ export function communityMembersTests(test: InvenioTest) {
       // Re-open Members until the (search index based) list is refreshed
       await expect
         .poll(async () => {
-          await communityDetailPage.navigateToSettingsSection();
-          await communityDetailPage.navigateToMembersSection();
+          await communityDetailPage.openPage(community.slug, "members");
           return await communityDetailPage.isMemberPresent(memberName);
         })
         .toBeFalsy();

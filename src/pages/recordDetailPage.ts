@@ -23,9 +23,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickVersionV1(): Promise<void> {
     const link = this.page.locator(this.locators.recordDetailPage.versionV1Link);
-    await link.waitFor({ state: "visible" });
     await link.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // FIELDS ------------------------------------------------------------------------------
@@ -72,9 +70,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickEdit(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.editButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   async isEditButtonVisible(): Promise<boolean> {
@@ -91,9 +87,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickNewVersion(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.newVersionButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -101,7 +95,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickShare(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -112,7 +105,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const dropdown = this.page.locator(
       this.locators.recordDetailPage.exportSelectionDropdown
     );
-    await dropdown.waitFor({ state: "visible" });
     await dropdown.click();
   }
 
@@ -126,7 +118,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const option = this.page.locator(
       this.locators.recordDetailPage.exportFormatOption(format)
     );
-    await option.waitFor({ state: "visible" });
     await option.click();
   }
 
@@ -135,7 +126,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickExportButton() {
     const btn = this.page.locator(this.locators.recordDetailPage.exportButton);
-    await btn.waitFor({ state: "visible" });
 
     const downloadPromise = this.page.waitForEvent("download");
     await btn.click();
@@ -148,7 +138,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickDownloadAll(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.downloadAllButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -157,7 +146,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickPreview(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.previewButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -166,7 +154,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async clickDownload(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.downloadButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -176,14 +163,12 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async selectCitationStyle(style: string): Promise<void> {
     const dropdown = this.page.locator(".ui.selection.dropdown.citation-dropdown");
-    await dropdown.waitFor({ state: "visible" });
     if ((await this.getSelectedStyle()) === style) return;
     await dropdown.click();
 
     const option = this.page.locator(
       this.locators.recordDetailPage.citationStyleOption(style)
     );
-    await option.waitFor({ state: "visible" });
     // the citation text is replaced once the `?style=` request returns
     const loaded = this.page.waitForResponse((r) => r.url().includes("style="));
     await option.click();
@@ -201,7 +186,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async openShareDialog(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -210,7 +194,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async openAddPeople(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.addPeopleButton);
-    await btn.waitFor({ state: "visible" });
     await btn.click();
   }
 
@@ -220,15 +203,12 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async addUserToShare(email: string): Promise<void> {
     const input = this.page.locator(this.locators.recordDetailPage.shareUserInput);
-    await input.waitFor({ state: "visible" });
-
     await input.fill(email);
 
     const suggestion = this.page.locator(
       this.locators.recordDetailPage.shareUserSuggestion(email)
     );
 
-    await suggestion.waitFor({ state: "visible" });
     await suggestion.click();
     // the (multi-select) user dropdown stays open and covers the options: close it
     await this.page.locator('[role="dialog"] h2').last().click();
@@ -243,7 +223,6 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
     const radio = this.page.locator(
       this.locators.recordDetailPage.sharePermissionRadio(permission)
     );
-    await radio.waitFor({ state: "visible" });
     await radio.click();
   }
 
@@ -252,9 +231,7 @@ export class RecordDetailPage<T extends Locators = Locators> extends BasePage<T>
    */
   async confirmShareAdd(): Promise<void> {
     const btn = this.page.locator(this.locators.recordDetailPage.shareAddButton);
-    await btn.waitFor({ state: "visible" });
-    await this.expect(btn).toBeEnabled();
-    await btn.click();
+    await btn.click(); // waits until enabled
 
     // Optional: wait for the share list to update
     await this.page.waitForLoadState("networkidle");

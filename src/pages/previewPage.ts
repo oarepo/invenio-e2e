@@ -61,7 +61,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const uploaded = this.page.locator(this.locators.uploadPage.uploadedFile(filename));
 
     await expect(uploaded).toBeVisible({ timeout: 10000 });
-    console.log(`Verified uploaded file is visible: ${filename}`);
   }
 
   /**
@@ -80,8 +79,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
         `Expected Creator "${expectedValue}", but found "${actualValue}"`
       );
     }
-
-    console.log(`Verified Creator: ${actualValue}`);
   }
 
   /**
@@ -97,9 +94,7 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
 
     const titleText = (await titleLocator.textContent())?.trim();
 
-    if (titleText === expectedTitle.trim()) {
-      console.log(`Record with title "${expectedTitle}" exists.`);
-    } else {
+    if (titleText !== expectedTitle.trim()) {
       throw new Error(`Expected title "${expectedTitle}", but found "${titleText}".`);
     }
   }
@@ -116,8 +111,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
       throw new Error(
         `Expected Resource type "${expectedValue}", but found "${actualValue}"`
       );
-    } else {
-      console.log(`Verified Resource type: ${actualValue}`);
     }
   }
 
@@ -134,8 +127,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
         `Expected description "${expectedValue}", but got "${actualValue}"`
       );
     }
-
-    console.log(`Description verified: ${actualValue}`);
   }
 
   /**
@@ -145,8 +136,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async verifyData(filledData: any[][]): Promise<void> {
     for (const data of filledData) {
-      console.log("verifyData got:", JSON.stringify(data)); // DEBUG
-
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const [field, value] = data;
       if (!field) {
@@ -173,7 +162,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   async verifyMetadataOnly(): Promise<void> {
     const locator = this.page.locator(this.locators.previewPage.metadataOnlyLabel);
     await expect(locator).toBeVisible({ timeout: 5000 });
-    console.log("Verified record is metadata-only");
   }
 
   // GETTERS ---------------------------------------------------------------------------
@@ -205,7 +193,6 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   async countUploadedFiles(): Promise<number> {
     const rows = this.page.locator(this.locators.previewPage.uploadedFilesRows);
     const count = await rows.count();
-    console.log(`Number of uploaded files: ${count}`);
     return count;
   }
 

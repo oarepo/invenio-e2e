@@ -17,7 +17,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
    */
   async openPage(): Promise<void> {
     await this.page.goto("/");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -52,7 +51,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
   async submitSearch(): Promise<SearchPage> {
     const submitButton = this.page.locator(this.locators.homePage.searchButton);
     await submitButton.click();
-    await this.page.waitForLoadState("networkidle");
     const nextPage = this.availablePages.searchPage;
     await nextPage.validatePageLoaded();
     return nextPage;
@@ -65,7 +63,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
     const communitiesLink = this.page
       .locator(this.locators.header.communitiesLink)
       .first();
-    await communitiesLink.waitFor({ state: "visible" });
 
     await Promise.all([
       this.page.waitForURL(/\/communities\/?(\?.*)?$/),
@@ -81,7 +78,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
   async clickQuickCreateButton(): Promise<void> {
     const quickCreateBtn = this.page.locator(this.locators.homePage.quickCreateButton);
     await quickCreateBtn.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // FLOWS -------------------------------------------------------------------------------
@@ -105,7 +101,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
       this.locators.homePage.newCommunityMenuItem
     );
     await newCommunityItem.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -115,9 +110,7 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
   async selectNewUpload(): Promise<DepositPage> {
     await this.clickQuickCreateButton();
     const newUploadItem = this.page.locator(this.locators.homePage.newUploadMenuItem);
-    await newUploadItem.waitFor({ state: "visible" });
     await newUploadItem.click();
-    await this.page.waitForLoadState("networkidle");
 
     const depositPage = new DepositPage({
       page: this.page,

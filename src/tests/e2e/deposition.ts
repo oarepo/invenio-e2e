@@ -17,8 +17,6 @@ export function depositionTests(test: InvenioTest) {
       formService,
       depositionData,
     }) => {
-      console.log("Running metadata-only deposition test...");
-
       // Navigate to 'New upload'
       const depositPage = await homePage.selectNewUpload();
 
@@ -35,8 +33,6 @@ export function depositionTests(test: InvenioTest) {
     //------------------------------------------------------------------------------------------------------
 
     test("Upload a file2", async ({ homePage, formService, depositionData }) => {
-      console.log("Running upload file test...");
-
       // Navigate to 'New upload'
       const depositPage = await homePage.selectNewUpload();
 
@@ -112,8 +108,6 @@ export function depositionTests(test: InvenioTest) {
       formService,
       depositionData,
     }) => {
-      console.log("Running empty record deposition test...");
-
       // Navigate to 'New upload'
       const depositPage = await homePage.selectNewUpload();
 
