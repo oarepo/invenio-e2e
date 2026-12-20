@@ -97,7 +97,7 @@ parent-directory
      your repository has its own `users.yaml`, `communities.yaml` or `records.yaml`,
      merge the entries.
    - Communities and records are created by background (Celery) tasks, so the worker
-     must be running (`invenio-cli run` starts it) before they appear.
+     must be running (step 7 starts it) before they appear.
    - The naming of the per-worker users is defined in `scripts/users.js`. The static
      users match the defaults in `src/config/env.ts`. If you change those, set the
      matching `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
@@ -137,9 +137,22 @@ npm run build-translations -- -l cs
 7. Run your server in another terminal:
 
    ```bash
-   cd <my-repository>
-   invenio-cli run
+   cd <my-repository>/e2e
+   npx invenio-e2e-run-server
    ```
+
+   This runs the web app on [Granian](https://github.com/emmett-framework/granian)
+   (4 processes, HTTPS with the repository's `docker/nginx/test.crt`), the Celery
+   worker with beat and the invenio-jobs scheduler; it installs Granian into the repository's `.venv`
+   on first use. Ctrl-C stops both. Settings: `HOST`, `PORT`, `WORKERS`, `THREADS`
+   environment variables. The Docker services must be running
+   (`invenio-cli services start`).
+
+   Don't use `invenio-cli run` for the tests: its single-process Flask dev server
+   sometimes never answers a request when tests navigate in parallel (about one full
+   run in three had a test hang for 2 minutes), and it is the bottleneck for more
+   Playwright workers. With Granian, 8 Playwright workers (`--workers 8`) take ≈ 18 s
+   instead of ≈ 29 s with 4.
 
 8. Run tests:
 
@@ -224,6 +237,24 @@ export const locators = {
 ```
 
 For checks that only your repository needs, add the selector to the same file and use it in your own tests through the `locators` fixture: `await expect(page.locator(locators.recordDetailPage.myField)).toBeVisible()`.
+
+Adding a page:
+
+- **In this package:** write the class in `src/pages/`, export it from `src/pages/index.ts`, and add it to `AllPages` and `defaultPages` in the same file (the compiler checks that the class in `defaultPages` matches the `AllPages` entry). Fixtures and the `availablePages` registry are generated from `defaultPages`.
+- **In a repository:** register your page (or a subclass replacing a default one) in `e2e/fixtures/index.ts`, and declare it so other pages can reach it through `availablePages`:
+
+  ```ts
+  export const test = invenio_test.extend({
+    locators: updateLocators(locators),
+    ...registerPages({ myPage: MyPage }),
+  });
+
+  declare module "@inveniosoftware/invenio-e2e" {
+    interface AllPages {
+      myPage: MyPage;
+    }
+  }
+  ```
 
 ## Development
 

@@ -17,7 +17,8 @@
   "bin": {
     "invenio-e2e-build-translations": "scripts/build-translations.js",
     "invenio-e2e-validate-translations": "scripts/validate-translations.js",
-    "invenio-e2e-prepare-fixtures": "scripts/prepare-fixtures.js"
+    "invenio-e2e-prepare-fixtures": "scripts/prepare-fixtures.js",
+    "invenio-e2e-run-server": "scripts/run-server.sh"
   },
   "keywords": [],
   "author": "",
