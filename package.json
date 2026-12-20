@@ -1,6 +1,6 @@
 {
   "name": "@inveniosoftware/invenio-e2e",
-  "version": "1.0.0",
+  "version": "2.0.0-alpha.1",
   "description": "E2E Testing Framework for Invenio",
   "main": "src/index.ts",
   "types": "src/index.ts",
