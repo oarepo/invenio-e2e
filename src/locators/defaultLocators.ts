@@ -98,7 +98,7 @@ export const locators = {
 
     /** Selector for the "Add creator" button. */
     addCreatorButton:
-      '.field:has(> label[for="metadata.creators"]) .creatibutors-action-bar button:has(> i.add.icon)',
+      '.field:has(> label[for="metadata.creators"]) button:has(> i.add.icon)',
 
     /** Selector for the creator’s family name input. */
     familyNameField: 'input[name="person_or_org.family_name"]',
@@ -461,11 +461,13 @@ export const locators = {
     leaveCommunityMessage: '//div[@class="ui placeholder center aligned segment"]',
 
     /**
-     * Returns selector for the number of results above the search results.
-     * @param n Expected number of results.
+     * Returns selector for the results list when it has exactly `n` results (on the
+     * page: up to the page size). Counts the items, not the "N results found" label,
+     * whose container differs between InvenioRDM versions.
+     * @param n Expected number of results (at least 1).
      */
     resultsCount: (n: number) =>
-      `.community-records-search-count .ui.label:text-is("${n}")`,
+      `.ui.divided.items:has(> .item:nth-child(${n})):not(:has(> .item:nth-child(${n + 1})))`,
 
     /** The current user's member visibility dropdown (options: public, hidden). */
     myVisibilityDropdown:

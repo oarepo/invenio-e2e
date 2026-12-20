@@ -10,7 +10,7 @@
 ## How to Try It Out
 
 > [!NOTE]
-> **Latest update:** tested against [invenio-dev-latest master branch](https://github.com/Samk13/invenio-dev-latest) at commit [#005a90c1346ce8acad78277f7811d09940ce9b29](https://github.com/Samk13/invenio-dev-latest/commit/005a90c1346ce8acad78277f7811d09940ce9b29)
+> **Latest update:** tested against InvenioRDM 14 (`invenio-app-rdm` 14.0.7) and 15 (15.0.0b10.dev0), repositories created with `invenio-cli init rdm`.
 
 ### Directory Structure
 
@@ -74,11 +74,11 @@ parent-directory
 
    The script writes the users, communities and records the tests expect:
 
-   | File               | Content                                                                                                                                                                                                                                |
-   | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | File               | Content                                                                                                                                                                                                                                                |
+   | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
    | `users.yaml`       | `user@demo.org` (default user of `login()`), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
-   | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`)                                                                                                                                                     |
-   | `records.yaml`     | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`)                                                                                                                                            |
+   | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`)                                                                                                                                                                     |
+   | `records.yaml`     | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`)                                                                                                                                                            |
 
    Each worker acts as its own users, so parallel tests never share a user's
    data (dashboard, requests) and can't hit InvenioRDM's per-user membership cache

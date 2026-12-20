@@ -323,7 +323,7 @@ export class CommunityDetailPage extends BasePage {
   }
 
   /**
-   * The "N results found" label for the given number.
+   * The results list, if it has exactly `count` results.
    * @param count Expected number of results.
    */
   resultsCount(count: number): Locator {
