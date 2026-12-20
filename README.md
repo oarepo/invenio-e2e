@@ -4,7 +4,7 @@
 
 ## Dependencies
 
-- [Node.js](https://nodejs.org/en/) (v20.11.0 or higher)
+- [Node.js](https://nodejs.org/en/) (v22 or higher)
 - [pnpm](https://pnpm.io/) (v9.0.0 or higher)
 
 ## How to Try It Out
