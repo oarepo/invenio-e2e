@@ -1,13 +1,23 @@
 import {
-  homepageTests,
-  test,
+  administrationPageTests,
+  communityFiltersTests,
+  communityMemberVisibilityTests,
+  communityMembersTests,
+  communityRequestsTests,
+  communityRolesTests,
+  communitySettingsTests,
   depositionTests,
+  homepageTests,
   loginTests,
   newCommunityTests,
+  recordAccessTests,
+  recordLandingExtrasTests,
   recordLandingPageTests,
-  administrationPageTests,
+  recordsCrudTests,
 } from "@inveniosoftware/invenio-e2e";
-import { communityMembersTests, communityRolesTests, recordsCrudTests, recordLandingExtrasTests, communityRequestsTests, communitySettingsTests, communityMemberVisibilityTests, communityFiltersTests, recordAccessTests } from '@inveniosoftware/invenio-e2e/src/tests/e2e';
+
+// use the local fixture so that overrides in ../fixtures and ../locators apply
+import { test } from "../fixtures";
 
 homepageTests(test);
 loginTests(test);
