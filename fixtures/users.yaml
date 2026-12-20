@@ -1,0 +1,54 @@
+# E2E test users. Credentials must match src/config/env.ts and src/fixtures/roleUsers.ts
+# (or the INVENIO_*_EMAIL / INVENIO_*_PASSWORD environment variables used by the tests).
+# Existing users are skipped by the loader, so changing a password here has no effect
+# on an already set-up instance.
+
+- email: user@demo.org
+  password: "123456"
+  active: true
+  confirmed: true
+  full_name: E2E User
+
+- email: admin@demo.org
+  password: "123456"
+  active: true
+  confirmed: true
+  full_name: E2E Admin
+  roles:
+    - admin # created by `invenio-cli services setup` before fixtures are loaded
+  allow:
+    - superuser-access
+    - administration-access
+
+# community role users (see src/fixtures/roleUsers.ts)
+- email: reader@example.com
+  password: reader-password
+  active: true
+  confirmed: true
+  full_name: E2E Reader
+
+- email: curator@example.com
+  password: curator-password
+  active: true
+  confirmed: true
+  full_name: E2E Curator
+
+- email: manager@example.com
+  password: manager-password
+  active: true
+  confirmed: true
+  full_name: E2E Manager
+
+- email: owner@example.com
+  password: owner-password
+  active: true
+  confirmed: true
+  full_name: E2E Owner
+
+# used only by the login/logout tests, so that logging out can not invalidate
+# the sessions shared by other tests
+- email: login-test@demo.org
+  password: "123456"
+  active: true
+  confirmed: true
+  full_name: E2E Login Test

@@ -1,0 +1,36 @@
+# E2E read-only records: published, public, metadata-only, owned by the system user.
+# Titles are unique so tests can find the records by searching for them.
+
+- access:
+    record: public
+    files: public
+  files:
+    enabled: false
+  metadata:
+    title: "E2E fixture record: landing page"
+    description: Record used by the record landing page tests.
+    publication_date: "2024-01-01"
+    resource_type:
+      id: dataset
+    creators:
+      - person_or_org:
+          type: personal
+          family_name: Doe
+          given_name: Jane
+
+- access:
+    record: public
+    files: public
+  files:
+    enabled: false
+  metadata:
+    title: "E2E fixture record: search"
+    description: Record used by the search tests.
+    publication_date: "2024-01-01"
+    resource_type:
+      id: publication-article
+    creators:
+      - person_or_org:
+          type: personal
+          family_name: Doe
+          given_name: John

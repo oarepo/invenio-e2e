@@ -65,24 +65,43 @@ parent-directory
     pnpm install
     ```
 
-5. Configure environment variables (see `src/config/env.ts` for all options):
+5. Copy the test data fixtures to your repository's `app_data` folder:
 
-Setup a test user and admin (and possibly other users) in your InvenioRDM instance with the credentials matching those in your environment variables (see `src/config/env.ts`).:
+    ```bash
+    cp invenio-e2e/fixtures/*.yaml <my-repository>/app_data/
+    ```
 
-```bash
-source .venv/bin/activate
+    The `fixtures` folder contains the users (default user, admin and the community
+    role users), communities and records the tests expect:
 
-invenio users create user@demo.org --password 123456 --active --confirm
+    | File | Content |
+    |---|---|
+    | `users.yaml` | `user@demo.org`, `admin@demo.org`, `reader/curator/manager/owner@example.com`, `login-test@demo.org` |
+    | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` |
+    | `records.yaml` | public, metadata-only records with `E2E fixture record: …` titles |
 
-invenio roles create admin
-invenio access allow administration-access role admin
-invenio users create admin@demo.org --password 123456 --active --confirm
-invenio roles add admin@demo.org admin
-invenio access allow superuser-access user admin@demo.org
+    InvenioRDM loads these files when the repository is set up
+    (`invenio-cli services setup`, which runs `invenio rdm-records fixtures`).
+    If your instance is already set up, load them with:
 
-export INVENIO_USER_EMAIL=user@demo.org
-export INVENIO_USER_PASSWORD=123456
-```
+    ```bash
+    cd <my-repository>
+    source .venv/bin/activate
+    invenio rdm-records fixtures
+    ```
+
+    Notes:
+
+    * A file in `app_data` replaces the InvenioRDM default file with the same name.
+      If your repository already has a `users.yaml`, `communities.yaml` or
+      `records.yaml`, merge the entries instead of overwriting the file.
+    * Existing users and communities are skipped, but **records are created again on
+      every run** of `invenio rdm-records fixtures`, so run it only once.
+    * Communities and records are created by background (Celery) tasks, so the worker
+      must be running (`invenio-cli run` starts it) before they appear.
+    * The credentials in `users.yaml` match the defaults in `src/config/env.ts` and
+      `src/fixtures/roleUsers.ts`. If you change them, set the matching
+      `INVENIO_*_EMAIL` / `INVENIO_*_PASSWORD` environment variables.
 
 
 6. Add this to your `invenio.cfg` to enable tests for the FETCH transport:
