@@ -3,6 +3,7 @@ export interface RecordsApiDataRecord {
   access: {
     record: string;
     files: string;
+    embargo?: { active: boolean; until: string; reason?: string };
   };
   files: {
     enabled: boolean;

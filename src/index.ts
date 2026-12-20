@@ -16,6 +16,8 @@ export type {
 export { anonymous, authFile, usersFor, adminUser, apiUser } from "./fixtures/auth";
 export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";
 export * from "./fixtures/seed";
+export * from "./fixtures/recordsApi";
+export type { RecordsApiData, RecordsApiDataRecord } from "./fixtures/api";
 
 // default locators
 export { locators, updateLocators } from "./locators";

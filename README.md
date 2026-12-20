@@ -174,7 +174,9 @@ How a test run works:
   `loginAs("reader")` / `loginAs("anonymous")` fixture (cookie swap, no UI login).
 - Read-only tests use the data loaded from `fixtures/*.yaml`. Tests that change data
   create their own through the REST API (`api` / `apiAs` fixtures and the helpers in
-  `src/fixtures/seed.ts`, e.g. `createCommunity`, `createRecord`, `addMember`).
+  `src/fixtures/seed.ts`, e.g. `createCommunity`, `createRecord`, `addMember`). API tests of records
+  can use the checking steps in `src/fixtures/recordsApi.ts` (`createDraft`, `uploadFileLocal`,
+  `uploadFileFetch`, `uploadFileMultipart`, `publishAndVerify`); all are exported by the package.
 - Tests run in parallel (`fullyParallel: true`, 8 workers locally and 2 on CI; change with `--workers`, at most the number of user sets).
 
 ### Choosing the tests
