@@ -17,6 +17,19 @@ export class RecordDetailPage extends BasePage {
     await this.page.waitForLoadState("networkidle");
   }
 
+  /**
+   * Opens the landing page of a record and tells whether the current user may see it.
+   * @param id Id (PID) of the published record.
+   * @returns False for an error page (403/404) or a redirect to the login page.
+   */
+  async isAccessible(id: string): Promise<boolean> {
+    const response = await this.page.goto(`/records/${id}`);
+    return (
+      (response?.ok() ?? false) &&
+      !new URL(this.page.url()).pathname.startsWith("/login")
+    );
+  }
+
   // NAVIGATION --------------------------------------------------------------------------
 
   /**

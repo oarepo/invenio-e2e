@@ -222,9 +222,10 @@ A repository that differs from InvenioRDM can also adapt the tests' data:
   `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
 - `communityRoles`: the community role ids by purpose (`owner`, `curator` who accepts
   requests, `submitter` who may submit, `reader`) and `all` roles for the Roles suite
-  (with `canEdit`: whether the role sees the Edit button of a community record). A
+  (with `canEdit`: whether the role sees the Edit button of a community record, and
+  `canReadRestricted`: whether it may read the community's restricted records). A
   repository with other roles replaces them in its e2e fixtures:
-  `Object.assign(communityRoles, { submitter: "submitter", all: [{ id: "reader", canEdit: false }, …] })`.
+  `Object.assign(communityRoles, { submitter: "submitter", all: [{ id: "reader", canEdit: false, canReadRestricted: false }, …] })`.
   The Roles suite logs in as the worker's account named after each role
   (`scripts/users.js`), so every role in `all` needs such an account.
 - `recordLandingExtrasTests(test, { exportFormats: ["json", "dcat"] })`: the export

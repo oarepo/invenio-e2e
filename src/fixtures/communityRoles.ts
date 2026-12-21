@@ -4,6 +4,8 @@ export interface CommunityRole {
   id: string;
   /** Whether a member with this role sees the Edit button of a community record. */
   canEdit: boolean;
+  /** Whether a member with this role may read the community's restricted records. */
+  canReadRestricted: boolean;
 }
 
 /**
@@ -26,9 +28,9 @@ export const communityRoles = {
   reader: "reader",
   /** Every community role of the repository. */
   all: [
-    { id: "reader", canEdit: false },
-    { id: "curator", canEdit: true },
-    { id: "manager", canEdit: true },
-    { id: "owner", canEdit: true },
+    { id: "reader", canEdit: false, canReadRestricted: true },
+    { id: "curator", canEdit: true, canReadRestricted: true },
+    { id: "manager", canEdit: true, canReadRestricted: true },
+    { id: "owner", canEdit: true, canReadRestricted: true },
   ] as CommunityRole[],
 };
