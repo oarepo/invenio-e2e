@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
 import {
-  addMember,
   createCommunity,
   findRecordByTitle,
   submitDraftForReview,
@@ -11,13 +10,23 @@ import {
 
 export function communityRequestsTests(test: InvenioTest) {
   test.describe("Communities – Requests", () => {
-    test("Accept and Publish Request", async ({ api, communityDetailPage }) => {
+    test("Accept and Publish Request", async ({
+      api,
+      apiAs,
+      loginAs,
+      communityDetailPage,
+    }) => {
       // community where every submission (even the owner's) must be reviewed,
       // with one open submission request
-      const community = await createCommunity(api, { review_policy: "closed" });
+      const community = await createCommunity(
+        api,
+        { review_policy: "closed" },
+        { curator: await apiAs("curator") }
+      );
       const draft = await submitDraftForReview(api, community);
 
-      // Go to the community -> Requests -> Accept & publish
+      // the curator: Go to the community -> Requests -> Accept & publish
+      await loginAs("curator");
       await communityDetailPage.openPage(community.slug, "requests");
       await communityDetailPage.acceptAndPublishRequest(draft.title);
 
@@ -37,8 +46,11 @@ export function communityRequestsTests(test: InvenioTest) {
       depositionData,
     }) => {
       // every submission is reviewed, even the owner's
-      const community = await createCommunity(api, { review_policy: "closed" });
-      await addMember(api, community, await apiAs("curator"), "curator");
+      const community = await createCommunity(
+        api,
+        { review_policy: "closed" },
+        { curator: await apiAs("curator") }
+      );
       // another open submission, so accepting the wrong one fails the test
       await submitDraftForReview(api, community);
 

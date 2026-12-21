@@ -10,8 +10,14 @@ import { appConfig, dataFilePath } from "../config";
  * of the user who should own the created data (see the `api` / `apiAs` fixtures).
  */
 
-export type SeededCommunity = { id: string; slug: string; title: string };
-export type SeededRecord = { id: string; title: string };
+export type SeededCommunity = {
+  id: string;
+  slug: string;
+  title: string;
+  /** API context of the community's curator, who accepts its requests (see `createCommunity`) */
+  curator?: APIRequestContext;
+};
+export type SeededRecord = { id: string; title: string; community?: SeededCommunity };
 
 export type RecordOptions = {
   title?: string;
@@ -45,15 +51,18 @@ async function ok<T>(
  * Create a public community owned by the API context's user.
  * @param api API context of the owner.
  * @param access Optional community access settings.
+ * @param options Who else is in the community.
+ * @param options.curator API context of a user added as the community's curator, who then accepts the community's requests in the seed helpers.
  * @returns The created community.
  */
 export async function createCommunity(
   api: APIRequestContext,
-  access: Record<string, string> = {}
+  access: Record<string, string> = {},
+  { curator }: { curator?: APIRequestContext } = {}
 ): Promise<SeededCommunity> {
   const slug = unique("e2e");
   const title = `E2E Community ${slug}`;
-  const community = await ok<{ id: string }>(
+  const created = await ok<{ id: string }>(
     await api.post("/api/communities", {
       data: {
         slug,
@@ -63,7 +72,12 @@ export async function createCommunity(
     }),
     "create community"
   );
-  return { id: community.id, slug, title };
+  const community: SeededCommunity = { id: created.id, slug, title };
+  if (curator) {
+    await addMember(api, community, curator, "curator");
+    community.curator = curator;
+  }
+  return community;
 }
 
 async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
@@ -87,8 +101,18 @@ async function uploadFile(api: APIRequestContext, recordId: string, name: string
  * `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
  */
 export const seedSteps = {
-  /** Publish a draft (`createRecord`, `createNewVersion`). */
-  publish: async (api: APIRequestContext, draftId: string): Promise<void> => {
+  /**
+   * Publish a draft (`createRecord`, `createNewVersion`).
+   * `reviewer` is the curator of the record's community, for a repository where
+   * publishing a record in a community is a request the curator accepts; InvenioRDM
+   * publishes directly and ignores it.
+   */
+  publish: async (
+    api: APIRequestContext,
+    draftId: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    reviewer?: APIRequestContext
+  ): Promise<void> => {
     await ok(
       await api.post(`${appConfig.recordsApiPath}/${draftId}/draft/actions/publish`),
       "publish"
@@ -171,27 +195,32 @@ export async function createRecord(
     // submission accepted (and the record published) automatically
     const request = await seedSteps.submitToCommunity(api, draft.id, options.community);
     if (request.status !== "accepted") {
+      // accepted by the community's curator, or its owner when it has none
+      const reviewer = options.community.curator ?? api;
       await ok(
-        await api.post(`/api/requests/${request.id}/actions/accept`, { data: {} }),
+        await reviewer.post(`/api/requests/${request.id}/actions/accept`, { data: {} }),
         "accept submission"
       );
     }
   } else {
     await seedSteps.publish(api, draft.id);
   }
-  return { id: draft.id, title };
+  return { id: draft.id, title, community: options.community };
 }
 
 /**
  * Create a community (owned by the API context's user) with three published image
  * records: an open one with a file, a metadata-only one and an embargoed one.
  * @param api API context of the owner.
+ * @param options Who else is in the community, as in `createCommunity`.
+ * @param options.curator The community's curator (see `createCommunity`).
  * @returns The community, once all three records are searchable.
  */
 export async function createCommunityWithRecords(
-  api: APIRequestContext
+  api: APIRequestContext,
+  options: { curator?: APIRequestContext } = {}
 ): Promise<SeededCommunity> {
-  const community = await createCommunity(api);
+  const community = await createCommunity(api, {}, options);
   const image = { resourceType: "image", community };
   await Promise.all([
     createRecord(api, { ...image, files: ["Anon.jpg"] }),
@@ -221,8 +250,8 @@ export async function createNewVersion(
     await api.post(`${appConfig.recordsApiPath}/${record.id}/versions`),
     "new version"
   );
-  await seedSteps.publish(api, draft.id);
-  return { id: draft.id, title: record.title };
+  await seedSteps.publish(api, draft.id, record.community?.curator);
+  return { ...record, id: draft.id };
 }
 
 /**

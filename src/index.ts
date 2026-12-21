@@ -13,7 +13,7 @@ export type {
   ExpectedError,
   RecordForm,
 } from "./fixtures";
-export { anonymous, authFile, usersFor, adminUser } from "./fixtures/auth";
+export { anonymous, authFile, switchUser, usersFor, adminUser } from "./fixtures/auth";
 export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";
 export * from "./fixtures/seed";
 export * from "./fixtures/recordsApi";

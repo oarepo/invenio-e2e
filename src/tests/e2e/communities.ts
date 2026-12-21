@@ -140,9 +140,11 @@ export function newCommunityTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Search - In the Community", async ({ api, communityDetailPage }) => {
+    test("Search - In the Community", async ({ api, apiAs, communityDetailPage }) => {
       // community with an open, a metadata-only and an embargoed record
-      const community = await createCommunityWithRecords(api);
+      const community = await createCommunityWithRecords(api, {
+        curator: await apiAs("curator"),
+      });
       await communityDetailPage.openPage(community.slug);
 
       // Verify the number of found results (3)

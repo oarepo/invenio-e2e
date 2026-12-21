@@ -10,7 +10,7 @@ import { locators } from "../locators";
 import { AllPages, AllPagesKeys, BasePage, PageClasses, defaultPages } from "../pages";
 import { I18nExpected, I18nService, Translations } from "../services";
 import { RecordsApiData, defaultRecordsApiData } from "./api";
-import { AuthUser, WorkerUsers, authFile, usersFor } from "./auth";
+import { AuthUser, WorkerUsers, authFile, switchUser, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
 import { pageFixtures } from "./utils";
@@ -180,17 +180,7 @@ export const test = base.extend<
   },
 
   loginAs: async ({ context }, use, testInfo) => {
-    // Swap the session cookies instead of logging out: a UI logout would kill the
-    // stored session that other tests (and workers) share.
-    await use(async (user) => {
-      await context.clearCookies();
-      if (user !== "anonymous") {
-        const state = JSON.parse(
-          await readFile(authFile(user, testInfo.parallelIndex), "utf-8")
-        ) as Awaited<ReturnType<APIRequestContext["storageState"]>>;
-        await context.addCookies(state.cookies);
-      }
-    });
+    await use((user) => switchUser(context, user, testInfo.parallelIndex));
   },
 
   apiAs: async ({ createApiContext }, use, testInfo) => {

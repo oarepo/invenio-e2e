@@ -11,9 +11,11 @@ import {
 
 export function communityFiltersTests(test: InvenioTest) {
   test.describe("Community records – Filters", () => {
-    test("Filter - Access status", async ({ api, communityDetailPage }) => {
+    test("Filter - Access status", async ({ api, apiAs, communityDetailPage }) => {
       // community with an open, a metadata-only and an embargoed record
-      const community = await createCommunityWithRecords(api);
+      const community = await createCommunityWithRecords(api, {
+        curator: await apiAs("curator"),
+      });
       await communityDetailPage.openPage(community.slug);
 
       // Initial results
@@ -31,9 +33,11 @@ export function communityFiltersTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Filter - Resource types", async ({ api, communityDetailPage }) => {
+    test("Filter - Resource types", async ({ api, apiAs, communityDetailPage }) => {
       // all three records are images
-      const community = await createCommunityWithRecords(api);
+      const community = await createCommunityWithRecords(api, {
+        curator: await apiAs("curator"),
+      });
       await communityDetailPage.openPage(community.slug);
 
       await expect(communityDetailPage.resultsCount(3)).toBeVisible();
@@ -61,10 +65,15 @@ export function communityFiltersTests(test: InvenioTest) {
 
     test("Filter - Versions (View all versions)", async ({
       api,
+      apiAs,
       communityDetailPage,
     }) => {
       // community with one record that has two versions
-      const community = await createCommunity(api);
+      const community = await createCommunity(
+        api,
+        {},
+        { curator: await apiAs("curator") }
+      );
       const record = await createRecord(api, { community });
       await createNewVersion(api, record);
       await waitForCommunityRecords(api, community, 1);

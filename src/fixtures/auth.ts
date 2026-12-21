@@ -1,4 +1,7 @@
+import { readFile } from "fs/promises";
 import path from "path";
+
+import type { BrowserContext } from "@playwright/test";
 
 import { ROLES, WorkerRole, workerUser } from "../../scripts/users";
 import { appConfig } from "../config";
@@ -56,4 +59,25 @@ export function authFile(user: AuthUser, index?: number): string {
       ? appConfig.authAdminFilePath
       : `playwright/.auth/${user}-w${index}.json`;
   return path.resolve(appConfig.e2eRootPath, file);
+}
+
+/**
+ * Replaces the browser context's session cookies with a test user's stored ones (or
+ * none for "anonymous"). A UI logout would kill the stored session that other tests and
+ * workers share, so switching users swaps cookies instead.
+ * @param context Browser context to switch.
+ * @param user Test user, or "anonymous".
+ * @param index Worker index (`testInfo.parallelIndex`).
+ */
+export async function switchUser(
+  context: BrowserContext,
+  user: AuthUser | "anonymous",
+  index: number
+): Promise<void> {
+  await context.clearCookies();
+  if (user === "anonymous") return;
+  const state = JSON.parse(await readFile(authFile(user, index), "utf-8")) as {
+    cookies: Parameters<BrowserContext["addCookies"]>[0];
+  };
+  await context.addCookies(state.cookies);
 }

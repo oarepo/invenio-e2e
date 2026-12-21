@@ -7,13 +7,18 @@ export function recordAccessTests(test: InvenioTest) {
   test.describe("Records – Access control", () => {
     test("Full Record Restricted", async ({
       api,
+      apiAs,
       loginAs,
       recordDetailPage,
       depositPage,
       communityDetailPage,
     }) => {
-      // the only record of a community
-      const community = await createCommunity(api);
+      // the only record of a community; its curator accepts the community's requests
+      const community = await createCommunity(
+        api,
+        {},
+        { curator: await apiAs("curator") }
+      );
       const record = await createRecord(api, { community, files: ["Anon.jpg"] });
 
       // Edit the record, set access and publish
