@@ -44,6 +44,28 @@ export function depositionTests(test: InvenioTest) {
       await previewPage.verify(form);
     });
 
+    //------------------------------------------------------------------------------------------------------
+
+    test("Publish a record with a file", async ({
+      homePage,
+      previewPage,
+      depositionData,
+      page,
+    }) => {
+      const depositPage = await homePage.selectNewUpload();
+      const form = depositionData.recordWithFile;
+      await depositPage.fill(form);
+      await depositPage.clickPublish();
+      await depositPage.confirmPublication();
+
+      // the published landing page (not the draft preview, `?preview=1`), which uses
+      // the preview's template: title, resource type, creators and the file
+      await expect(page).toHaveURL(/\/records\/[^/?]+$/);
+      await previewPage.verify(form);
+    });
+
+    //------------------------------------------------------------------------------------------------------
+
     test("Test multipart upload", async ({ homePage, depositionData }) => {
       const depositPage = await homePage.selectNewUpload();
       const largeFile: FileObject = {
