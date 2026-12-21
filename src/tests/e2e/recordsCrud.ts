@@ -5,6 +5,8 @@ import { createRecord } from "../../fixtures/seed";
 
 export function recordsCrudTests(test: InvenioTest) {
   test.describe("Records – CRUD", () => {
+    // a user in no community, so new uploads always show the same form (scripts/users.js)
+    test.use({ defaultUser: "depositor" });
     test("Bulk File Upload", async ({
       homePage,
       depositPage,

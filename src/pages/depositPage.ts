@@ -1,6 +1,6 @@
 import { Locator, expect } from "@playwright/test";
 
-import { dataFilePath } from "../config";
+import { appConfig, dataFilePath } from "../config";
 import type {
   ExpectedError as ErrorWithLocation,
   RecordForm,
@@ -27,6 +27,19 @@ export class DepositPage extends BasePage {
    */
   async openDraft(id: string): Promise<void> {
     await this.page.goto(`/uploads/${id}`);
+    await this.validatePageLoaded();
+  }
+
+  /**
+   * Opens the form of a new upload, optionally for a community (as its "New upload"
+   * button does: the community is selected in the form).
+   * @param communitySlug Slug of the community, if any.
+   */
+  async openNewUpload(communitySlug?: string): Promise<void> {
+    const query = communitySlug
+      ? `?community=${encodeURIComponent(communitySlug)}`
+      : "";
+    await this.page.goto(`/uploads/new${query}`);
     await this.validatePageLoaded();
   }
 
@@ -122,6 +135,9 @@ export class DepositPage extends BasePage {
 
     const dropdown = this.page.locator(this.locators.uploadPage.resourceTypeDropdown);
     await dropdown.click();
+    // a long vocabulary shows only some options: type the label to filter them
+    const search = dropdown.locator("input.search");
+    if (await search.count()) await search.fill(label);
     await dropdown
       .locator(this.locators.uploadPage.resourceTypeOptionText)
       .getByText(label, { exact: true })
@@ -200,9 +216,10 @@ export class DepositPage extends BasePage {
   async clickSave(): Promise<void> {
     const saveDraftButton = this.page.locator(this.locators.uploadPage.saveDraftButton);
     // creates the draft (POST) or updates it (PUT)
+    const api = appConfig.recordsApiPath.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     await this.clickAndWaitForApi(
       saveDraftButton,
-      /^(POST \/api\/records|PUT \/api\/records\/[^/]+\/draft)$/
+      new RegExp(`^(POST ${api}|PUT ${api}/[^/]+/draft)$`)
     );
     await expect(saveDraftButton).not.toHaveClass(/loading/);
     // Scroll to top to see the error message if there is any

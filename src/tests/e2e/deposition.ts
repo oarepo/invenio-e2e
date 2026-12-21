@@ -5,6 +5,8 @@ import { InvenioTest } from "../../fixtures";
 
 export function depositionTests(test: InvenioTest) {
   test.describe("Deposition Tests", () => {
+    // a user in no community, so new uploads always show the same form (scripts/users.js)
+    test.use({ defaultUser: "depositor" });
     // the default user is already logged in (stored session)
     test.beforeEach(async ({ homePage }) => {
       await homePage.openPage();

@@ -94,7 +94,7 @@ export function recordMatchers(payload: RecordsApiDataRecord): Record<string, un
 export async function createDraft(
   api: APIRequestContext,
   payload: RecordsApiDataRecord,
-  recordsApiPath = "/api/records"
+  recordsApiPath = appConfig.recordsApiPath
 ): Promise<ApiRecord> {
   const response = await api.post(recordsApiPath, { data: payload });
   expect(response.status()).toBe(201);
@@ -306,8 +306,12 @@ export async function uploadFileMultipart(
   parts: number,
   content: Buffer = readFileSync(file.path)
 ): Promise<void> {
+  // part_size: without it the server stores the checksum as "multipart:<etag>-None" and
+  // its task that computes the md5 checksum fails
+  const size = appConfig.s3DefaultBlockSize;
+  const transfer = { type: "M", parts, part_size: size };
   const startResponse = await api.post(draft.links.files, {
-    data: [{ key: file.key, size: content.length, transfer: { type: "M", parts } }],
+    data: [{ key: file.key, size: content.length, transfer }],
   });
   expect(startResponse.status()).toBe(201);
   const start = (await startResponse.json()) as StartUploadResponse;
@@ -317,7 +321,7 @@ export async function uploadFileMultipart(
         expect.objectContaining({
           key: file.key,
           status: "pending",
-          transfer: { type: "M", parts },
+          transfer,
           links: expect.objectContaining({
             parts: expect.arrayContaining([
               expect.objectContaining({
@@ -338,7 +342,6 @@ export async function uploadFileMultipart(
   const partLinks = entry!.links.parts ?? [];
   expect(partLinks.length, `should have ${parts} parts as specified`).toBe(parts);
 
-  const size = appConfig.s3DefaultBlockSize;
   const responses = await Promise.all(
     partLinks.map((part, i) =>
       api.put(part.url, {

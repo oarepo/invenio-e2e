@@ -58,6 +58,11 @@ parent-directory
    cp -r invenio-e2e/e2e <my-repository>/e2e
    ```
 
+   `e2e/env.sh` holds the repository-specific commands and settings: the install and
+   setup commands the CI workflow runs, and variables such as `SSL_CERT` or
+   `RECORDS_API_PATH`. The server script of step 8 and the CI workflow source it;
+   change it if your repository is not set up with `invenio-cli`.
+
 4. Install dependencies:
 
    ```bash
@@ -135,7 +140,8 @@ parent-directory
    ```
 
    This runs the web app on [Granian](https://github.com/emmett-framework/granian)
-   (4 processes, HTTPS with the repository's `docker/nginx/test.crt`), the Celery
+   (4 processes, HTTPS with the repository's `docker/nginx/test.crt`, or `SSL_CERT` /
+   `SSL_KEY`), the Celery
    worker with beat and the invenio-jobs scheduler; it installs Granian into the repository's `.venv`
    on first use. Ctrl-C stops both. Settings: `HOST`, `PORT`, `WORKERS`, `THREADS`
    environment variables; `RELOAD=1` restarts the web app when `site/`, `templates/` or
@@ -205,6 +211,17 @@ export default defineConfig({
     read-only mode, which is the safe default.
   - `@api`: the REST API tests.
 - For a one-off run: `pnpm exec playwright test --grep @readonly`, `--grep-invert "Delete community"`.
+
+A repository that differs from InvenioRDM can also adapt the tests' data:
+
+- `RECORDS_API_PATH` (default `/api/records`): the records endpoint used by the seed
+  helpers and the API tests, e.g. `/api/datasets`. Export it in `env.sh` and source
+  `env.sh` before `pnpm exec playwright test` (CI does).
+- `seedSteps`: the publish and community-submission steps of the seed helpers. A
+  repository that publishes through requests replaces them in its e2e fixtures:
+  `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
+- `recordLandingExtrasTests(test, { exportFormats: ["json", "dcat"] })`: the export
+  formats of the Export test.
 
 ## What is tested
 

@@ -1,6 +1,8 @@
-# Runs the whole test suite against InvenioRDM reference repositories, following the
+# Runs the whole test suite against reference repositories, following the
 # README "Steps" (the numbers in the step names). The directory layout is the README's:
 #   $GITHUB_WORKSPACE/pnpm-workspace.yaml, invenio-e2e/, repo/ (with repo/e2e/)
+# A repository without its own e2e/ gets the template; the repository-specific commands
+# (install, setup) and settings come from repo/e2e/env.sh.
 
 name: E2E tests
 
@@ -14,19 +16,21 @@ concurrency:
 
 jobs:
   e2e:
-    name: InvenioRDM ${{ matrix.name }}
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: "15 (reference-repo@master, Python 3.15)"
+          - name: "InvenioRDM 15 (reference-repo@master, Python 3.15)"
+            repository: oarepo/inveniordm-reference-repo
             ref: master
             python: "3.15"
             # InvenioRDM 15 is still a pre-release
             install_flags: --pre
-          - name: "14 (reference-repo@v14.0, Python 3.14)"
+          - name: "InvenioRDM 14 (reference-repo@v14.0, Python 3.14)"
+            repository: oarepo/inveniordm-reference-repo
             ref: v14.0
             python: "3.14"
             install_flags: ""
@@ -39,6 +43,8 @@ jobs:
       # matrix's Python: no other interpreter found or downloaded
       UV_PYTHON: ${{ matrix.python }}
       UV_PYTHON_DOWNLOADS: never
+      # read by e2e_install of the template's env.sh
+      INSTALL_FLAGS: ${{ matrix.install_flags }}
 
     steps:
       - name: Check out invenio-e2e (step 2)
@@ -46,10 +52,10 @@ jobs:
         with:
           path: invenio-e2e
 
-      - name: Check out inveniordm-reference-repo@${{ matrix.ref }}
+      - name: Check out ${{ matrix.repository }}@${{ matrix.ref }}
         uses: actions/checkout@v7
         with:
-          repository: oarepo/inveniordm-reference-repo
+          repository: ${{ matrix.repository }}
           ref: ${{ matrix.ref }}
           path: repo
 
@@ -72,10 +78,6 @@ jobs:
       - name: Install invenio-cli and uv
         run: pip install invenio-cli uv
 
-      - name: Install the repository (invenio-cli install)
-        working-directory: repo
-        run: invenio-cli install all ${{ matrix.install_flags }}
-
       - name: Create the pnpm workspace (step 1)
         run: |
           cat > pnpm-workspace.yaml <<'EOF'
@@ -84,8 +86,12 @@ jobs:
             - invenio-e2e
           EOF
 
-      - name: Copy the e2e template (step 3)
-        run: cp -r invenio-e2e/e2e repo/e2e
+      - name: Copy the e2e template if the repository has no e2e/ (step 3)
+        run: "[ -d repo/e2e ] || cp -r invenio-e2e/e2e repo/e2e"
+
+      - name: Install the repository
+        working-directory: repo
+        run: source e2e/env.sh && e2e_install
 
       - name: Install dependencies (step 4)
         working-directory: repo/e2e
@@ -100,8 +106,7 @@ jobs:
         run: |
           # OpenSearch needs it (GitHub's runners usually have it already)
           sudo sysctl -w vm.max_map_count=262144
-          # -N: no random demo records, the tests don't need them
-          invenio-cli services setup -N
+          source e2e/env.sh && e2e_setup
 
       - name: Generate the translations, install the browser (step 7)
         working-directory: repo/e2e
@@ -114,8 +119,9 @@ jobs:
         working-directory: repo/e2e
         run: |
           nohup pnpm exec invenio-e2e-run-server > "$RUNNER_TEMP/server.log" 2>&1 &
+          source env.sh
           for _ in $(seq 1 90); do
-            if curl -sfk -o /dev/null https://127.0.0.1:5000/api/records; then
+            if curl -sfk -o /dev/null "https://127.0.0.1:5000${RECORDS_API_PATH:-/api/records}"; then
               echo "server is up"; exit 0
             fi
             sleep 2
@@ -124,7 +130,7 @@ jobs:
 
       - name: Run the tests (step 9)
         working-directory: repo/e2e
-        run: pnpm exec playwright test
+        run: source env.sh && pnpm exec playwright test
 
       - name: Copy the server log
         if: always()
@@ -134,7 +140,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-report-${{ matrix.ref }}
+          name: e2e-report-${{ strategy.job-index }}
           path: |
             repo/e2e/playwright-report/
             repo/e2e/test-results/

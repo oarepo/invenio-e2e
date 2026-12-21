@@ -10,8 +10,13 @@
  * and private data (dashboard, requests) of a user stays private to one worker.
  */
 
-/** Users in one set: the default (logged-in) user and the community role users. */
-const ROLES = ["user", "member", "reader", "curator", "manager", "owner"];
+/**
+ * Users in one set: the default (logged-in) user, the community role users, and the
+ * depositor. The depositor never creates or joins a community: the tests that start a
+ * new upload log in as it, so a repository that preselects a community for some users
+ * (e.g. members of exactly one) always shows them the same form.
+ */
+const ROLES = ["user", "member", "reader", "curator", "manager", "owner", "depositor"];
 
 /** Number of user sets written by prepare-fixtures = max. number of workers. */
 const DEFAULT_USER_SETS = 8;

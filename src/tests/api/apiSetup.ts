@@ -14,18 +14,19 @@ import { FIXTURE_RECORD } from "../../fixtures/seed";
  * @param workers Number of workers of the run (`testInfo.config.workers`).
  * @returns Users with the path of their stored session.
  */
-function allUsers(workers: number): [TestUser, string][] {
-  const users: [TestUser, string][] = [[adminUser, authFile("admin")]];
+function allUsers(workers: number): [TestUser, string, string][] {
+  const users: [TestUser, string, string][] = [[adminUser, authFile("admin"), "admin"]];
   for (let index = 0; index < workers; index++) {
     for (const role of ROLES)
-      users.push([workerUser(role, index), authFile(role, index)]);
+      users.push([workerUser(role, index), authFile(role, index), role]);
   }
   return users;
 }
 
 /**
  * Registers a setup test that logs in every user once (through the REST API, which
- * takes milliseconds instead of a UI login) and stores its session.
+ * takes milliseconds instead of a UI login) and stores its session. It also checks
+ * that no `depositor` is a member of a community (see scripts/users.js).
  * Call it from a `*.setup.ts` file of a setup project.
  */
 export function authenticateUsers() {
@@ -34,7 +35,7 @@ export function authenticateUsers() {
     { tag: "@readonly" },
     async ({ playwright }, testInfo) => {
       await Promise.all(
-        allUsers(testInfo.config.workers).map(async ([user, file]) => {
+        allUsers(testInfo.config.workers).map(async ([user, file, role]) => {
           const api = await playwright.request.newContext({
             baseURL: appConfig.baseURL,
             ignoreHTTPSErrors: true,
@@ -51,6 +52,17 @@ export function authenticateUsers() {
                 `loaded, for ${testInfo.config.workers} workers? See ` +
                 "`pnpm exec invenio-e2e-prepare-fixtures` in the README."
             );
+          }
+          if (role === "depositor") {
+            const communities = (await (
+              await api.get("/api/user/communities", { params: { size: 1 } })
+            ).json()) as { hits: { total: number } };
+            expect(
+              communities.hits.total,
+              `${user.email} must not be a member of any community: the tests that ` +
+                "start new uploads rely on it. A test made it a member (use another " +
+                "user for community tests); remove the memberships or set up again."
+            ).toBe(0);
           }
           await api.storageState({ path: file });
           await api.dispose();
@@ -82,7 +94,7 @@ export function checkFixtures() {
         const found = await Promise.all([
           api.get(`/api/communities/${community}`).then((r) => r.ok()),
           api
-            .get("/api/records", {
+            .get(appConfig.recordsApiPath, {
               params: { q: `metadata.title:"${FIXTURE_RECORD}"` },
             })
             .then(

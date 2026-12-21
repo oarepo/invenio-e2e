@@ -9,9 +9,11 @@
 #   REPOSITORY_DIR defaults to the current directory, or to its parent when run
 #   from the repository's e2e/ folder (e.g. `pnpm exec invenio-e2e-run-server`).
 # Environment: HOST (127.0.0.1), PORT (5000), WORKERS (4), THREADS (4, per worker),
+#   SSL_CERT, SSL_KEY (docker/nginx/test.crt, .key; paths relative to the repository),
 #   RELOAD=1 restarts the web app when site/, templates/ or invenio.cfg change
 #   (installs granian[reload]; the Celery worker is not restarted).
 # The Docker services (db, search, cache, mq) must be running: `invenio-cli services start`.
+# The repository's e2e/env.sh, if there is one, is sourced first (e.g. to set SSL_CERT).
 set -euo pipefail
 
 repo=${1:-}
@@ -23,6 +25,8 @@ if [ -z "$repo" ] || [ ! -f "$repo/invenio.cfg" ]; then
   exit 1
 fi
 cd "$repo"
+# shellcheck source=/dev/null
+if [ -f e2e/env.sh ]; then source e2e/env.sh; fi
 
 venv=.venv
 if [ ! -x "$venv/bin/python" ]; then
@@ -58,15 +62,19 @@ export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURC
 # stop the worker and scheduler together with the web server
 trap 'kill 0' EXIT
 
-# the same processes as `invenio-cli run worker` (called directly: its jobs
-# scheduler passes `--pool` to `celery beat`, which Celery rejects)
-"$venv/bin/celery" --app invenio_app.celery worker --beat --events \
+# the processes of `invenio-cli run worker` (called directly: its jobs scheduler
+# passes `--pool` to `celery beat`, which Celery rejects), with the periodic tasks'
+# beat as its own process instead of the worker's `--beat`: on macOS that one never
+# sends a task, so e.g. the bulk-indexed vocabularies and users are never indexed
+"$venv/bin/celery" --app invenio_app.celery worker --events \
   --loglevel INFO --queues celery,low &
+"$venv/bin/celery" --app invenio_app.celery beat --loglevel INFO &
 "$venv/bin/celery" --app invenio_app.celery beat \
   --scheduler invenio_jobs.services.scheduler:RunScheduler --loglevel INFO &
 
 "$venv/bin/granian" --interface wsgi invenio_app.wsgi:application \
   --host "${HOST:-127.0.0.1}" --port "${PORT:-5000}" \
   --workers "${WORKERS:-4}" --blocking-threads "${THREADS:-4}" \
-  --ssl-certificate docker/nginx/test.crt --ssl-keyfile docker/nginx/test.key \
+  --ssl-certificate "${SSL_CERT:-docker/nginx/test.crt}" \
+  --ssl-keyfile "${SSL_KEY:-docker/nginx/test.key}" \
   --access-log ${reload[@]+"${reload[@]}"}

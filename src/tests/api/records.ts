@@ -19,11 +19,11 @@ import { createRecord } from "../../fixtures/seed";
  * Declares the core API end-to-end tests for Invenio records. They run as the
  * worker's `user` (the `api` fixture) and, where needed, the admin (`apiAs("admin")`).
  * @param test The Playwright test fixture enhanced by `InvenioTest`.
- * @param recordsApiPath Optional path to the Records API root endpoint, defaults to `/api/records`.
+ * @param recordsApiPath Optional path to the Records API root endpoint, defaults to `appConfig.recordsApiPath` (`RECORDS_API_PATH`, `/api/records`).
  */
 export function recordsApiTests(
   test: InvenioTest,
-  recordsApiPath: string = "/api/records"
+  recordsApiPath: string = appConfig.recordsApiPath
 ) {
   // Shared test files used across all upload transfer scenarios.
   const testFiles: UploadFile[] = [

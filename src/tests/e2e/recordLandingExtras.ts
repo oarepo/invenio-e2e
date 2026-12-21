@@ -3,7 +3,16 @@ import { expect } from "@playwright/test";
 import { InvenioTest } from "../../fixtures";
 import { FIXTURE_RECORD, createRecord, findRecordByTitle } from "../../fixtures/seed";
 
-export function recordLandingExtrasTests(test: InvenioTest) {
+/**
+ * Record landing page tests: citation, export, files.
+ * @param test The Playwright test fixture enhanced by `InvenioTest`.
+ * @param options Repository-specific data.
+ * @param options.exportFormats Keys of the export formats the Export test downloads.
+ */
+export function recordLandingExtrasTests(
+  test: InvenioTest,
+  { exportFormats = ["dcat-ap", "json-ld", "json", "datacite-json"] } = {}
+) {
   test.describe("Record Landing Page – Extras", () => {
     test("Citation", { tag: "@readonly" }, async ({ api, recordDetailPage }) => {
       const record = await findRecordByTitle(api, FIXTURE_RECORD);
@@ -33,8 +42,6 @@ export function recordLandingExtrasTests(test: InvenioTest) {
     test("Export", { tag: "@readonly" }, async ({ api, recordDetailPage, page }) => {
       const record = await findRecordByTitle(api, FIXTURE_RECORD);
       await recordDetailPage.openPage(record.id);
-
-      const exportFormats = ["dcat-ap", "json-ld", "json", "datacite-json"];
 
       for (const format of exportFormats) {
         await recordDetailPage.selectFileFormat(format);

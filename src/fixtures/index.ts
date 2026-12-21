@@ -49,6 +49,12 @@ export const test = base.extend<
     /** this worker's own users (and the admin), see scripts/users.js */
     users: WorkerUsers;
 
+    /**
+     * the user a test starts logged in as and whose `api` it gets; suites that start
+     * new uploads use `test.use({ defaultUser: "depositor" })` (see scripts/users.js)
+     */
+    defaultUser: AuthUser;
+
     expect: Expect<I18nExpected>;
 
     createApiContext: (authFilePath: string) => Promise<APIRequestContext>;
@@ -139,13 +145,15 @@ export const test = base.extend<
     await use(defaultRecordsApiData);
   },
 
+  defaultUser: ["user", { option: true }],
+
   users: async ({}, use, testInfo) => {
     await use(usersFor(testInfo.parallelIndex));
   },
 
   // tests start logged in as their worker's default user (override with `test.use`)
-  storageState: async ({}, use, testInfo) => {
-    await use(authFile("user", testInfo.parallelIndex));
+  storageState: async ({ defaultUser }, use, testInfo) => {
+    await use(authFile(defaultUser, testInfo.parallelIndex));
   },
 
   expect: async ({ i18nService }, use) => {
@@ -199,8 +207,8 @@ export const test = base.extend<
     await Promise.all([...contexts.values()].map((c) => c.dispose()));
   },
 
-  api: async ({ apiAs }, use) => {
-    await use(await apiAs("user"));
+  api: async ({ apiAs, defaultUser }, use) => {
+    await use(await apiAs(defaultUser));
   },
 
   // pages provide a set of methods to interact with a UI page, abstracting low-level

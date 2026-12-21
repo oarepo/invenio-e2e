@@ -7,7 +7,6 @@ export function communitySettingsTests(test: InvenioTest) {
   test.describe("Communities – Settings", () => {
     test("Submission review policy", async ({
       api,
-      homePage,
       communityDetailPage,
       depositPage,
       myDashboardPage,
@@ -22,9 +21,9 @@ export function communitySettingsTests(test: InvenioTest) {
       await communityDetailPage.selectSubmissionReviewPolicyByIndex(2);
       await communityDetailPage.clickSaveButton();
 
-      // Create a record (basic publish smoke)
-      await homePage.openPage();
-      await homePage.selectNewUpload();
+      // Upload into the community (selected explicitly: whether a plain new upload gets
+      // a community preselected depends on the repository and the user's communities)
+      await depositPage.openNewUpload(community.slug);
       await depositPage.fill(depositionData.minimalRecord);
       await depositPage.uploadFileAndConfirm("Anon.jpg");
 

@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 
 import { APIRequestContext, expect } from "@playwright/test";
 
-import { dataFilePath } from "../config";
+import { appConfig, dataFilePath } from "../config";
 
 /**
  * Small REST helpers that create test preconditions (communities, records,
@@ -68,7 +68,7 @@ export async function createCommunity(
 
 async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
   const content = readFileSync(dataFilePath("UploadFiles", name));
-  const base = `/api/records/${recordId}/draft/files`;
+  const base = `${appConfig.recordsApiPath}/${recordId}/draft/files`;
   await ok(await api.post(base, { data: [{ key: name }] }), `start upload ${name}`);
   await ok(
     await api.put(`${base}/${name}/content`, {
@@ -79,6 +79,47 @@ async function uploadFile(api: APIRequestContext, recordId: string, name: string
   );
   await ok(await api.post(`${base}/${name}/commit`), `commit ${name}`);
 }
+
+/**
+ * The steps of the seed helpers that depend on the repository's publishing workflow.
+ * The defaults are InvenioRDM's; a repository with another workflow (e.g. publishing
+ * through requests) replaces them in its e2e project before the tests run:
+ * `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
+ */
+export const seedSteps = {
+  /** Publish a draft (`createRecord`, `createNewVersion`). */
+  publish: async (api: APIRequestContext, draftId: string): Promise<void> => {
+    await ok(
+      await api.post(`${appConfig.recordsApiPath}/${draftId}/draft/actions/publish`),
+      "publish"
+    );
+  },
+
+  /**
+   * Submit a draft to a community (`createRecord` with `community`,
+   * `submitDraftForReview`).
+   * @returns The submission request; `createRecord` accepts it unless already accepted.
+   */
+  submitToCommunity: async (
+    api: APIRequestContext,
+    draftId: string,
+    community: SeededCommunity
+  ): Promise<{ id: string; status: string }> => {
+    const draft = `${appConfig.recordsApiPath}/${draftId}/draft`;
+    await ok(
+      await api.put(`${draft}/review`, {
+        data: { receiver: { community: community.id }, type: "community-submission" },
+      }),
+      "set review"
+    );
+    return ok(
+      await api.post(`${draft}/actions/submit-review`, {
+        data: { payload: { content: "e2e", format: "html" } },
+      }),
+      "submit review"
+    );
+  },
+};
 
 /**
  * Create and publish a record owned by the API context's user.
@@ -93,7 +134,7 @@ export async function createRecord(
   const title = options.title ?? `E2E Record ${unique("r")}`;
   const files = options.files ?? [];
   const draft = await ok<{ id: string }>(
-    await api.post("/api/records", {
+    await api.post(appConfig.recordsApiPath, {
       data: {
         access: {
           record: options.access ?? "public",
@@ -128,21 +169,7 @@ export async function createRecord(
   } else if (options.community) {
     // the owner/curator of a community with review_policy "open" gets the
     // submission accepted (and the record published) automatically
-    await ok(
-      await api.put(`/api/records/${draft.id}/draft/review`, {
-        data: {
-          receiver: { community: options.community.id },
-          type: "community-submission",
-        },
-      }),
-      "set review"
-    );
-    const request = await ok<{ id: string; status: string }>(
-      await api.post(`/api/records/${draft.id}/draft/actions/submit-review`, {
-        data: { payload: { content: "e2e", format: "html" } },
-      }),
-      "submit review"
-    );
+    const request = await seedSteps.submitToCommunity(api, draft.id, options.community);
     if (request.status !== "accepted") {
       await ok(
         await api.post(`/api/requests/${request.id}/actions/accept`, { data: {} }),
@@ -150,10 +177,7 @@ export async function createRecord(
       );
     }
   } else {
-    await ok(
-      await api.post(`/api/records/${draft.id}/draft/actions/publish`),
-      "publish"
-    );
+    await seedSteps.publish(api, draft.id);
   }
   return { id: draft.id, title };
 }
@@ -194,10 +218,10 @@ export async function createNewVersion(
   record: SeededRecord
 ): Promise<SeededRecord> {
   const draft = await ok<{ id: string }>(
-    await api.post(`/api/records/${record.id}/versions`),
+    await api.post(`${appConfig.recordsApiPath}/${record.id}/versions`),
     "new version"
   );
-  await ok(await api.post(`/api/records/${draft.id}/draft/actions/publish`), "publish");
+  await seedSteps.publish(api, draft.id);
   return { id: draft.id, title: record.title };
 }
 
@@ -212,43 +236,12 @@ export async function submitDraftForReview(
   api: APIRequestContext,
   community: SeededCommunity
 ): Promise<SeededRecord> {
-  const title = `E2E Submission ${unique("s")}`;
-  const draft = await ok<{ id: string }>(
-    await api.post("/api/records", {
-      data: {
-        access: { record: "public", files: "public" },
-        files: { enabled: false },
-        metadata: {
-          title,
-          publication_date: new Date().toISOString().split("T")[0],
-          resource_type: { id: "dataset" },
-          creators: [
-            {
-              person_or_org: {
-                type: "personal",
-                family_name: "Doe",
-                given_name: "Jane",
-              },
-            },
-          ],
-        },
-      },
-    }),
-    "create draft"
-  );
-  await ok(
-    await api.put(`/api/records/${draft.id}/draft/review`, {
-      data: { receiver: { community: community.id }, type: "community-submission" },
-    }),
-    "set review"
-  );
-  await ok(
-    await api.post(`/api/records/${draft.id}/draft/actions/submit-review`, {
-      data: { payload: { content: "e2e", format: "html" } },
-    }),
-    "submit review"
-  );
-  return { id: draft.id, title };
+  const draft = await createRecord(api, {
+    title: `E2E Submission ${unique("s")}`,
+    publish: false,
+  });
+  await seedSteps.submitToCommunity(api, draft.id, community);
+  return draft;
 }
 
 /**
@@ -356,7 +349,9 @@ export async function findRecordByTitle(
   title: string
 ): Promise<SeededRecord> {
   const result = await ok<{ hits: { hits: { id: string }[] } }>(
-    await api.get("/api/records", { params: { q: `metadata.title:"${title}"` } }),
+    await api.get(appConfig.recordsApiPath, {
+      params: { q: `metadata.title:"${title}"` },
+    }),
     "search record"
   );
   const id = result.hits.hits[0]?.id;
