@@ -114,7 +114,7 @@ export class RecordDetailPage extends BasePage {
 
   /**
    * Selects a file format in Export selection dropdown.
-   * @param format Format key, the end of its export URL ("json", "json-ld", "dcat-ap", …).
+   * @param format Format key, the end of its export URL path ("json", "json-ld", "dcat-ap", …).
    */
   async selectFileFormat(format: string): Promise<void> {
     // the options carry only their (translated) labels: find the position of the format
@@ -122,7 +122,8 @@ export class RecordDetailPage extends BasePage {
       .locator(this.locators.recordDetailPage.exportFormats)
       .getAttribute("data-formats");
     const index = (JSON.parse(formats ?? "[]") as { export_url: string }[]).findIndex(
-      (f) => f.export_url.endsWith(`/export/${format}`)
+      // compare the path only: oarepo appends "?preview=0|1"
+      (f) => new URL(f.export_url, this.page.url()).pathname.endsWith(`/export/${format}`)
     );
     if (index < 0) throw new Error(`Export format "${format}" not found`);
 

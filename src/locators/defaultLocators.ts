@@ -436,9 +436,9 @@ export const locators = {
     /** Button to open the invite members modal */
     inviteButton: "button.ui.tiny.compact.fluid.icon.positive.left.labeled",
 
-    /** Button to confirm inviting members */
+    /** Button to confirm inviting members (not the disabled "Add" of an inactive Groups tab) */
     inviteConfirmButton:
-      ".ui.modal .actions button.ui.primary.button:has(i.checkmark.icon)",
+      ".ui.modal .actions button.ui.primary.button:not(.disabled):has(i.checkmark.icon)",
 
     /** Button to leave the community */
     leaveButton: "button.ui.tiny.compact.fluid.icon.negative.left.labeled.button",
