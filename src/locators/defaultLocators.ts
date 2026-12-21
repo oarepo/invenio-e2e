@@ -131,6 +131,16 @@ export const locators = {
     /** The "Publish" button in the confirmation dialog. */
     confirmPublishButton: '.ui.modal button[name="publish"]',
 
+    /** The button of a draft with a community: "Submit for review" or "Publish to community". */
+    submitReviewButton:
+      '#rdm-deposit-form .deposit-sidebar button[name="SubmitReview"]',
+
+    /** An unticked (required) checkbox of the submit-for-review dialog. */
+    submitReviewCheckbox: ".ui.modal .ui.checkbox:not(.checked)",
+
+    /** The confirm button of the submit-for-review dialog. */
+    confirmSubmitReviewButton: '.ui.modal button[name="submitReview"]',
+
     /** Selector for the "Edit" button. */
     editButton: "#recordManagement button.warning:has(> i.edit.icon)",
 
@@ -416,9 +426,12 @@ export const locators = {
     /** Button to permanently delete the community */
     permanentlyDeleteButton: "#warning-modal .actions button.ui.negative.button",
 
-    /** "Accept and publish" button of a request in the requests list. */
-    acceptAndPublishButton:
-      "#communities-request-search-root .item.computer.tablet.only button.ui.positive.button:has(i.checkmark.icon)",
+    /**
+     * The "Accept and publish" button of a request in the requests list.
+     * @param title Text in the request's title (the record's title).
+     */
+    acceptAndPublishButton: (title: string) =>
+      `#communities-request-search-root .item.computer.tablet.only:has-text("${title}") button.ui.positive.button:has(i.checkmark.icon)`,
 
     /** Button to open the invite members modal */
     inviteButton: "button.ui.tiny.compact.fluid.icon.positive.left.labeled",

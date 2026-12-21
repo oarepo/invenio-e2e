@@ -242,6 +242,25 @@ export class DepositPage extends BasePage {
   }
 
   /**
+   * Submits a draft with a community: "Submit for review", or "Publish to community" when
+   * the community lets the user publish directly. Use `clickPublish` for a draft without one.
+   */
+  async submitToCommunity(): Promise<void> {
+    const { uploadPage } = this.locators;
+    await this.page.locator(uploadPage.submitReviewButton).click();
+    const confirm = this.page.locator(uploadPage.confirmSubmitReviewButton);
+    await confirm.waitFor();
+    const unticked = this.page.locator(uploadPage.submitReviewCheckbox);
+    while ((await unticked.count()) > 0) await unticked.first().click();
+    await this.clickAndWaitForApi(
+      confirm,
+      /^POST \/.*\/draft\/actions\/submit-review$/
+    );
+    // the form then leaves for the request or the published record
+    await this.page.waitForURL((url) => !/\/uploads\//.test(url.pathname));
+  }
+
+  /**
    * Clicks the Edit button.
    */
   async clickEditButton(): Promise<void> {

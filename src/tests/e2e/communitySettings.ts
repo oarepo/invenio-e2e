@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
-import { createCommunity } from "../../fixtures/seed";
+import { createCommunity, waitForCommunityRecords } from "../../fixtures/seed";
 
 export function communitySettingsTests(test: InvenioTest) {
   test.describe("Communities – Settings", () => {
@@ -9,7 +9,6 @@ export function communitySettingsTests(test: InvenioTest) {
       api,
       communityDetailPage,
       depositPage,
-      myDashboardPage,
       depositionData,
     }) => {
       const community = await createCommunity(api);
@@ -27,12 +26,9 @@ export function communitySettingsTests(test: InvenioTest) {
       await depositPage.fill(depositionData.minimalRecord);
       await depositPage.uploadFileAndConfirm("Anon.jpg");
 
-      await depositPage.clickPublish();
-      await depositPage.confirmPublication();
-
-      // Defensive: verify some record exists on dashboard
-      await myDashboardPage.navigateToMyDashboard();
-      await expect(myDashboardPage.firstRecord).toBeVisible();
+      // the owner may publish without review: "Publish to community" publishes at once
+      await depositPage.submitToCommunity();
+      await waitForCommunityRecords(api, community, 1);
     });
 
     //-----------------------------------------------------------------------------------

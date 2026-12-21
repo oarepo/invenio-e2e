@@ -332,8 +332,14 @@ export class CommunityDetailPage extends BasePage {
 
   // ACTIONS -----------------------------------------------------------
 
-  async acceptAndPublishFirstRequest(): Promise<void> {
-    await this.page.click(this.locators.communityDetailPage.acceptAndPublishButton);
+  /**
+   * Accepts and publishes a submission from the community's requests list.
+   * @param title Text in the request's title (the record's title).
+   */
+  async acceptAndPublishRequest(title: string): Promise<void> {
+    await this.page.click(
+      this.locators.communityDetailPage.acceptAndPublishButton(title)
+    );
     await this.clickAndWaitForApi(
       this.page.locator(
         this.locators.communityDetailPage.acceptAndPublishConfirmButton
