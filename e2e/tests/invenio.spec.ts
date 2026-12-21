@@ -18,19 +18,30 @@ import {
 
 // use the local fixture so that overrides in ../fixtures and ../locators apply
 import { test } from "../fixtures";
+import { models } from "../models";
+
+// the suites below seed their records in the first model
+test.use({ model: models[0] });
 
 homepageTests(test);
 loginTests(test);
-depositionTests(test);
 newCommunityTests(test);
-recordLandingPageTests(test);
 administrationPageTests(test);
 communityMembersTests(test);
 communityRolesTests(test);
-recordsCrudTests(test);
-recordLandingExtrasTests(test);
 communityRequestsTests(test);
 communitySettingsTests(test);
 communityMemberVisibilityTests(test);
 communityFiltersTests(test);
-recordAccessTests(test);
+
+// the record suites, once per model
+for (const model of models) {
+  test.describe(model.name, () => {
+    test.use({ model });
+    depositionTests(test);
+    recordLandingPageTests(test);
+    recordsCrudTests(test);
+    recordLandingExtrasTests(test);
+    recordAccessTests(test);
+  });
+}

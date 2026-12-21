@@ -20,7 +20,7 @@ dotenv.config({ path: path.resolve(process.cwd(), `.env.${ENV}`) });
  * @property adminPassword - Login password for admin authentication in the tested application (for tests that require admin privileges).
  * @property authAdminFilePath - Path (relative to e2eRootPath) to the file where the authenticated admin state is stored.
  * @property dataFolderPath - Path (relative to e2eRootPath) to the folder with the e2e project's own test data files; see `dataFilePath`.
- * @property recordsApiPath - Records REST API endpoint (e.g. `/api/datasets` for a repository with its own model), used by the seed helpers and the API tests.
+ * @property recordsApiPath - Records REST API endpoint of the default model (`defaultModel`); a repository with other or several models lists them in `e2e/models.ts` instead.
  * @property s3DefaultBlockSize - Default block size in bytes for multipart uploads to S3-compatible storage.
  */
 export const appConfig = {

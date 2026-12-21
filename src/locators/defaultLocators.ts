@@ -63,8 +63,11 @@ export const locators = {
     /** Selector for the "New Community" menu item in the Quick Create dropdown. */
     newCommunityMenuItem: 'a[role="menuitem"][href="/communities-new"]:visible',
 
-    /** Selector for the "New Upload" menu item in the Quick Create dropdown. */
-    newUploadMenuItem: 'a[role="menuitem"][href="/uploads/new"]:visible',
+    /**
+     * The "New Upload" menu item of a model in the Quick Create dropdown.
+     * @param href Its link: the model's `uiBaseUrl` + "/uploads/new".
+     */
+    newUploadMenuItem: (href: string) => `a[role="menuitem"][href="${href}"]:visible`,
   },
 
   // ------------------------ SEARCH PAGE ------------------------

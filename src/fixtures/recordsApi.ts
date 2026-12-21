@@ -7,6 +7,7 @@ import { APIRequestContext, expect } from "@playwright/test";
 
 import { appConfig } from "../config";
 import type { RecordsApiDataRecord } from "./api";
+import { currentModel } from "./model";
 
 /**
  * Records REST API steps that check the responses as they go: create a draft,
@@ -94,7 +95,7 @@ export function recordMatchers(payload: RecordsApiDataRecord): Record<string, un
 export async function createDraft(
   api: APIRequestContext,
   payload: RecordsApiDataRecord,
-  recordsApiPath = appConfig.recordsApiPath
+  recordsApiPath = currentModel().apiBaseUrl
 ): Promise<ApiRecord> {
   const response = await api.post(recordsApiPath, { data: payload });
   expect(response.status()).toBe(201);

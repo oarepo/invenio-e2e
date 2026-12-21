@@ -13,7 +13,7 @@ export class RecordDetailPage extends BasePage {
    * @param id Id (PID) of the published record.
    */
   async openPage(id: string): Promise<void> {
-    await this.page.goto(`/records/${id}`);
+    await this.page.goto(`${this.model.uiBaseUrl}/records/${id}`);
     await this.page.waitForLoadState("networkidle");
   }
 
@@ -23,7 +23,7 @@ export class RecordDetailPage extends BasePage {
    * @returns False for an error page (403/404) or a redirect to the login page.
    */
   async isAccessible(id: string): Promise<boolean> {
-    const response = await this.page.goto(`/records/${id}`);
+    const response = await this.page.goto(`${this.model.uiBaseUrl}/records/${id}`);
     return (
       (response?.ok() ?? false) &&
       !new URL(this.page.url()).pathname.startsWith("/login")

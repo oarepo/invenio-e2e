@@ -1,10 +1,11 @@
 import { Locator, expect } from "@playwright/test";
 
-import { appConfig, dataFilePath } from "../config";
+import { dataFilePath } from "../config";
 import type {
   ExpectedError as ErrorWithLocation,
   RecordForm,
 } from "../fixtures/depositionData";
+import { apiPath } from "../fixtures/model";
 import type { FileObject } from "../types";
 import { BasePage } from "./basePage";
 import { PreviewPage } from "./previewPage";
@@ -39,7 +40,7 @@ export class DepositPage extends BasePage {
     const query = communitySlug
       ? `?community=${encodeURIComponent(communitySlug)}`
       : "";
-    await this.page.goto(`/uploads/new${query}`);
+    await this.page.goto(`${this.model.uiBaseUrl}/uploads/new${query}`);
     await this.validatePageLoaded();
   }
 
@@ -216,7 +217,7 @@ export class DepositPage extends BasePage {
   async clickSave(): Promise<void> {
     const saveDraftButton = this.page.locator(this.locators.uploadPage.saveDraftButton);
     // creates the draft (POST) or updates it (PUT)
-    const api = appConfig.recordsApiPath.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    const api = apiPath(this.model).replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     await this.clickAndWaitForApi(
       saveDraftButton,
       new RegExp(`^(POST ${api}|PUT ${api}/[^/]+/draft)$`)

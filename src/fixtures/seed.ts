@@ -2,8 +2,9 @@ import { readFileSync } from "fs";
 
 import { APIRequestContext, expect } from "@playwright/test";
 
-import { appConfig, dataFilePath } from "../config";
+import { dataFilePath } from "../config";
 import { communityRoles } from "./communityRoles";
+import { currentModel } from "./model";
 
 /**
  * Small REST helpers that create test preconditions (communities, records,
@@ -83,7 +84,7 @@ export async function createCommunity(
 
 async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
   const content = readFileSync(dataFilePath("UploadFiles", name));
-  const base = `${appConfig.recordsApiPath}/${recordId}/draft/files`;
+  const base = `${currentModel().apiBaseUrl}/${recordId}/draft/files`;
   await ok(await api.post(base, { data: [{ key: name }] }), `start upload ${name}`);
   await ok(
     await api.put(`${base}/${name}/content`, {
@@ -115,7 +116,7 @@ export const seedSteps = {
     reviewer?: APIRequestContext
   ): Promise<void> => {
     await ok(
-      await api.post(`${appConfig.recordsApiPath}/${draftId}/draft/actions/publish`),
+      await api.post(`${currentModel().apiBaseUrl}/${draftId}/draft/actions/publish`),
       "publish"
     );
   },
@@ -130,7 +131,7 @@ export const seedSteps = {
     draftId: string,
     community: SeededCommunity
   ): Promise<{ id: string; status: string }> => {
-    const draft = `${appConfig.recordsApiPath}/${draftId}/draft`;
+    const draft = `${currentModel().apiBaseUrl}/${draftId}/draft`;
     await ok(
       await api.put(`${draft}/review`, {
         data: { receiver: { community: community.id }, type: "community-submission" },
@@ -159,7 +160,7 @@ export async function createRecord(
   const title = options.title ?? `E2E Record ${unique("r")}`;
   const files = options.files ?? [];
   const draft = await ok<{ id: string }>(
-    await api.post(appConfig.recordsApiPath, {
+    await api.post(currentModel().apiBaseUrl, {
       data: {
         access: {
           record: options.access ?? "public",
@@ -248,7 +249,7 @@ export async function createNewVersion(
   record: SeededRecord
 ): Promise<SeededRecord> {
   const draft = await ok<{ id: string }>(
-    await api.post(`${appConfig.recordsApiPath}/${record.id}/versions`),
+    await api.post(`${currentModel().apiBaseUrl}/${record.id}/versions`),
     "new version"
   );
   await seedSteps.publish(api, draft.id, record.community?.curator);
@@ -402,7 +403,7 @@ export async function findRecordByTitle(
   title: string
 ): Promise<SeededRecord> {
   const result = await ok<{ hits: { hits: { id: string }[] } }>(
-    await api.get(appConfig.recordsApiPath, {
+    await api.get(currentModel().apiBaseUrl, {
       params: { q: `metadata.title:"${title}"` },
     }),
     "search record"

@@ -59,8 +59,8 @@ parent-directory
    ```
 
    `e2e/env.sh` holds the repository-specific commands and settings: the install and
-   setup commands the CI workflow runs, and variables such as `SSL_CERT` or
-   `RECORDS_API_PATH`. The server script of step 8 and the CI workflow source it;
+   setup commands the CI workflow runs, and variables such as `SSL_CERT`. The server
+   script of step 8 and the CI workflow source it;
    change it if your repository is not set up with `invenio-cli`.
 
 4. Install dependencies:
@@ -214,9 +214,9 @@ export default defineConfig({
 
 A repository that differs from InvenioRDM can also adapt the tests' data:
 
-- `RECORDS_API_PATH` (default `/api/records`): the records endpoint used by the seed
-  helpers and the API tests, e.g. `/api/datasets`. Export it in `env.sh` and source
-  `env.sh` before `pnpm exec playwright test` (CI does).
+- `e2e/models.ts`: the record models, see "Multiple models" below. A repository with
+  one model that only differs in its API path may instead export `RECORDS_API_PATH`
+  (default `/api/records`) in `env.sh`.
 - `seedSteps`: the publish and community-submission steps of the seed helpers. A
   repository that publishes through requests replaces them in its e2e fixtures:
   `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
@@ -230,6 +230,49 @@ A repository that differs from InvenioRDM can also adapt the tests' data:
   (`scripts/users.js`), so every role in `all` needs such an account.
 - `recordLandingExtrasTests(test, { exportFormats: ["json", "dcat"] })`: the export
   formats of the Export test.
+
+### Multiple models
+
+A repository may have several record models (oarepo: `datasets`, `mp`, …), each with
+its own records API (`/api/datasets`) and UI routes (`/datasets/uploads/new`,
+`/datasets/records/<id>`). The record suites (deposition, landing page, CRUD, access,
+the records API) run once per model; the others run once, with the first model.
+
+List the models in `e2e/models.ts`, with all their fields:
+
+```ts
+import type { Model } from "@inveniosoftware/invenio-e2e";
+
+export const models: Model[] = [
+  { name: "datasets", apiBaseUrl: "/api/datasets", uiBaseUrl: "/datasets" },
+  {
+    name: "mp",
+    apiBaseUrl: "/api/mp",
+    uiBaseUrl: "/mp",
+    depositionData: mpDepositionData,
+    pages: { depositPage: MpDepositPage },
+  },
+];
+```
+
+- `apiBaseUrl` is the root of the model's records API, `uiBaseUrl` the prefix of its UI
+  routes; InvenioRDM's model (`defaultModel`) has `/api/records` and `""`. They may be
+  absolute (a model on another host then needs its own login: the stored sessions are
+  per host). To change them for one run, read them from the environment in
+  `models.ts` (`process.env.MP_API_BASE_URL ?? "/api/mp"`).
+- `depositionData` and `pages` replace the `depositionData` fixture and registered page
+  classes for that model's tests.
+- The spec files loop over the models (template `e2e/tests/invenio.spec.ts`):
+  `for (const model of models) test.describe(model.name, () => { test.use({ model }); depositionTests(test); … })`.
+  The test titles start with the model (`datasets › Deposition Tests › …`): run one with
+  `--grep datasets` (it also matches test titles that contain the name); CI can split
+  the run with `--shard`.
+- In tests, the `model` fixture is the test's model; pages have it as `this.model`
+  (build URLs as `` `${this.model.uiBaseUrl}/uploads/new` ``), the seed helpers use
+  `currentModel()`, and `apiPath(model)` gives the API path for matching requests.
+- The app_data fixture records exist in one model only: `checkFixtures(models[0])`
+  checks them there; the landing-page tests that read them fail for the other models
+  until they have fixture records too.
 
 ## What is tested
 

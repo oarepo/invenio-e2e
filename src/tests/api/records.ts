@@ -13,18 +13,21 @@ import {
   uploadFileLocal,
   uploadFileMultipart,
 } from "../../fixtures/recordsApi";
+import { currentModel } from "../../fixtures/model";
 import { createRecord } from "../../fixtures/seed";
 
 /**
  * Declares the core API end-to-end tests for Invenio records. They run as the
  * worker's `user` (the `api` fixture) and, where needed, the admin (`apiAs("admin")`).
  * @param test The Playwright test fixture enhanced by `InvenioTest`.
- * @param recordsApiPath Optional path to the Records API root endpoint, defaults to `appConfig.recordsApiPath` (`RECORDS_API_PATH`, `/api/records`).
+ * @param apiBaseUrl Root of the records API; by default the test's model's
+ * (`model.apiBaseUrl`, see the `model` fixture), so run the suite once per model with
+ * `test.use({ model })`.
  */
-export function recordsApiTests(
-  test: InvenioTest,
-  recordsApiPath: string = appConfig.recordsApiPath
-) {
+export function recordsApiTests(test: InvenioTest, apiBaseUrl?: string) {
+  // the root of the records API of the running test's model
+  const recordsApiPath = () => apiBaseUrl ?? currentModel().apiBaseUrl;
+
   // Shared test files used across all upload transfer scenarios.
   const testFiles: UploadFile[] = [
     {
@@ -55,7 +58,7 @@ export function recordsApiTests(
         "Should return list of records with correct structure",
         { tag: "@readonly" },
         async ({ api }) => {
-          const response = await api.get(recordsApiPath);
+          const response = await api.get(recordsApiPath());
           expect(response.status()).toBe(200);
           expect(await response.json()).toEqual(
             expect.objectContaining({
@@ -80,7 +83,7 @@ export function recordsApiTests(
         recordsApiData,
       }) => {
         const payload = recordsApiData.defaultRecord;
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         await publishAndVerify(api, draft, payload);
       });
 
@@ -89,7 +92,7 @@ export function recordsApiTests(
         recordsApiData,
       }) => {
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         await uploadFileLocal(api, draft, testFiles[0]);
         await publishAndVerify(api, draft, payload);
       });
@@ -101,7 +104,7 @@ export function recordsApiTests(
       }) => {
         const admin = await apiAs("admin");
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         // only super-users may use the fetch transfer by default
         await uploadFileFetch(admin, draft, testFiles[1]);
         await publishAndVerify(api, draft, payload);
@@ -112,7 +115,7 @@ export function recordsApiTests(
         recordsApiData,
       }) => {
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         await uploadFileMultipart(api, draft, testFiles[2], 1);
         await publishAndVerify(api, draft, payload);
       });
@@ -122,7 +125,7 @@ export function recordsApiTests(
         recordsApiData,
       }) => {
         const payload = { ...recordsApiData.defaultRecord, files: { enabled: true } };
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         // S3_DEFAULT_BLOCK_SIZE (5 MB) is the minimum part size: 1.1 blocks = 2 parts
         const content = Buffer.alloc(
           appConfig.s3DefaultBlockSize + Math.ceil(appConfig.s3DefaultBlockSize / 10),
@@ -137,7 +140,7 @@ export function recordsApiTests(
         recordsApiData,
       }) => {
         const payload = recordsApiData.defaultRecord;
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         const publishedRecord = await publishAndVerify(api, draft, payload);
 
         // First, transition the published record back to draft
@@ -181,7 +184,7 @@ export function recordsApiTests(
           files: [testFiles[0].key],
         });
         const firstPublishedVersion = (await (
-          await api.get(`${recordsApiPath}/${id}`)
+          await api.get(`${recordsApiPath()}/${id}`)
         ).json()) as ApiRecord;
 
         // Capture files from first published version.
@@ -387,7 +390,7 @@ export function recordsApiTests(
             },
           },
         };
-        const draft = await createDraft(api, payload, recordsApiPath);
+        const draft = await createDraft(api, payload, recordsApiPath());
         const publishedEmbargoedRecord = await publishAndVerify(api, draft, payload);
 
         expect(publishedEmbargoedRecord).toEqual(
@@ -430,7 +433,7 @@ export function recordsApiTests(
 
           // Public search should not reveal this restricted embargoed record.
           const unauthSearchResponse = await unauthenticatedApiContext.get(
-            recordsApiPath,
+            recordsApiPath(),
             {
               params: {
                 q: `id:${publishedEmbargoedRecord.id}`,
@@ -461,7 +464,7 @@ export function recordsApiTests(
         const admin = await apiAs("admin");
         // a published record (publishing is tested above)
         const { id } = await createRecord(api);
-        const publishedRecord = { id, links: { self: `${recordsApiPath}/${id}` } };
+        const publishedRecord = { id, links: { self: `${recordsApiPath()}/${id}` } };
 
         const tombstonePayload = {
           note: "Removed by automated API test",
@@ -508,7 +511,7 @@ export function recordsApiTests(
         // }));
 
         // Deleted record should no longer be listed in search.
-        const searchResponse = await api.get(recordsApiPath, {
+        const searchResponse = await api.get(recordsApiPath(), {
           params: {
             q: `id:${publishedRecord.id}`,
             allversions: true,

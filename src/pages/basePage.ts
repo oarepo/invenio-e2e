@@ -2,6 +2,7 @@ import { Expect, Locator, Page } from "@playwright/test";
 
 import type { AllPages } from ".";
 import { appConfig } from "../config";
+import type { Model } from "../fixtures/model";
 import { Locators } from "../locators";
 import { I18nExpected } from "../services";
 import { HomePage } from "./homePage";
@@ -12,6 +13,8 @@ export interface PageParams {
   locators: Locators;
   availablePages: AllPages;
   expect: Expect<I18nExpected>;
+  /** the record model of the test (see the `model` fixture) */
+  model: Model;
 }
 
 /**
@@ -23,12 +26,15 @@ export class BasePage {
   /** the pages of this test, created when first used; see the `availablePages` fixture */
   readonly availablePages: AllPages;
   protected expect: Expect<I18nExpected>;
+  /** the record model of the test: its UI routes start with `model.uiBaseUrl` */
+  protected model: Model;
 
-  constructor({ page, locators, availablePages, expect }: PageParams) {
+  constructor({ page, locators, availablePages, expect, model }: PageParams) {
     this.page = page;
     this.locators = locators;
     this.availablePages = availablePages;
     this.expect = expect;
+    this.model = model;
   }
 
   /**

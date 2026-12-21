@@ -5,7 +5,8 @@
 # Variables to export if the defaults do not fit:
 #   SSL_CERT, SSL_KEY   TLS certificate and key for invenio-e2e-run-server
 #                       (default docker/nginx/test.crt, .key)
-#   RECORDS_API_PATH    records REST API endpoint (default /api/records)
+#   RECORDS_API_PATH    records REST API endpoint of a single-model repository
+#                       (default /api/records; several models: e2e/models.ts)
 
 # install the repository into .venv (INSTALL_FLAGS: e.g. --pre, set by CI)
 # shellcheck disable=SC2086

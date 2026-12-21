@@ -6,6 +6,7 @@ import { ROLES, workerUser } from "../../../scripts/users";
 import { appConfig } from "../../config";
 import { test as setup } from "../../fixtures";
 import { TestUser, adminUser, anonymous, authFile } from "../../fixtures/auth";
+import { Model, defaultModel } from "../../fixtures/model";
 import { FIXTURE_RECORD } from "../../fixtures/seed";
 
 /**
@@ -78,8 +79,10 @@ export function authenticateUsers() {
  * tests that use it fail one by one. Celery creates the data after
  * `invenio-cli services setup`, so it waits for it up to 30 s.
  * Call it from a `*.setup.ts` file of a setup project.
+ * @param model The model of the fixture records (the default model, or the first of a
+ * multi-model repository).
  */
-export function checkFixtures() {
+export function checkFixtures(model: Model = defaultModel) {
   setup(
     "Check the app_data fixtures",
     { tag: "@readonly" },
@@ -103,7 +106,7 @@ export function checkFixtures() {
               .then((r) => r.ok() || r.status() === 403)
           ),
           api
-            .get(appConfig.recordsApiPath, {
+            .get(model.apiBaseUrl, {
               params: { q: `metadata.title:"${FIXTURE_RECORD}"` },
             })
             .then(

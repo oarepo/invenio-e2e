@@ -13,6 +13,7 @@ import { RecordsApiData, defaultRecordsApiData } from "./api";
 import { AuthUser, WorkerUsers, authFile, switchUser, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
+import { Model, defaultModel, setCurrentModel } from "./model";
 import { pageFixtures } from "./utils";
 
 export { registerPages } from "./utils";
@@ -50,6 +51,14 @@ export const test = base.extend<
     users: WorkerUsers;
 
     /**
+     * the record model of the test (README "Multiple models"); the record suites run
+     * once per model with `test.use({ model })`
+     */
+    model: Model;
+    /** sets `currentModel()` for the seed helpers (automatic) */
+    modelActive: void;
+
+    /**
      * the user a test starts logged in as and whose `api` it gets; suites that start
      * new uploads use `test.use({ defaultUser: "depositor" })` (see scripts/users.js)
      */
@@ -75,19 +84,21 @@ export const test = base.extend<
 
   // registry of the pages of this test: a page is created when first used (by a
   // test, a fixture or another page navigating to it), from the `pages` classes
-  availablePages: async ({ page, locators, expect, pages }, use) => {
+  availablePages: async ({ page, locators, expect, pages, model }, use) => {
     const created: Record<string, BasePage> = {};
     const registry = new Proxy(created, {
       get(target, name) {
         if (typeof name !== "string" || name in target)
           return Reflect.get(target, name) as unknown;
-        const PageClass = pages[name as AllPagesKeys];
+        const PageClass =
+          model.pages?.[name as AllPagesKeys] ?? pages[name as AllPagesKeys];
         if (PageClass) {
           return (target[name] = new PageClass({
             page,
             locators,
             availablePages: registry,
             expect,
+            model,
           }));
         }
         if (name.endsWith("Page")) {
@@ -137,8 +148,8 @@ export const test = base.extend<
     await use(defaultCommunityData);
   },
 
-  depositionData: async ({}, use) => {
-    await use(defaultDepositionData);
+  depositionData: async ({ model }, use) => {
+    await use(model.depositionData ?? defaultDepositionData);
   },
 
   recordsApiData: async ({}, use) => {
@@ -146,6 +157,16 @@ export const test = base.extend<
   },
 
   defaultUser: ["user", { option: true }],
+
+  model: [defaultModel, { option: true }],
+
+  modelActive: [
+    async ({ model }, use) => {
+      setCurrentModel(model);
+      await use();
+    },
+    { auto: true },
+  ],
 
   users: async ({}, use, testInfo) => {
     await use(usersFor(testInfo.parallelIndex));

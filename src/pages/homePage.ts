@@ -108,7 +108,9 @@ export class HomePage extends BasePage {
    */
   async selectNewUpload(): Promise<DepositPage> {
     await this.clickQuickCreateButton();
-    const newUploadItem = this.page.locator(this.locators.homePage.newUploadMenuItem);
+    const newUploadItem = this.page.locator(
+      this.locators.homePage.newUploadMenuItem(`${this.model.uiBaseUrl}/uploads/new`)
+    );
     await newUploadItem.click();
 
     const depositPage = this.availablePages.depositPage;
