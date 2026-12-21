@@ -311,6 +311,9 @@ export const locators = {
 
     /** The element with the search app's config (`data-invenio-search-config`). */
     searchConfig: "[data-invenio-search-config]",
+
+    /** Title link of a community in the search results (the desktop copy). */
+    resultTitle: ".community-item.computer.tablet.only a.header",
   },
 
   // ------------------------ COMMUNITY DETAIL PAGE ------------------------
@@ -404,6 +407,13 @@ export const locators = {
     // Requests / moderation
     acceptAndPublishConfirmButton:
       ".ui.modal .actions button.ui.positive.button:has(i.checkmark.icon)",
+
+    /**
+     * A request in the requests list (the desktop copy; the mobile one is in the DOM too).
+     * @param title Text in the request's title (the record's title).
+     */
+    requestItem: (title: string) =>
+      `#communities-request-search-root .item.computer.tablet.only:has-text("${title}")`,
     /** A request in the (closed) requests list. */
     closedRequestsResults:
       "#communities-request-search-root .item.computer.tablet.only a.header-link",

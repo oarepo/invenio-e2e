@@ -16,6 +16,7 @@ export type {
 export { anonymous, authFile, switchUser, usersFor, adminUser } from "./fixtures/auth";
 export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";
 export * from "./fixtures/seed";
+export * from "./fixtures/communityRoles";
 export * from "./fixtures/recordsApi";
 export type { RecordsApiData, RecordsApiDataRecord } from "./fixtures/api";
 

@@ -8,6 +8,24 @@ import { BasePage } from "./basePage";
  */
 
 export class CommunitySearchPage extends BasePage {
+  /**
+   * Opens the communities search with a query.
+   * @param query Search query, e.g. `slug:(a OR b)`.
+   */
+  async search(query: string): Promise<void> {
+    await this.page.goto(`/communities-search?q=${encodeURIComponent(query)}`);
+  }
+
+  /**
+   * A community in the search results.
+   * @param title Title of the community, as shown in the results.
+   */
+  result(title: string): Locator {
+    return this.page
+      .locator(this.locators.communitySearchPage.resultTitle)
+      .filter({ hasText: title });
+  }
+
   // NAVIGATION -------------------------------------------------------------------------
 
   /**

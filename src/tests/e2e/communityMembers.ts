@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { communityRoles } from "../../fixtures/communityRoles";
 import { addMember, createCommunity, inviteMember } from "../../fixtures/seed";
 
 export function communityMembersTests(test: InvenioTest) {
@@ -13,7 +14,7 @@ export function communityMembersTests(test: InvenioTest) {
       communityDetailPage,
     }) => {
       const community = await createCommunity(api);
-      await inviteMember(api, community, await apiAs("member"), "curator");
+      await inviteMember(api, community, await apiAs("member"), communityRoles.curator);
 
       // As the invited user, accept the invitation in My dashboard -> Requests
       await loginAs("member");
@@ -30,7 +31,7 @@ export function communityMembersTests(test: InvenioTest) {
 
     test("Cancel Invitation", async ({ api, apiAs, loginAs, myDashboardPage }) => {
       const community = await createCommunity(api);
-      await inviteMember(api, community, await apiAs("member"), "curator");
+      await inviteMember(api, community, await apiAs("member"), communityRoles.curator);
 
       // As the invited user, decline the invitation
       await loginAs("member");
@@ -50,7 +51,7 @@ export function communityMembersTests(test: InvenioTest) {
       await communityDetailPage.openPage(community.slug, "members");
 
       // Invite a member (Reader role is least privileged)
-      await communityDetailPage.inviteMember(invitee.email, "reader");
+      await communityDetailPage.inviteMember(invitee.email, communityRoles.reader);
 
       // Go to Invitations and verify the invited member is present
       await communityDetailPage.openPage(community.slug, "invitations");
@@ -62,7 +63,7 @@ export function communityMembersTests(test: InvenioTest) {
 
     test("Leave Community", async ({ api, apiAs, loginAs, communityDetailPage }) => {
       const community = await createCommunity(api);
-      await addMember(api, community, await apiAs("member"), "curator");
+      await addMember(api, community, await apiAs("member"), communityRoles.curator);
 
       // As the member, go to community members and leave
       await loginAs("member");
@@ -78,7 +79,7 @@ export function communityMembersTests(test: InvenioTest) {
       // member rows show the full name, not the email
       const memberName = users.member.name;
       const community = await createCommunity(api);
-      await addMember(api, community, await apiAs("member"), "curator");
+      await addMember(api, community, await apiAs("member"), communityRoles.curator);
 
       await communityDetailPage.openPage(community.slug, "members");
       await expect(communityDetailPage.memberRow(memberName)).toBeVisible();

@@ -89,10 +89,19 @@ export function checkFixtures() {
         ignoreHTTPSErrors: true,
         storageState: anonymous,
       });
-      const community = communityData.public.identifier;
+      // the restricted community is hidden from anonymous users: 403 means it exists
+      const communities = [
+        communityData.public.identifier,
+        communityData.review.identifier,
+        communityData.restricted.identifier,
+      ];
       const missing = async () => {
         const found = await Promise.all([
-          api.get(`/api/communities/${community}`).then((r) => r.ok()),
+          ...communities.map((slug) =>
+            api
+              .get(`/api/communities/${slug}`)
+              .then((r) => r.ok() || r.status() === 403)
+          ),
           api
             .get(appConfig.recordsApiPath, {
               params: { q: `metadata.title:"${FIXTURE_RECORD}"` },
@@ -103,9 +112,10 @@ export function checkFixtures() {
                 ((await r.json()) as { hits: { total: number } }).hits.total > 0
             ),
         ]);
-        return [`community "${community}"`, `record "${FIXTURE_RECORD}"`].filter(
-          (_, i) => !found[i]
-        );
+        return [
+          ...communities.map((slug) => `community "${slug}"`),
+          `record "${FIXTURE_RECORD}"`,
+        ].filter((_, i) => !found[i]);
       };
       await expect
         .poll(missing, {

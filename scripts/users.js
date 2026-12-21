@@ -11,12 +11,25 @@
  */
 
 /**
- * Users in one set: the default (logged-in) user, the community role users, and the
- * depositor. The depositor never creates or joins a community: the tests that start a
- * new upload log in as it, so a repository that preselects a community for some users
- * (e.g. members of exactly one) always shows them the same form.
+ * Users in one set: the default (logged-in) user, the community role users, the
+ * submitter and the depositor.
+ * - The submitter is a member (`communityRoles.submitter`) of the shared review fixture
+ *   community, as a repository may let only members submit to a community; kept apart
+ *   so that no other user's memberships depend on that fixture.
+ * - The depositor never creates or joins a community: the tests that start a new upload
+ *   log in as it, so a repository that preselects a community for some users (e.g.
+ *   members of exactly one) always shows them the same form.
  */
-const ROLES = ["user", "member", "reader", "curator", "manager", "owner", "depositor"];
+const ROLES = [
+  "user",
+  "member",
+  "reader",
+  "curator",
+  "manager",
+  "owner",
+  "submitter",
+  "depositor",
+];
 
 /** Number of user sets written by prepare-fixtures = max. number of workers. */
 const DEFAULT_USER_SETS = 8;

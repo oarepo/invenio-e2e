@@ -56,14 +56,16 @@ export class CommunitiesPage extends BasePage {
       return;
     } catch {
       // not on the first page (e.g. communities created in parallel): search for it
-      await this.page.goto(`/communities?q=${encodeURIComponent(`"${name}"`)}`);
-      await this.waitForListLoaded(timeoutMs);
-      await expect(
-        this.page
-          .locator(this.locators.communitiesPage.communityNameLink)
-          .filter({ hasText: name })
-          .first()
-      ).toBeVisible({ timeout: timeoutMs });
+      // (re-open until it is indexed; a "phrase" query misses names with numbers)
+      await expect(async () => {
+        await this.page.goto(`/communities-search?q=${encodeURIComponent(name)}`);
+        await expect(
+          this.page
+            .locator(this.locators.communitySearchPage.resultTitle)
+            .filter({ hasText: name })
+            .first()
+        ).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: timeoutMs });
     }
   }
 

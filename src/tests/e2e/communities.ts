@@ -62,16 +62,42 @@ export function newCommunityTests(test: InvenioTest) {
       "Community Visibility - Public",
       { tag: "@readonly" },
       async ({ communityDetailPage, communityData, loginAs }) => {
-        // A public community is accessible to anonymous users
+        // Public communities (both public fixtures) are accessible to anonymous users
         await loginAs("anonymous");
-        expect(
-          await communityDetailPage.isAccessible(communityData.public.identifier)
-        ).toBeTruthy();
-        expect(await communityDetailPage.getCommunityHeaderName()).toBe(
-          communityData.public.name
-        );
+        for (const community of [communityData.public, communityData.review]) {
+          expect(await communityDetailPage.isAccessible(community.identifier)).toBeTruthy();
+          expect(await communityDetailPage.getCommunityHeaderName()).toBe(community.name);
+        }
       }
     );
+
+    //-----------------------------------------------------------------------------------
+
+    // the restricted fixture community: only the admin (no one is a member) sees it
+    for (const [user, sees] of [
+      ["anonymous", false],
+      ["reader", false],
+      ["admin", true],
+    ] as const) {
+      test(
+        `Restricted fixture community - ${user}`,
+        { tag: "@readonly" },
+        async ({ communityDetailPage, communitySearchPage, communityData, loginAs }) => {
+          const { public: open, restricted } = communityData;
+          await loginAs(user);
+          expect(await communityDetailPage.isAccessible(restricted.identifier)).toBe(sees);
+
+          // search for both fixture communities: the public one shows the results are in
+          await communitySearchPage.search(
+            `slug:(${open.identifier} OR ${restricted.identifier})`
+          );
+          await expect(communitySearchPage.result(open.name)).toBeVisible();
+          await expect(communitySearchPage.result(restricted.name)).toHaveCount(
+            sees ? 1 : 0
+          );
+        }
+      );
+    }
 
     //-----------------------------------------------------------------------------------
 

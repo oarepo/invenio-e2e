@@ -117,10 +117,12 @@ export class CommunityDetailPage extends BasePage {
     return text?.trim() ?? "";
   }
 
-  async inviteMember(
-    email: string,
-    role: "reader" | "curator" | "manager" | "owner"
-  ): Promise<void> {
+  /**
+   * Invites a user from the members page.
+   * @param email Email of the invited user.
+   * @param role Community role id (see `communityRoles`).
+   */
+  async inviteMember(email: string, role: string): Promise<void> {
     await this.clickInviteButton();
 
     const input = this.page.locator(
@@ -180,6 +182,14 @@ export class CommunityDetailPage extends BasePage {
    */
   memberRow(name: string): Locator {
     return this.visible(this.locators.communityDetailPage.memberRow(name));
+  }
+
+  /**
+   * A request in the community's requests list.
+   * @param title Text in the request's title (the record's title).
+   */
+  requestItem(title: string): Locator {
+    return this.page.locator(this.locators.communityDetailPage.requestItem(title));
   }
 
   /** The members list once loaded (check it before checking that a member is absent). */

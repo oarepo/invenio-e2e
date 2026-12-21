@@ -1,9 +1,13 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { communityRoles } from "../../fixtures/communityRoles";
 import {
   createCommunity,
+  createRecord,
+  ensureMember,
   findRecordByTitle,
+  seedSteps,
   submitDraftForReview,
   waitForCommunityRecords,
 } from "../../fixtures/seed";
@@ -69,6 +73,44 @@ export function communityRequestsTests(test: InvenioTest) {
       // exactly one record published, and it is ours
       await waitForCommunityRecords(api, community, 1);
       await findRecordByTitle(api, title);
+    });
+
+    //-----------------------------------------------------------------------------------
+
+    test("Submission to the review fixture community", async ({
+      apiAs,
+      communityData,
+      loginAs,
+      communityDetailPage,
+    }) => {
+      // the submitter is a member of the review fixture community (a repository may
+      // let only members submit); the admin, not a member, sees its requests
+      const { identifier: slug, name } = communityData.review;
+      const admin = await apiAs("admin");
+      const submitter = await apiAs("submitter");
+      const { id } = (await (await admin.get(`/api/communities/${slug}`)).json()) as {
+        id: string;
+      };
+      const community = { id, slug, title: name };
+      await ensureMember(admin, community, submitter, communityRoles.submitter);
+
+      const draft = await createRecord(submitter, {
+        title: `E2E fixture review ${Date.now()}`,
+        publish: false,
+      });
+      const request = await seedSteps.submitToCommunity(submitter, draft.id, community);
+      try {
+        await loginAs("admin");
+        await expect(async () => {
+          await communityDetailPage.openPage(slug, "requests");
+          await expect(communityDetailPage.requestItem(draft.title)).toBeVisible({
+            timeout: 2_000,
+          });
+        }).toPass();
+      } finally {
+        // the fixture community is shared: leave no open request behind
+        await submitter.post(`/api/requests/${request.id}/actions/cancel`);
+      }
     });
   });
 }

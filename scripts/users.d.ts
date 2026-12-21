@@ -1,5 +1,12 @@
 export type WorkerRole =
-  "user" | "member" | "reader" | "curator" | "manager" | "owner" | "depositor";
+  | "user"
+  | "member"
+  | "reader"
+  | "curator"
+  | "manager"
+  | "owner"
+  | "submitter"
+  | "depositor";
 
 export const ROLES: WorkerRole[];
 export const DEFAULT_USER_SETS: number;

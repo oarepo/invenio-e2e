@@ -3,6 +3,7 @@ import { readFileSync } from "fs";
 import { APIRequestContext, expect } from "@playwright/test";
 
 import { appConfig, dataFilePath } from "../config";
+import { communityRoles } from "./communityRoles";
 
 /**
  * Small REST helpers that create test preconditions (communities, records,
@@ -74,7 +75,7 @@ export async function createCommunity(
   );
   const community: SeededCommunity = { id: created.id, slug, title };
   if (curator) {
-    await addMember(api, community, curator, "curator");
+    await addMember(api, community, curator, communityRoles.curator);
     community.curator = curator;
   }
   return community;
@@ -278,14 +279,14 @@ export async function submitDraftForReview(
  * @param ownerApi API context of a community owner/manager.
  * @param community Community to invite to.
  * @param inviteeApi API context of the invited user (used to look up its id).
- * @param role Community role.
+ * @param role Community role id (see `communityRoles`).
  * @returns The id of the invitation request.
  */
 export async function inviteMember(
   ownerApi: APIRequestContext,
   community: SeededCommunity,
   inviteeApi: APIRequestContext,
-  role: "reader" | "curator" | "manager" | "owner"
+  role: string
 ): Promise<string> {
   const me = await ok<{ id: string | number }>(await inviteeApi.get("/api/me"), "me");
   await ok(
@@ -319,19 +320,42 @@ export async function inviteMember(
  * @param ownerApi API context of a community owner/manager.
  * @param community Community to add the member to.
  * @param memberApi API context of the new member.
- * @param role Community role.
+ * @param role Community role id (see `communityRoles`).
  */
 export async function addMember(
   ownerApi: APIRequestContext,
   community: SeededCommunity,
   memberApi: APIRequestContext,
-  role: "reader" | "curator" | "manager" | "owner"
+  role: string
 ): Promise<void> {
   const requestId = await inviteMember(ownerApi, community, memberApi, role);
   await ok(
     await memberApi.post(`/api/requests/${requestId}/actions/accept`, { data: {} }),
     "accept invitation"
   );
+}
+
+/**
+ * Make a user a member of a community unless it already is one (for the shared
+ * fixture communities, whose memberships stay between runs).
+ * @param ownerApi API context that may invite to the community (e.g. the admin's).
+ * @param community Community to add the member to.
+ * @param memberApi API context of the member.
+ * @param role Community role id (see `communityRoles`), used when adding.
+ */
+export async function ensureMember(
+  ownerApi: APIRequestContext,
+  community: SeededCommunity,
+  memberApi: APIRequestContext,
+  role: string
+): Promise<void> {
+  const mine = await ok<{ hits: { hits: { id: string }[] } }>(
+    await memberApi.get("/api/user/communities", {
+      params: { q: `id:${community.id}` },
+    }),
+    "my communities"
+  );
+  if (!mine.hits.hits.length) await addMember(ownerApi, community, memberApi, role);
 }
 
 /**
