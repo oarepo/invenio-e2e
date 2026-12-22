@@ -1,4 +1,5 @@
 import {
+  accessibilityTests,
   administrationPageTests,
   communityFiltersTests,
   communityMemberVisibilityTests,
@@ -6,6 +7,7 @@ import {
   communityRequestsTests,
   communityRolesTests,
   communitySettingsTests,
+  dashboardTests,
   depositionTests,
   errorPagesTests,
   homepageTests,
@@ -29,6 +31,7 @@ import { models } from "../models";
 test.use({ model: models[0] });
 
 homepageTests(test);
+accessibilityTests(test);
 loginTests(test);
 newCommunityTests(test);
 administrationPageTests(test);
@@ -41,6 +44,7 @@ communityMemberVisibilityTests(test);
 communityFiltersTests(test);
 subcommunityTests(test);
 searchTests(test);
+dashboardTests(test);
 
 // the record suites, once per model
 for (const model of models) {

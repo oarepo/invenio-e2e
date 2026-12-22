@@ -787,6 +787,13 @@ export const locators = {
 
     /** The loaded uploads list: its items, or the "Make your first upload!" message. */
     uploadsLoaded: ".ui.divided.items, .ui.placeholder.segment",
+
+    /** The search field of a dashboard tab (uploads, communities, requests; rendered twice). */
+    searchField:
+      '#main .ui.fluid.action.input:has(> button.search) > input[type="text"]',
+
+    /** The "Closed" filter of the requests tab (rendered twice). */
+    closedRequestsButton: "button.request-search-filter:nth-child(2)",
   },
 
   // ------------------------ RECORD DETAIL PAGE ------------------------

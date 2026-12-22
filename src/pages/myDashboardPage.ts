@@ -38,6 +38,28 @@ export class MyDashboardPage extends BasePage {
     await this.page.locator(this.locators.myDashboardPage.requestsLink).click();
   }
 
+  /**
+   * Opens a tab of the dashboard, optionally searching in it with its search field.
+   * @param tab "uploads", "communities" or "requests".
+   * @param query Search query, typed into the tab's search field.
+   */
+  async openTab(
+    tab: "uploads" | "communities" | "requests",
+    query?: string
+  ): Promise<void> {
+    await this.page.goto(`/me/${tab}`);
+    if (query === undefined) return;
+    const field = this.visible(this.locators.myDashboardPage.searchField);
+    await field.fill(query);
+    await field.press("Enter");
+    await this.page.waitForURL(/[?&]q=/);
+  }
+
+  /** Shows the closed requests of the requests tab. */
+  async showClosedRequests(): Promise<void> {
+    await this.visible(this.locators.myDashboardPage.closedRequestsButton).click();
+  }
+
   // BUTTONS ---------------------------------------------------------------------------
 
   /**
