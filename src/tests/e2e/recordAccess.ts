@@ -26,12 +26,10 @@ export function recordAccessTests(test: InvenioTest) {
       // the roles that may read restricted records and the admin see it;
       // anonymous and non-members don't
       const viewers: [AuthUser | "anonymous", boolean][] = [
-        ...communityRoles.all.map(
-          ({ id, canReadRestricted }): [AuthUser, boolean] => [
-            id as AuthUser,
-            canReadRestricted,
-          ]
-        ),
+        ...communityRoles.all.map(({ id, canReadRestricted }): [AuthUser, boolean] => [
+          id as AuthUser,
+          canReadRestricted,
+        ]),
         ["admin", true],
         ["anonymous", false],
         ["depositor", false],
