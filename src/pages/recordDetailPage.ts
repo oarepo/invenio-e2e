@@ -108,6 +108,17 @@ export class RecordDetailPage extends BasePage {
   }
 
   /**
+   * A file in the record's files table.
+   * @param filename E.g. "Anon.jpg".
+   * @returns Its table row, with the size and download links.
+   */
+  fileRow(filename: string): Locator {
+    return this.page
+      .locator(this.locators.previewPage.uploadedFilesRows)
+      .filter({ hasText: filename });
+  }
+
+  /**
    * Clicks the "New version" button on the record management panel.
    */
   async clickNewVersion(): Promise<void> {

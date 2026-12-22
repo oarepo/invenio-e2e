@@ -55,8 +55,8 @@ export function recordsCrudTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Edit Record", async ({ api, recordDetailPage, depositPage }) => {
-      const record = await createRecord(api);
+    test("Edit Record", async ({ api, page, recordDetailPage, depositPage }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
 
       // Edit
       await recordDetailPage.openPage(record.id);
@@ -68,9 +68,44 @@ export function recordsCrudTests(test: InvenioTest) {
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 
-      // Verify title on landing page
-      const actualTitle = await recordDetailPage.getRecordTitle();
-      expect(actualTitle).toContain("Edited title");
+      // the same record (no new version) with the new title, and its file
+      await expect(page).toHaveURL(new RegExp(`/records/${record.id}(\\?|$)`));
+      expect(await recordDetailPage.getRecordTitle()).toBe(newTitle);
+      await expect(recordDetailPage.versionV1HeaderLabel).toBeVisible();
+      await expect(recordDetailPage.fileRow("Anon.jpg")).toBeVisible();
+    });
+
+    //-----------------------------------------------------------------------------------
+
+    test("New version with the previous files", async ({
+      api,
+      recordDetailPage,
+      depositPage,
+    }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
+
+      await recordDetailPage.openPage(record.id);
+      await recordDetailPage.clickNewVersion();
+
+      // the new version starts without files: import them, change the metadata
+      await depositPage.importPreviousFiles();
+      await expect(depositPage.uploadedFile("Anon.jpg")).toBeVisible();
+      const newTitle = `${record.title} v2`;
+      await depositPage.fillTitle(newTitle);
+
+      await depositPage.clickPublish();
+      await depositPage.confirmPublication();
+
+      // the new version: its title and the imported file
+      await expect(recordDetailPage.versionV2ActiveLabel).toBeVisible();
+      expect(await recordDetailPage.getRecordTitle()).toBe(newTitle);
+      await expect(recordDetailPage.fileRow("Anon.jpg")).toBeVisible();
+
+      // the first version is unchanged
+      await recordDetailPage.clickVersionV1();
+      await expect(recordDetailPage.versionV1HeaderLabel).toBeVisible();
+      expect(await recordDetailPage.getRecordTitle()).toBe(record.title);
+      await expect(recordDetailPage.fileRow("Anon.jpg")).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------

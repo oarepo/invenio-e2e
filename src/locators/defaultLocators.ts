@@ -211,6 +211,9 @@ export const locators = {
     uploadedFile: (filename: string) =>
       `.uppy-Dashboard-Item-name:has-text("${filename}"), tr:has(a:text-is("${filename}")):has-text("md5:")`,
 
+    /** The "Import files" button of a new version's draft (files of the previous version). */
+    importFilesButton: "button:has(> i.sync.icon)",
+
     /** Selector for the "Save draft" button. */
     saveDraftButton: 'button[name="save"]',
 

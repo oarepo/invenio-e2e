@@ -106,6 +106,25 @@ export class DepositPage extends BasePage {
   }
 
   /**
+   * Imports the files of the previous version into a new version's draft.
+   */
+  async importPreviousFiles(): Promise<void> {
+    const button = this.page.locator(this.locators.uploadPage.importFilesButton);
+    await button.click();
+    // the button disappears once the files are linked
+    await expect(button).toHaveCount(0);
+  }
+
+  /**
+   * An uploaded (or imported) file of the draft.
+   * @param filename E.g. "Anon.jpg".
+   * @returns The file's row.
+   */
+  uploadedFile(filename: string): Locator {
+    return this.page.locator(this.locators.uploadPage.uploadedFile(filename));
+  }
+
+  /**
    * Upload a file and confirm by clicking the "Upload" button in Uppy.
    * @param file Name of the file to upload
    */
