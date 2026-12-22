@@ -5,7 +5,7 @@ export { appConfig, AppConfig, skipTitles } from "./config";
 export * from "./types";
 
 // test runner
-export { test, registerPages, defaultDepositionData } from "./fixtures";
+export { test, registerPages, defaultDepositionData, Mailbox } from "./fixtures";
 export type {
   InvenioTest,
   AdditionalText,

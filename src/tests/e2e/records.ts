@@ -70,8 +70,9 @@ export function recordLandingPageTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Share", async ({ api, users, recordDetailPage }) => {
-      const record = await createRecord(api);
+    test("Share", async ({ api, users, loginAs, recordDetailPage, depositPage }) => {
+      // restricted: only the owner and the people it is shared with see it
+      const record = await createRecord(api, { access: "restricted" });
       const user = users.reader;
 
       // Open Share dialog
@@ -97,6 +98,14 @@ export function recordLandingPageTests(test: InvenioTest) {
         await api.get(`/api/records/${record.id}/access/grants`)
       ).json()) as { hits: { hits: { permission: string }[] } };
       expect(grants.hits.hits.map((g) => g.permission)).toEqual(["edit"]);
+
+      // the user can really see and edit it (a draft of the changes)
+      await loginAs("reader");
+      expect(await recordDetailPage.isAccessible(record.id)).toBe(true);
+      await recordDetailPage.clickEdit();
+      await depositPage.fillTitle(`${record.title} edited`);
+      await depositPage.clickSave();
+      await depositPage.verifyErrorMessages([]);
     });
   });
 }

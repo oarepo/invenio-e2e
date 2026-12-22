@@ -11,7 +11,9 @@
 # Environment: HOST (127.0.0.1), PORT (5000), WORKERS (4), THREADS (4, per worker),
 #   SSL_CERT, SSL_KEY (docker/nginx/test.crt, .key; paths relative to the repository),
 #   RELOAD=1 restarts the web app when site/, templates/ or invenio.cfg change
-#   (installs granian[reload]; the Celery worker is not restarted).
+#   (installs granian[reload]; the Celery worker is not restarted),
+#   MAILPIT=0 sends no emails: by default the server sends them to Mailpit
+#   (docker/mailpit.yml, started here; the tests read them, README "Emails").
 # The Docker services (db, search, cache, mq) must be running: `invenio-cli services start`.
 # The repository's e2e/env.sh, if there is one, is sourced first (e.g. to set SSL_CERT).
 set -euo pipefail
@@ -58,6 +60,16 @@ fi
 export INVENIO_RATELIMIT_ENABLED=${INVENIO_RATELIMIT_ENABLED:-False}
 # the FETCH file transfer test downloads from this domain
 export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS:-'["inveniordm.docs.cern.ch"]'}
+
+# emails go to Mailpit, where the tests read them (e.g. a guest's access request link)
+if [ "${MAILPIT:-1}" = 1 ]; then
+  lib=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+  docker compose -f "$lib/docker/mailpit.yml" up -d --wait
+  export INVENIO_MAIL_SERVER=${INVENIO_MAIL_SERVER:-127.0.0.1}
+  export INVENIO_MAIL_PORT=${INVENIO_MAIL_PORT:-1025}
+  export INVENIO_MAIL_USE_TLS=False INVENIO_MAIL_USE_SSL=False
+  export INVENIO_MAIL_SUPPRESS_SEND=False
+fi
 
 # stop the worker and scheduler together with the web server
 trap 'kill 0' EXIT

@@ -13,10 +13,12 @@ import { RecordsApiData, defaultRecordsApiData } from "./api";
 import { AuthUser, WorkerUsers, authFile, switchUser, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
+import { Mailbox } from "./mailbox";
 import { Model, defaultModel, setCurrentModel } from "./model";
 import { pageFixtures } from "./utils";
 
 export { registerPages } from "./utils";
+export { Mailbox } from "./mailbox";
 export { defaultDepositionData } from "./depositionData";
 export type {
   AdditionalText,
@@ -82,6 +84,8 @@ export const test = base.extend<
     apiAs: (user: AuthUser) => Promise<APIRequestContext>;
     /** REST API context of the worker's default user */
     api: APIRequestContext;
+    /** the emails the server sent (Mailpit, README "Emails") */
+    mailbox: Mailbox;
   } & AllPages
 >({
   // locators are used to find elements on the page and they are separated
@@ -229,6 +233,12 @@ export const test = base.extend<
 
   api: async ({ apiAs, defaultUser }, use) => {
     await use(await apiAs(defaultUser));
+  },
+
+  mailbox: async ({ playwright }, use) => {
+    const request = await playwright.request.newContext();
+    await use(new Mailbox(request));
+    await request.dispose();
   },
 
   // pages provide a set of methods to interact with a UI page, abstracting low-level

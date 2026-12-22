@@ -757,6 +757,50 @@ export const locators = {
      */
     shareRow: (nameOrEmail: string) => `tr:has-text("${nameOrEmail}")`,
 
+    /**
+     * A tab of the Share dialog, by its icon.
+     * @param icon "user" (people), "users" (groups), "linkify" (links), "cog" (settings).
+     */
+    shareTab: (icon: string) => `.record-share-modal .menu .item:has(> i.${icon}.icon)`,
+
+    /**
+     * A checkbox of the Share dialog's settings, by its input's name.
+     * @param name "allow_user_requests" or "allow_guest_requests".
+     */
+    shareSettingCheckbox: (name: string) =>
+      `.record-share-modal .checkbox:has(> input[name="${name}"])`,
+
+    /** "Save" of the Share dialog's settings. */
+    shareSettingsSaveButton:
+      ".record-share-modal .actions button.primary:has(> i.checkmark.icon)",
+
+    /**
+     * A file's row in the record's files table (open or restricted).
+     * @param filename E.g. "Anon.jpg".
+     */
+    fileRow: (filename: string) => `table.files tbody tr:has(a:text-is("${filename}"))`,
+
+    /** "Create a new link" in the Share dialog's links tab. */
+    shareCreateLinkButton:
+      ".record-share-modal button.positive:has(> i.code.branch.icon)",
+
+    /**
+     * A field of the "Request access" form.
+     * @param name "message", or for guests "email" and "full_name".
+     */
+    accessRequestField: (name: string) =>
+      `form:has(input[name="consent_to_share_personal_data"]) [name="${name}"]`,
+
+    /** The consent checkbox of the "Request access" form. */
+    accessRequestConsent:
+      '.checkbox:has(> input[name="consent_to_share_personal_data"]) > label',
+
+    /** The submit button of the "Request access" form. */
+    accessRequestButton: "button:has(> i.unlock.alternate.icon)",
+
+    /** The dialog a guest gets after requesting access: confirm the email address. */
+    accessRequestEmailDialog: ".ui.modal",
+
     // Navigation ----------------------------------
 
     /** Selector for the "Version v1" link in Versions section. */

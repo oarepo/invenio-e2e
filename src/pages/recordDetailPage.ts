@@ -11,9 +11,11 @@ export class RecordDetailPage extends BasePage {
   /**
    * Opens the landing page of a record directly by id.
    * @param id Id (PID) of the published record.
+   * @param token Token of a share link (`createShareLink`), if any.
    */
-  async openPage(id: string): Promise<void> {
-    await this.page.goto(`${this.model.uiBaseUrl}/records/${id}`);
+  async openPage(id: string, token?: string): Promise<void> {
+    const query = token ? `?token=${encodeURIComponent(token)}` : "";
+    await this.page.goto(`${this.model.uiBaseUrl}/records/${id}${query}`);
     await this.page.waitForLoadState("networkidle");
   }
 
@@ -113,9 +115,7 @@ export class RecordDetailPage extends BasePage {
    * @returns Its table row, with the size and download links.
    */
   fileRow(filename: string): Locator {
-    return this.page
-      .locator(this.locators.previewPage.uploadedFilesRows)
-      .filter({ hasText: filename });
+    return this.page.locator(this.locators.recordDetailPage.fileRow(filename));
   }
 
   /**
@@ -267,7 +267,86 @@ export class RecordDetailPage extends BasePage {
     await this.clickAndWaitForApi(btn, /^POST \/api\/records\/[^/]+\/access\/grants$/);
   }
 
+  /**
+   * Allows (or disallows) access requests in the Share dialog's settings and saves them.
+   * @param allow Which requests: from logged-in users, from guests.
+   * @param allow.users Requests from logged-in users.
+   * @param allow.guests Requests from guests (confirmed by email).
+   */
+  async allowAccessRequests(allow: { users: boolean; guests: boolean }): Promise<void> {
+    const { recordDetailPage } = this.locators;
+    await this.page.locator(recordDetailPage.shareTab("cog")).click();
+    for (const [name, value] of [
+      ["allow_user_requests", allow.users],
+      ["allow_guest_requests", allow.guests],
+    ] as const) {
+      const checkbox = this.page.locator(recordDetailPage.shareSettingCheckbox(name));
+      if ((await checkbox.locator("input").isChecked()) !== value)
+        await checkbox.locator("label").click();
+    }
+    await this.clickAndWaitForApi(
+      this.page.locator(recordDetailPage.shareSettingsSaveButton),
+      /^PUT \/api\/records\/[^/]+\/access$/
+    );
+  }
+
+  /**
+   * Creates a share link that lets anyone with it view the record (its restricted files
+   * too), in the Share dialog's links tab.
+   * @returns The link's token, for `openPage(id, token)` ("Copy link" only copies it
+   * to the clipboard).
+   */
+  async createShareLink(): Promise<string> {
+    const { recordDetailPage } = this.locators;
+    await this.page.locator(recordDetailPage.shareTab("linkify")).click();
+    const created = this.page.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        /\/api\/records\/[^/]+\/access\/links$/.test(new URL(r.url()).pathname)
+    );
+    await this.page.locator(recordDetailPage.shareCreateLinkButton).click();
+    const response = await created;
+    this.expect(response.ok(), `create link: ${response.status()}`).toBeTruthy();
+    return ((await response.json()) as { token: string }).token;
+  }
+
+  /**
+   * Requests access to the record's restricted files with the landing page's form.
+   * @param request What the form asks: a message, and from guests their email and name.
+   * @param request.message The message to the owner.
+   * @param request.email A guest's email address.
+   * @param request.fullName A guest's full name.
+   */
+  async requestAccess(request: {
+    message: string;
+    email?: string;
+    fullName?: string;
+  }): Promise<void> {
+    const { recordDetailPage } = this.locators;
+    const field = (name: string) =>
+      this.page.locator(recordDetailPage.accessRequestField(name));
+    if (request.email !== undefined) await field("email").fill(request.email);
+    if (request.fullName !== undefined) await field("full_name").fill(request.fullName);
+    await field("message").fill(request.message);
+    await this.page.locator(recordDetailPage.accessRequestConsent).click();
+    // without a CSRF cookie (a new visitor) the form's first POST fails and is retried
+    const sent = this.page.waitForResponse(
+      async (r) =>
+        r.request().method() === "POST" &&
+        /\/api\/records\/[^/]+\/access\/request$/.test(new URL(r.url()).pathname) &&
+        (r.ok() || !/csrf/i.test(await r.text()))
+    );
+    await this.page.locator(recordDetailPage.accessRequestButton).click();
+    const response = await sent;
+    this.expect(response.ok(), `request access: ${await response.text()}`).toBeTruthy();
+  }
+
   // VERIFICATION ------------------------------------------------------------------------
+
+  /** The dialog a guest gets after requesting access, asking to confirm the email. */
+  get accessRequestEmailDialog(): Locator {
+    return this.page.locator(this.locators.recordDetailPage.accessRequestEmailDialog);
+  }
 
   /** The active "Version v2" item in the Versions section. */
   get versionV2ActiveLabel(): Locator {

@@ -7,6 +7,7 @@ export { administrationPageTests } from "./administration";
 export { communityMembersTests } from "./communityMembers";
 export { communityRolesTests } from "./communityRoles";
 export { recordsCrudTests } from "./recordsCrud";
+export { recordSharingTests } from "./recordSharing";
 export { recordLandingExtrasTests } from "./recordLandingExtras";
 export { communityRequestsTests } from "./communitiesRequests";
 export { communitySettingsTests } from "./communitySettings";

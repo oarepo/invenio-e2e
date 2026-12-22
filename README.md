@@ -171,6 +171,8 @@ parent-directory
    `INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS='["inveniordm.docs.cern.ch"]'`
    (for the FETCH file transfer test).
 
+   It starts Mailpit for the emails, see "Emails" below (`MAILPIT=0` to skip it).
+
    Don't use `invenio-cli run` for the tests: its single-process Flask dev server
    sometimes never answers a request when tests navigate in parallel (about one full
    run in three had a test hang for 2 minutes), and it is the bottleneck for more
@@ -247,6 +249,19 @@ A repository that differs from InvenioRDM can also adapt the tests' data:
   (`scripts/users.js`), so every role in `all` needs such an account.
 - `recordLandingExtrasTests(test, { exportFormats: ["json", "dcat"] })`: the export
   formats of the Export test.
+
+### Emails
+
+Tests that follow an email (a guest's access request: confirm the address, then the
+secret link) read it from [Mailpit](https://mailpit.axllent.org), through the `mailbox`
+fixture (`await mailbox.waitForLink(to, /pattern/)`). `invenio-e2e-run-server` starts it
+from the library's `docker/mailpit.yml` (its own compose project `invenio-e2e`, so the
+repository's `docker-compose.yml` stays as it is: SMTP on port 1025, web UI and API on
+http://127.0.0.1:8025) and points the server at it:
+`INVENIO_MAIL_SERVER=127.0.0.1`, `INVENIO_MAIL_PORT=1025`, `INVENIO_MAIL_SUPPRESS_SEND=False`
+(export others to override). `MAILPIT=0` skips it; the tests then stop before the email
+(with an annotation). `MAILPIT_URL` points the tests at another Mailpit. Stop it with
+`docker compose -f node_modules/@inveniosoftware/invenio-e2e/docker/mailpit.yml down`.
 
 ### Multiple models
 

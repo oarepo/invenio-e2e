@@ -14,6 +14,7 @@ import {
   recordLandingExtrasTests,
   recordLandingPageTests,
   recordsCrudTests,
+  recordSharingTests,
   searchTests,
 } from "@inveniosoftware/invenio-e2e";
 
@@ -43,6 +44,7 @@ for (const model of models) {
     depositionTests(test);
     recordLandingPageTests(test);
     recordsCrudTests(test);
+    recordSharingTests(test);
     recordLandingExtrasTests(test);
     recordAccessTests(test);
   });

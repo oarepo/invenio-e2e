@@ -22,6 +22,7 @@ dotenv.config({ path: path.resolve(process.cwd(), `.env.${ENV}`) });
  * @property dataFolderPath - Path (relative to e2eRootPath) to the folder with the e2e project's own test data files; see `dataFilePath`.
  * @property recordsApiPath - Records REST API endpoint of the default model (`defaultModel`); a repository with other or several models lists them in `e2e/models.ts` instead.
  * @property s3DefaultBlockSize - Default block size in bytes for multipart uploads to S3-compatible storage.
+ * @property mailpitURL - Mailpit's API (docker/mailpit.yml), where the tests read the server's emails.
  */
 export const appConfig = {
   baseURL: process.env.BASE_URL || "https://127.0.0.1:5000",
@@ -39,6 +40,7 @@ export const appConfig = {
   s3DefaultBlockSize: process.env.S3_DEFAULT_BLOCK_SIZE
     ? parseInt(process.env.S3_DEFAULT_BLOCK_SIZE)
     : 5 * 1024 * 1024,
+  mailpitURL: process.env.MAILPIT_URL || "http://127.0.0.1:8025",
 };
 
 console.log("[ENV] Loaded from .env:", {
