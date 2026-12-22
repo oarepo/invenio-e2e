@@ -54,16 +54,14 @@ if [ "${RELOAD:-}" = 1 ]; then
   done
 fi
 
-# settings the tests need (environment variables override invenio.cfg); export
-# another value to change one. Never disable the rate limit on a production instance:
-# the tests run in parallel from one IP and would hit it (e.g. 10 logins a minute).
+# test-only settings (environment variables override invenio.cfg); export another
+# value to change one. The features the tests need (membership requests, collections)
+# are enabled in the repository's invenio.cfg (README). Never disable the rate limit
+# on a production instance: the tests run in parallel from one IP and would hit it
+# (e.g. 10 logins a minute).
 export INVENIO_RATELIMIT_ENABLED=${INVENIO_RATELIMIT_ENABLED:-False}
 # the FETCH file transfer test downloads from this domain
 export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS:-'["inveniordm.docs.cern.ch"]'}
-# the membership requests suite (off by default in InvenioRDM: no "Request membership")
-export INVENIO_COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS=${INVENIO_COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS:-True}
-# the collections suite (off by default in InvenioRDM: no collections API, browse or settings page)
-export INVENIO_COMMUNITIES_COLLECTIONS_ENABLED=${INVENIO_COMMUNITIES_COLLECTIONS_ENABLED:-True}
 
 # emails go to Mailpit, where the tests read them (e.g. a guest's access request link)
 if [ "${MAILPIT:-1}" = 1 ]; then

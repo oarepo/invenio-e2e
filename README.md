@@ -135,8 +135,7 @@ parent-directory
    invenio-cli services setup   # or, if already set up, the users-only command printed in step 5
    ```
 
-   Nothing has to be added to `invenio.cfg`: the other settings the tests need are
-   set by the server script in step 8.
+   The other settings the tests need: step 8.
 
 7. Generate the translations and install the browser:
 
@@ -165,15 +164,22 @@ parent-directory
    `invenio.cfg` change. The Docker services must be running
    (`invenio-cli services start`).
 
-   It also sets, as environment variables (export another value to override):
-   `INVENIO_RATELIMIT_ENABLED=False` (the tests run in parallel from one IP address
-   and would hit the rate limits; never disable them on a production instance),
-   `INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS='["inveniordm.docs.cern.ch"]'`
-   (for the FETCH file transfer test),
-   `INVENIO_COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS=True` (off by default in InvenioRDM;
-   for the membership requests suite, which fails without it) and
-   `INVENIO_COMMUNITIES_COLLECTIONS_ENABLED=True` (off by default in InvenioRDM; for
-   the collections suite, which fails without it).
+   It sets the test-only settings as environment variables (export another value to
+   override): `INVENIO_RATELIMIT_ENABLED=False` (the tests run in parallel from one IP
+   address and would hit the rate limits; never disable them on a production
+   instance) and `INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS='["inveniordm.docs.cern.ch"]'`
+   (for the FETCH file transfer test).
+
+   The features the tests need go to the repository's `invenio.cfg` (an exported
+   `INVENIO_<NAME>` overrides them):
+
+   ```python
+   # e2e tests (invenio-e2e)
+   COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS = True  # membership requests suite (off by default)
+   COMMUNITIES_COLLECTIONS_ENABLED = True  # collections suite (off by default)
+   ```
+
+   Without them the suites named in the comments fail.
 
    It starts Mailpit for the emails, see "Emails" below (`MAILPIT=0` to skip it).
 
