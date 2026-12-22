@@ -60,6 +60,11 @@ fi
 # on a production instance: the tests run in parallel from one IP and would hit it
 # (e.g. 10 logins a minute).
 export INVENIO_RATELIMIT_ENABLED=${INVENIO_RATELIMIT_ENABLED:-False}
+# invenio-accounts < 10 hits the (uninitialised) limiter for per-account limits even with
+# RATELIMIT_ENABLED=False -> 500 on login; None disables them
+export INVENIO_ACCOUNTS_LOGIN_RATELIMIT=${INVENIO_ACCOUNTS_LOGIN_RATELIMIT:-None}
+export INVENIO_ACCOUNTS_FORGOT_PASSWORD_EMAIL_RATELIMIT=${INVENIO_ACCOUNTS_FORGOT_PASSWORD_EMAIL_RATELIMIT:-None}
+export INVENIO_ACCOUNTS_SEND_CONFIRMATION_RATELIMIT=${INVENIO_ACCOUNTS_SEND_CONFIRMATION_RATELIMIT:-None}
 # the FETCH file transfer test downloads from this domain
 export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS:-'["inveniordm.docs.cern.ch"]'}
 
