@@ -1,16 +1,21 @@
 import AxeBuilder from "@axe-core/playwright";
-import { Page, TestInfo } from "@playwright/test";
+import { Page, TestInfo, expect } from "@playwright/test";
 
-/** What the accessibility checks test: the axe rule tags (WCAG 2.0/2.1 A and AA). */
+/**
+ * What the accessibility checks test: the axe rule tags (WCAG 2.0/2.1 A and AA), and
+ * whether a violation fails the test (`E2E_A11Y_FAIL=1`, e.g. set by invenio-testrig)
+ * or is only reported as a warning (default).
+ */
 export const a11y = {
   tags: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+  fail: process.env.E2E_A11Y_FAIL === "1",
 };
 
 /**
  * Runs axe on the open page and reports every violation as a warning (terminal and
- * test annotation); the full report is attached to the test. Never fails the test.
- * ponytail: warnings only while InvenioRDM has known violations (TODO "Report upstream
- * bugs"); make it fail (`expect(violations).toEqual([])`) once they are fixed.
+ * test annotation); the full report is attached to the test. Fails the test on
+ * violations only with `a11y.fail` (`E2E_A11Y_FAIL=1`): warnings by default while
+ * InvenioRDM has known violations (TODO "Report upstream bugs").
  * @param page The page to check, loaded.
  * @param testInfo The test's info, for the attachment.
  */
@@ -32,5 +37,11 @@ export async function checkAccessibility(
   for (const v of violations) {
     console.warn(`[a11y] ${page.url()}: ${describe(v)}`);
     testInfo.annotations.push({ type: "warning", description: `a11y: ${describe(v)}` });
+  }
+  if (a11y.fail) {
+    expect(
+      violations.map(describe),
+      `accessibility violations on ${page.url()}`
+    ).toEqual([]);
   }
 }

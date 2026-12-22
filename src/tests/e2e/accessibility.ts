@@ -4,7 +4,7 @@ import { createRecord } from "../../fixtures/seed";
 
 /**
  * Accessibility (axe, WCAG 2.1 A and AA) of the main pages: every violation is reported
- * as a warning, the tests do not fail on them.
+ * as a warning; the tests fail on them only with `E2E_A11Y_FAIL=1`.
  * @param test The test object, with the repository's fixtures.
  */
 export function accessibilityTests(test: InvenioTest) {

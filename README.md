@@ -259,10 +259,11 @@ A repository that differs from InvenioRDM can also adapt the tests' data:
   the UI (a new subcommunity) before records are added to it: nothing in InvenioRDM;
   oarepo sets the community's allowed and default workflow there.
 - `accessibilityTests` (WCAG 2.1 A and AA on the main pages, axe rule tags in
-  `a11y.tags`) does not fail on violations: each is printed as a warning
-  (`[a11y] <url>: <rule> …`) and added to the test's annotations ("warning", HTML
-  report), and axe's full report is attached ("axe"). `checkAccessibility(page,
-  testInfo)` checks any other page the same way.
+  `a11y.tags`): each violation is printed as a warning (`[a11y] <url>: <rule> …`) and
+  added to the test's annotations ("warning", HTML report), and axe's full report is
+  attached ("axe"). By default the tests do not fail on violations; with
+  `E2E_A11Y_FAIL=1` (invenio-testrig sets it by default) they do (`a11y.fail`).
+  `checkAccessibility(page, testInfo)` checks any other page the same way.
 - `communityRoles`: the community role ids by purpose (`owner`, `curator` who accepts
   requests, `submitter` who may submit, `reader`) and `all` roles for the Roles suite
   (with `canEdit`: whether the role sees the Edit button of a community record, and
