@@ -122,6 +122,23 @@ export async function featureCommunity(
 }
 
 /**
+ * Reads a community created through the UI, for the seed helpers.
+ * @param api API context of a user who may read it.
+ * @param slug Identifier of the community.
+ * @returns The community's id, slug and title.
+ */
+export async function readCommunity(
+  api: APIRequestContext,
+  slug: string
+): Promise<SeededCommunity> {
+  const community = await ok<{ id: string; metadata: { title: string } }>(
+    await api.get(`/api/communities/${slug}`),
+    "read community"
+  );
+  return { id: community.id, slug, title: community.metadata.title };
+}
+
+/**
  * Lets a community have subcommunities. Only the system may set this
  * (`can_manage_children`), or a superuser: the e2e admin has `superuser-access`.
  * @param admin API context of the superuser.
@@ -163,6 +180,18 @@ async function uploadFile(api: APIRequestContext, recordId: string, name: string
  * `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
  */
 export const seedSteps = {
+  /**
+   * Prepare a community created through the UI (e.g. a new subcommunity) for records,
+   * before a record is added to it. Nothing in InvenioRDM; a repository whose
+   * communities need more (e.g. oarepo: the allowed and default workflow) sets it here.
+   */
+  prepareCommunity: async (
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    admin: APIRequestContext,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    community: SeededCommunity
+  ): Promise<void> => {},
+
   /**
    * Publish a draft (`createRecord`, `createNewVersion`).
    * `reviewer` is the curator of the record's community, for a repository where

@@ -1,7 +1,14 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
-import { allowSubcommunities, createCommunity } from "../../fixtures/seed";
+import {
+  allowSubcommunities,
+  createCommunity,
+  findRecordByTitle,
+  readCommunity,
+  seedSteps,
+  waitForCommunityRecords,
+} from "../../fixtures/seed";
 
 /**
  * Subcommunities and the parent's browse page. Every test makes its own parent:
@@ -68,6 +75,43 @@ export function subcommunityTests(test: InvenioTest) {
       await communityDetailPage.showSubcommunity(parent.slug, child.slug);
       await communityDetailPage.openPage(child.slug);
       await expect(communityDetailPage.parentCommunityLink(parent.slug)).toBeVisible();
+    });
+
+    //-----------------------------------------------------------------------------------
+
+    test("Upload a record to a new subcommunity", async ({
+      api,
+      apiAs,
+      communityDetailPage,
+      depositPage,
+      depositionData,
+    }) => {
+      const admin = await apiAs("admin");
+      const parent = await createCommunity(api);
+      await allowSubcommunities(admin, parent);
+      const slug = `sub-${Date.now()}`;
+      await communityDetailPage.createSubcommunity(
+        parent.slug,
+        `Subcommunity ${slug}`,
+        slug
+      );
+      const child = await readCommunity(api, slug);
+      // e.g. oarepo: the allowed and default workflow
+      await seedSteps.prepareCommunity(admin, child);
+
+      // its owner uploads a record to it and accepts the submission
+      const title = `E2E subcommunity record ${Date.now()}`;
+      await depositPage.openNewUpload(slug);
+      await depositPage.fill({ ...depositionData.minimalRecord, title });
+      await depositPage.uploadFileAndConfirm("Anon.jpg");
+      await depositPage.submitToCommunity();
+      await communityDetailPage.openPage(slug, "requests");
+      await communityDetailPage.acceptAndPublishRequest(title);
+
+      // published in the subcommunity, and so also in its parent
+      await waitForCommunityRecords(api, child, 1);
+      await waitForCommunityRecords(api, parent, 1);
+      await findRecordByTitle(api, title);
     });
   });
 }

@@ -651,8 +651,14 @@ export class DepositPage extends BasePage {
     );
     const search = this.page.locator(uploadPage.licenseSearch).first();
     await search.fill(title);
-    await search.press("Enter");
-    await this.page.locator(uploadPage.licenseItem(title)).first().click();
+    // the dialog's first (unfiltered) page can answer after the search and replace its
+    // results: search again until the license is listed
+    const item = this.page.locator(uploadPage.licenseItem(title)).first();
+    await expect(async () => {
+      await search.press("Enter");
+      await expect(item).toBeVisible({ timeout: 3_000 });
+    }).toPass();
+    await item.click();
     await this.page.locator(uploadPage.modalButton("Add license")).click();
     await expect(this.page.locator(uploadPage.modal)).toHaveCount(0);
   }

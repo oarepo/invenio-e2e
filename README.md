@@ -245,6 +245,9 @@ A repository that differs from InvenioRDM can also adapt the tests' data:
 - `seedSteps`: the publish and community-submission steps of the seed helpers. A
   repository that publishes through requests replaces them in its e2e fixtures:
   `Object.assign(seedSteps, { publish: async (api, draftId) => { … } })`.
+  `seedSteps.prepareCommunity(admin, community)` prepares a community created through
+  the UI (a new subcommunity) before records are added to it: nothing in InvenioRDM;
+  oarepo sets the community's allowed and default workflow there.
 - `communityRoles`: the community role ids by purpose (`owner`, `curator` who accepts
   requests, `submitter` who may submit, `reader`) and `all` roles for the Roles suite
   (with `canEdit`: whether the role sees the Edit button of a community record, and

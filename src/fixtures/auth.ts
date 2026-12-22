@@ -64,7 +64,9 @@ export function authFile(user: AuthUser, index?: number): string {
 /**
  * Replaces the browser context's session cookies with a test user's stored ones (or
  * none for "anonymous"). A UI logout would kill the stored session that other tests and
- * workers share, so switching users swaps cookies instead.
+ * workers share, so switching users swaps cookies instead. The open pages are left
+ * (to about:blank) first: a response still in flight, e.g. of a page's polling, would
+ * set the previous user's session cookie again. Navigate after switching.
  * @param context Browser context to switch.
  * @param user Test user, or "anonymous".
  * @param index Worker index (`testInfo.parallelIndex`).
@@ -74,6 +76,7 @@ export async function switchUser(
   user: AuthUser | "anonymous",
   index: number
 ): Promise<void> {
+  await Promise.all(context.pages().map((page) => page.goto("about:blank")));
   await context.clearCookies();
   if (user === "anonymous") return;
   const state = JSON.parse(await readFile(authFile(user, index), "utf-8")) as {
