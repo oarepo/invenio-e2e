@@ -17,11 +17,19 @@ import { Model, defaultModel, setCurrentModel } from "./model";
 import { pageFixtures } from "./utils";
 
 export { registerPages } from "./utils";
+export { defaultDepositionData } from "./depositionData";
 export type {
+  Contributor,
   Creator,
+  DateEntry,
   DepositionData,
   ExpectedError,
+  FieldValue,
+  Funding,
+  Identifier,
+  RdmRecordForm,
   RecordForm,
+  RelatedIdentifier,
 } from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
 

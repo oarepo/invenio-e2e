@@ -27,6 +27,18 @@ export function depositionTests(test: InvenioTest) {
 
     //------------------------------------------------------------------------------------------------------
 
+    test("Metadata fields", async ({ homePage, previewPage, depositionData }) => {
+      // every optional field of the form, saved without errors and shown on the preview
+      const depositPage = await homePage.selectNewUpload();
+      const form = depositionData.fullRecord;
+      await depositPage.fillAndSave(form);
+
+      expect(await depositPage.clickPreview()).toBe(previewPage);
+      await previewPage.verify(form);
+    });
+
+    //------------------------------------------------------------------------------------------------------
+
     test("Upload a file2", async ({ homePage, depositionData }) => {
       // the upload waits for the file to be listed; the save must show no errors
       const depositPage = await homePage.selectNewUpload();

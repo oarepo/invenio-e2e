@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import type { Creator, RecordForm } from "../fixtures/depositionData";
+import type { Creator, RdmRecordForm, RecordForm } from "../fixtures/depositionData";
 import { FileObject } from "../types";
 import { BasePage } from "./basePage";
 
@@ -101,12 +101,52 @@ export class PreviewPage extends BasePage {
    * @param form The filled form.
    */
   async verify(form: RecordForm): Promise<void> {
-    if (form.title !== undefined) await this.verifyTitle(form.title);
-    if (form.resourceType !== undefined)
-      await this.verifyResourceType(form.resourceType);
-    if (form.creators?.length) await this.verifyCreators(form.creators);
-    if (form.metadataOnly) await this.verifyMetadataOnly();
-    for (const file of form.files ?? []) await this.verifyUploadedFile(file);
+    const f = form as RdmRecordForm;
+    if (f.title !== undefined) await this.verifyTitle(f.title);
+    if (f.resourceType !== undefined) await this.verifyResourceType(f.resourceType);
+    if (f.creators?.length) await this.verifyCreators(f.creators);
+    for (const text of this.metadataTexts(f)) await this.verifyText(text);
+    if (f.metadataOnly) await this.verifyMetadataOnly();
+    for (const file of f.files ?? []) await this.verifyUploadedFile(file);
+  }
+
+  /**
+   * The texts the optional metadata fields of a form show on the preview (labels of
+   * vocabulary values, as given in the form).
+   * @param form The filled form.
+   * @returns The texts, one per value.
+   */
+  metadataTexts(form: RdmRecordForm): string[] {
+    return [
+      ...(form.creators ?? []).flatMap((c) => c.affiliations ?? []),
+      ...(form.description ? [form.description] : []),
+      ...(form.contributors ?? []).flatMap((c) => [
+        `${c.familyName}, ${c.givenName}`,
+        ...(c.affiliations ?? []),
+      ]),
+      ...(form.publisher ? [form.publisher] : []),
+      ...(form.version ? [form.version] : []),
+      ...(form.languages ?? []),
+      ...(form.subjects ?? []),
+      ...(form.licenses ?? []),
+      ...(form.dates ?? []).flatMap((d) => [d.date, d.type]),
+      ...(form.identifiers ?? []).map((i) => i.identifier),
+      ...(form.funding ?? []).flatMap((f) =>
+        [f.funder, f.awardNumber, f.awardTitle].filter((t): t is string => !!t)
+      ),
+      ...(form.relatedIdentifiers ?? []).flatMap((r) => [r.identifier, r.relationType]),
+      ...(form.references ?? []),
+    ];
+  }
+
+  /**
+   * Verifies that a text is on the page.
+   * ponytail: anywhere on the page, not in the field's section; add section locators
+   * when two fields can show the same text.
+   * @param text The expected text.
+   */
+  async verifyText(text: string): Promise<void> {
+    await expect(this.page.locator("body"), text).toContainText(text);
   }
 
   /**

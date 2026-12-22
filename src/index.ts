@@ -5,13 +5,20 @@ export { appConfig, AppConfig, skipTitles } from "./config";
 export * from "./types";
 
 // test runner
-export { test, registerPages } from "./fixtures";
+export { test, registerPages, defaultDepositionData } from "./fixtures";
 export type {
   InvenioTest,
+  Contributor,
   Creator,
+  DateEntry,
   DepositionData,
   ExpectedError,
+  FieldValue,
+  Funding,
+  Identifier,
+  RdmRecordForm,
   RecordForm,
+  RelatedIdentifier,
 } from "./fixtures";
 export { anonymous, authFile, switchUser, usersFor, adminUser } from "./fixtures/auth";
 export type { AuthUser, TestUser, WorkerUsers } from "./fixtures/auth";

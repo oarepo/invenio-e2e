@@ -144,6 +144,63 @@ export const locators = {
     /** Selector for the publication date input field. */
     publicationDateField: "input#metadata\\.publication_date",
 
+    // Optional metadata fields --------------------------------------------------------
+
+    /**
+     * A field of the form by its Formik path (the field that holds its label).
+     * @param path Formik path, e.g. "metadata.dates".
+     */
+    field: (path: string) => `.field:has(> label[for="${path}"])`,
+
+    /**
+     * A button of a field, by its text (e.g. "Add date", "Add custom").
+     * @param path Formik path of the field.
+     * @param text What the button says, in English.
+     */
+    fieldButton: (path: string, text: string) =>
+      `.field:has(> label[for="${path}"]) button:text-is("${text}")`,
+
+    /**
+     * An input by its id, the Formik path, e.g. "metadata.dates.0.date".
+     * @param path Formik path.
+     */
+    input: (path: string) => `[id="${path}"]`,
+
+    /**
+     * A dropdown by its name, the Formik path, e.g. "metadata.dates.0.type".
+     * @param path Formik path.
+     */
+    dropdown: (path: string) => `[role="combobox"][name="${path}"]`,
+
+    /** An option of a dropdown. */
+    dropdownOption: '[role="option"]',
+
+    /** The rich text editor's frame of the description. */
+    descriptionEditor: '.field:has(> label[for="metadata.description"]) iframe',
+
+    /** The "Add contributor" button (not "from file"). */
+    addContributorButton:
+      '.field:has(> label[for="metadata.contributors"]) button:has(> i.add.icon)',
+
+    /** An open dialog of the form (contributor, license, funding). */
+    modal: ".ui.modal",
+
+    /** The search input of the "Add standard license" dialog. */
+    licenseSearch: ".ui.modal input[type=text]",
+
+    /**
+     * A license in the "Add standard license" dialog.
+     * @param title E.g. "Creative Commons Attribution Share Alike 4.0 International".
+     */
+    licenseItem: (title: string) =>
+      `.ui.modal .license-item:has(.header:text-is("${title}")) .header`,
+
+    /**
+     * The primary button of an open dialog, by its text ("Add license", "Add", "Save").
+     * @param text What the button says, in English.
+     */
+    modalButton: (text: string) => `.ui.modal button.primary:text-is("${text}")`,
+
     /**
      * Returns a selector for an uploaded file by its filename.
      * @param filename Name of the uploaded file.
