@@ -118,8 +118,10 @@ export class PreviewPage extends BasePage {
    */
   metadataTexts(form: RdmRecordForm): string[] {
     return [
+      ...(form.additionalTitles ?? []).map((t) => t.text),
       ...(form.creators ?? []).flatMap((c) => c.affiliations ?? []),
       ...(form.description ? [form.description] : []),
+      ...(form.additionalDescriptions ?? []).flatMap((d) => [d.text, d.type]),
       ...(form.contributors ?? []).flatMap((c) => [
         `${c.familyName}, ${c.givenName}`,
         ...(c.affiliations ?? []),
@@ -129,6 +131,7 @@ export class PreviewPage extends BasePage {
       ...(form.languages ?? []),
       ...(form.subjects ?? []),
       ...(form.licenses ?? []),
+      ...(form.copyright ? [form.copyright] : []),
       ...(form.dates ?? []).flatMap((d) => [d.date, d.type]),
       ...(form.identifiers ?? []).map((i) => i.identifier),
       ...(form.funding ?? []).flatMap((f) =>

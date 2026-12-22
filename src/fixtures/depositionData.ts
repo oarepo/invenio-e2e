@@ -32,6 +32,16 @@ export interface DateEntry {
   type: string;
 }
 
+/**
+ * An additional title or description: its text, the label of its type (e.g. "Translated
+ * title", "Methods") and optionally the label of its language (e.g. "English").
+ */
+export interface AdditionalText {
+  text: string;
+  type: string;
+  language?: string;
+}
+
 /** An identifier and the label of its scheme, e.g. "URL". */
 export interface Identifier {
   identifier: string;
@@ -71,8 +81,10 @@ export interface RecordForm {
 export interface RdmRecordForm extends RecordForm {
   /** resource type id (vocabulary), e.g. "dataset" */
   resourceType?: string;
+  additionalTitles?: AdditionalText[];
   creators?: Creator[];
   description?: string;
+  additionalDescriptions?: AdditionalText[];
   contributors?: Contributor[];
   publisher?: string;
   version?: string;
@@ -82,6 +94,7 @@ export interface RdmRecordForm extends RecordForm {
   subjects?: string[];
   /** titles of standard licenses (licenses vocabulary) */
   licenses?: string[];
+  copyright?: string;
   dates?: DateEntry[];
   /** alternate identifiers */
   identifiers?: Identifier[];
@@ -120,16 +133,23 @@ export const defaultDepositionData = {
   fullRecord: {
     title: "E2E record with all metadata fields",
     resourceType: "dataset",
+    additionalTitles: [
+      { text: "E2E translated title", type: "Translated title", language: "English" },
+    ],
     creators: [
       { ...jane, affiliations: ["European Organization for Nuclear Research"] },
     ],
     description: "E2E description of the record.",
+    additionalDescriptions: [
+      { text: "E2E methods of the record.", type: "Methods", language: "English" },
+    ],
     contributors: [{ ...john, role: "Editor" }],
     publisher: "E2E publisher",
     version: "v1.2.3",
     languages: ["English"],
     subjects: ["e2ekeyword"],
     licenses: ["Creative Commons Attribution Share Alike 4.0 International"],
+    copyright: "E2E copyright holder",
     dates: [{ date: "2024-05-01", type: "Collected" }],
     identifiers: [{ identifier: "https://example.org/e2e-alternate", scheme: "URL" }],
     funding: [

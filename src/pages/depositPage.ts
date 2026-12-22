@@ -2,6 +2,7 @@ import { Locator, expect } from "@playwright/test";
 
 import { dataFilePath } from "../config";
 import type {
+  AdditionalText,
   Contributor,
   Creator,
   DateEntry,
@@ -460,8 +461,12 @@ export class DepositPage extends BasePage {
     const f = form as RdmRecordForm;
     if (f.title !== undefined) await this.fillTitle(f.title);
     if (f.resourceType !== undefined) await this.selectResourceType(f.resourceType);
+    for (const [i, title] of (f.additionalTitles ?? []).entries())
+      await this.addAdditionalTitle(i, title);
     for (const creator of f.creators ?? []) await this.addCreator(creator);
     if (f.description !== undefined) await this.fillDescription(f.description);
+    for (const [i, description] of (f.additionalDescriptions ?? []).entries())
+      await this.addAdditionalDescription(i, description);
     for (const contributor of f.contributors ?? [])
       await this.addContributor(contributor);
     if (f.publisher !== undefined)
@@ -470,6 +475,8 @@ export class DepositPage extends BasePage {
     if (f.languages?.length) await this.fillField("metadata.languages", f.languages);
     for (const subject of f.subjects ?? []) await this.addSubject(subject);
     for (const license of f.licenses ?? []) await this.addLicense(license);
+    if (f.copyright !== undefined)
+      await this.fillField("metadata.copyright", f.copyright);
     for (const [i, date] of (f.dates ?? []).entries()) await this.addDate(i, date);
     for (const [i, identifier] of (f.identifiers ?? []).entries())
       await this.addIdentifier(i, identifier);
@@ -524,10 +531,38 @@ export class DepositPage extends BasePage {
    * @param text Plain text, without markup.
    */
   async fillDescription(text: string): Promise<void> {
-    await this.page
-      .frameLocator(this.locators.uploadPage.descriptionEditor)
-      .locator("body")
-      .fill(text);
+    await this.fillEditor("metadata.description", text);
+  }
+
+  /**
+   * Adds an additional title.
+   * @param index Position of the title in the form.
+   * @param entry The title, its type and language.
+   */
+  async addAdditionalTitle(index: number, entry: AdditionalText): Promise<void> {
+    const path = `metadata.additional_titles.${index}`;
+    await this.addRow("metadata.additional_titles", "Add titles", `${path}.title`);
+    await this.fillField(`${path}.title`, entry.text);
+    await this.fillField(`${path}.type`, entry.type);
+    if (entry.language) await this.fillField(`${path}.lang`, entry.language);
+  }
+
+  /**
+   * Adds an additional description.
+   * @param index Position of the description in the form.
+   * @param entry The description, its type and language.
+   */
+  async addAdditionalDescription(index: number, entry: AdditionalText): Promise<void> {
+    const path = `metadata.additional_descriptions.${index}`;
+    // the row's input with an id: the description itself is a rich text editor
+    await this.addRow(
+      "metadata.additional_descriptions",
+      "Add description",
+      `${path}.lang`
+    );
+    await this.fillEditor(`${path}.description`, entry.text);
+    await this.fillField(`${path}.type`, entry.type);
+    if (entry.language) await this.fillField(`${path}.lang`, entry.language);
   }
 
   /**
@@ -761,16 +796,34 @@ export class DepositPage extends BasePage {
   }
 
   /**
+   * Types a text into a rich text editor.
+   * @param path Formik path of the field, e.g. "metadata.description".
+   * @param text The plain text.
+   */
+  protected async fillEditor(path: string, text: string): Promise<void> {
+    await this.page
+      .frameLocator(this.locators.uploadPage.editor(path))
+      .locator("body")
+      .fill(text);
+  }
+
+  /**
    * Adds a row of a list field with its "Add …" button, unless the row is shown already.
+   * Like `openModal`, it clicks again if the click is lost after the form re-rendered.
    * @param path Formik path of the list field, e.g. "metadata.dates".
    * @param button Text of the add button, e.g. "Add date".
    * @param input Formik path of an input of the row.
    */
   protected async addRow(path: string, button: string, input: string): Promise<void> {
     const { uploadPage } = this.locators;
-    if (await this.page.locator(uploadPage.input(input)).count()) return;
-    await this.page.locator(uploadPage.fieldButton(path, button)).click();
-    await this.page.locator(uploadPage.input(input)).waitFor();
+    const row = this.page.locator(uploadPage.input(input));
+    await expect(async () => {
+      if (!(await row.count()))
+        await this.page
+          .locator(uploadPage.fieldButton(path, button))
+          .click({ timeout: 2_000 });
+      await expect(row).toBeAttached({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
   }
 
   /**

@@ -8,6 +8,7 @@ export * from "./types";
 export { test, registerPages, defaultDepositionData } from "./fixtures";
 export type {
   InvenioTest,
+  AdditionalText,
   Contributor,
   Creator,
   DateEntry,

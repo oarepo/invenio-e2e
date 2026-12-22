@@ -19,6 +19,7 @@ import { pageFixtures } from "./utils";
 export { registerPages } from "./utils";
 export { defaultDepositionData } from "./depositionData";
 export type {
+  AdditionalText,
   Contributor,
   Creator,
   DateEntry,

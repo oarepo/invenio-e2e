@@ -175,8 +175,8 @@ export const locators = {
     /** An option of a dropdown. */
     dropdownOption: '[role="option"]',
 
-    /** The rich text editor's frame of the description. */
-    descriptionEditor: '.field:has(> label[for="metadata.description"]) iframe',
+    /** The rich text editor's frame of a field, e.g. "metadata.description". */
+    editor: (path: string) => `.field:has(> label[for="${path}"]) iframe`,
 
     /** The "Add contributor" button (not "from file"). */
     addContributorButton:
