@@ -393,6 +393,15 @@ export async function waitForCommunityRecords(
 export const FIXTURE_RECORD = "E2E fixture record: landing page";
 
 /**
+ * The word shared by the titles of the search tests' fixture records (and no other
+ * record): an image, a dataset and an embargoed dataset (fixtures/records.yaml).
+ */
+export const FIXTURE_SEARCH_WORD = "e2esearch";
+
+/** Number of fixture records with `FIXTURE_SEARCH_WORD` in the title. */
+export const FIXTURE_SEARCH_RECORDS = 3;
+
+/**
  * Find a published record by its exact title (e.g. records loaded from app_data fixtures).
  * @param api Any API context that can see the record.
  * @param title Exact title to search for.

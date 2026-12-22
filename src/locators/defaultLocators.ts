@@ -78,6 +78,35 @@ export const locators = {
    */
   searchPage: {
     searchResultList: "[data-invenio-search-config] section",
+
+    /** The results list (the desktop copy). */
+    resultsList: ".ui.divided.items:visible",
+
+    /**
+     * The results list when it has exactly `n` results on the page (see
+     * `communityDetailPage.resultsCount`).
+     * @param n Expected number of results (at least 1).
+     */
+    resultsCount: (n: number) =>
+      `.ui.divided.items:visible:has(> .item:nth-child(${n})):not(:has(> .item:nth-child(${n + 1})))`,
+
+    /**
+     * A facet checkbox (the visible copy of the mobile/desktop facets).
+     * @param key The facet value, e.g. "image" (resource type) or "open" (access status).
+     */
+    filterCheckbox: (key: string) =>
+      `.ui.checkbox:has(> input[value="${key}"]):visible`,
+
+    /**
+     * A page number in the pagination.
+     * @param page The page number.
+     */
+    pageLink: (page: number) =>
+      `.pagination:visible a[type="pageItem"][value="${page}"]`,
+
+    /** The "no matches" message with its "Start over" button (InvenioRDM's EmptyResults). */
+    emptyResults:
+      ".ui.grid:has(> .centered.row > .column > h2.ui.header):has(button.ui.primary)",
   },
 
   // ------------------------ UPLOAD PAGE ------------------------

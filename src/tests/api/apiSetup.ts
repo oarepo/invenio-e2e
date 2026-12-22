@@ -7,7 +7,11 @@ import { appConfig } from "../../config";
 import { test as setup } from "../../fixtures";
 import { TestUser, adminUser, anonymous, authFile } from "../../fixtures/auth";
 import { Model, defaultModel } from "../../fixtures/model";
-import { FIXTURE_RECORD } from "../../fixtures/seed";
+import {
+  FIXTURE_RECORD,
+  FIXTURE_SEARCH_RECORDS,
+  FIXTURE_SEARCH_WORD,
+} from "../../fixtures/seed";
 
 /**
  * Everyone the tests log in as: the admin and, for each
@@ -114,10 +118,19 @@ export function checkFixtures(model: Model = defaultModel) {
                 r.ok() &&
                 ((await r.json()) as { hits: { total: number } }).hits.total > 0
             ),
+          api
+            .get(model.apiBaseUrl, { params: { q: FIXTURE_SEARCH_WORD } })
+            .then(
+              async (r) =>
+                r.ok() &&
+                ((await r.json()) as { hits: { total: number } }).hits.total ===
+                  FIXTURE_SEARCH_RECORDS
+            ),
         ]);
         return [
           ...communities.map((slug) => `community "${slug}"`),
           `record "${FIXTURE_RECORD}"`,
+          `${FIXTURE_SEARCH_RECORDS} records "${FIXTURE_SEARCH_WORD}" (search tests)`,
         ].filter((_, i) => !found[i]);
       };
       await expect
@@ -126,7 +139,8 @@ export function checkFixtures(model: Model = defaultModel) {
           message:
             "The app_data fixtures are not loaded: run `pnpm exec invenio-e2e-prepare-fixtures` " +
             "and `invenio-cli services setup` (README steps 5 and 6), with the Celery " +
-            "worker running (`pnpm exec invenio-e2e-run-server`). Missing: see Received.",
+            "worker running (`pnpm exec invenio-e2e-run-server`); records added to the " +
+            "fixtures later: README step 5. Missing: see Received.",
         })
         .toEqual([]);
       await api.dispose();

@@ -83,7 +83,7 @@ parent-directory
    | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
    | `users.yaml`       | `user@demo.org` (default user of `login()`), `admin@demo.org`, `login-test@demo.org`, and one **set of users per Playwright worker** (`user-w0@example.com`, `member-w0@…`, `reader-w0@…`, `curator-w0@…`, `manager-w0@…`, `owner-w0@…`, then `-w1` …) |
    | `communities.yaml` | communities `e2e-public`, `e2e-restricted`, `e2e-review` (copied from `fixtures/`)                                                                                                                                                                     |
-   | `records.yaml`     | public, metadata-only records with `E2E fixture record: …` titles (copied from `fixtures/`)                                                                                                                                                            |
+   | `records.yaml`     | public metadata-only records with `E2E fixture record: …` titles: the landing-page record and three search records (copied from `fixtures/`)                                                                                                           |
 
    Each worker acts as its own users, so parallel tests never share a user's
    data (dashboard, requests) and can't hit InvenioRDM's per-user membership cache
@@ -94,6 +94,23 @@ parent-directory
    (`invenio-cli services setup`, which runs `invenio rdm-records fixtures`).
    If your instance is already set up, load only the users (the script prints the
    command). Re-running `invenio rdm-records fixtures` would create the records again.
+
+   **Fixture records added later** (e.g. the search tests' records after an upgrade of
+   this package): re-run the script, then load only the records whose title is missing,
+   from the repository root (`checkFixtures` lists what is missing):
+
+   ```bash
+   .venv/bin/invenio shell <<'EOF'
+   from pathlib import Path
+   import yaml
+   from invenio_access.permissions import system_identity
+   from invenio_rdm_records.proxies import current_rdm_records_service as service
+   for entry in yaml.safe_load(Path("app_data/records.yaml").read_text()):
+       title = entry["metadata"]["title"]
+       if not service.search(system_identity, params={"q": f'metadata.title:"{title}"'}).total:
+           service.publish(system_identity, service.create(system_identity, entry).id)
+   EOF
+   ```
 
    Notes:
 
