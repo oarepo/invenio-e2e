@@ -42,9 +42,7 @@ export function administrationPageTests(test: InvenioTest) {
         // Try to access administration page as anonymous user
         const response = await page.goto("/administration");
         expect(response?.status()).toBe(403);
-        await expect(
-          page.locator(locators.global.permisionRequiredMessage)
-        ).toBeVisible();
+        await expect(page.locator(locators.global.errorHeading)).toBeVisible();
       }
     );
 

@@ -407,6 +407,27 @@ export async function waitForCommunityRecords(
 export const FIXTURE_RECORD = "E2E fixture record: landing page";
 
 /**
+ * Delete a published record with a tombstone, as an administrator does (a plain
+ * `DELETE` of the record only soft-deletes it, without a tombstone).
+ * @param admin API context of an administrator.
+ * @param id Id of the published record.
+ * @param note Removal note shown on the tombstone.
+ */
+export async function deleteRecord(
+  admin: APIRequestContext,
+  id: string,
+  note: string
+): Promise<void> {
+  await ok(
+    await admin.delete(`${currentModel().apiBaseUrl}/${id}/delete`, {
+      // "spam": a removal reason of InvenioRDM's default vocabulary
+      data: { removal_reason: { id: "spam" }, note, is_visible: true },
+    }),
+    "delete record"
+  );
+}
+
+/**
  * The word shared by the titles of the search tests' fixture records (and no other
  * record): an image, a dataset and an embargoed dataset (fixtures/records.yaml).
  */

@@ -15,3 +15,4 @@ export { communityMemberVisibilityTests } from "./communityMemberVisibility";
 export { communityFiltersTests } from "./communityFilters";
 export { recordAccessTests } from "./recordAccess";
 export { searchTests } from "./search";
+export { errorPagesTests } from "./errorPages";

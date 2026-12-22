@@ -7,6 +7,7 @@ import {
   communityRolesTests,
   communitySettingsTests,
   depositionTests,
+  errorPagesTests,
   homepageTests,
   loginTests,
   newCommunityTests,
@@ -47,5 +48,6 @@ for (const model of models) {
     recordSharingTests(test);
     recordLandingExtrasTests(test);
     recordAccessTests(test);
+    errorPagesTests(test);
   });
 }

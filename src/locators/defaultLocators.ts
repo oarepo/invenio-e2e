@@ -10,9 +10,11 @@ export const locators = {
 
   global: {
     /**
-     * Heading of an error page (every error page: check the response status too).
+     * Heading of an error page: 403, 404, 410 (the tombstone), … and the
+     * administration's "Access denied". Check the response status too, the heading is
+     * the same element on every error page.
      */
-    permisionRequiredMessage: "h1:has(> i.bolt.icon)",
+    errorHeading: ".error-page h1, h1:has(> i.bolt.icon)",
 
     /**
      * Heading of the topmost dialog. Clicking it closes an open dropdown inside the
@@ -694,6 +696,9 @@ export const locators = {
 
     /** Selector for the record title heading on the landing page. */
     recordTitle: "#record-title",
+
+    /** The tombstone of a deleted record (reason, removed by, note, date). */
+    tombstone: ".error-page .ui.message",
 
     /** Selector for the citation text container (Citation section). */
     citationText: '//div[@id="citation-text"]/div[text()]',
