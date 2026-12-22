@@ -96,6 +96,31 @@ export async function createCommunity(
   return community;
 }
 
+/**
+ * Feature a community (shown in the home page's carousel), as an administrator does.
+ * @param admin API context of an administrator.
+ * @param community The community to feature.
+ * @returns A function that removes the community from the featured ones again.
+ */
+export async function featureCommunity(
+  admin: APIRequestContext,
+  community: SeededCommunity
+): Promise<() => Promise<void>> {
+  const featured = await ok<{ id: number }>(
+    await admin.post(`/api/communities/${community.id}/featured`, {
+      // a moment ago: featured entries are shown from their start date on
+      data: { start_date: new Date(Date.now() - 60_000).toISOString() },
+    }),
+    "feature community"
+  );
+  return async () => {
+    await ok(
+      await admin.delete(`/api/communities/${community.id}/featured/${featured.id}`),
+      "unfeature community"
+    );
+  };
+}
+
 async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
   const content = readFileSync(dataFilePath("UploadFiles", name));
   const base = `${currentModel().apiBaseUrl}/${recordId}/draft/files`;

@@ -1,3 +1,5 @@
+import { Locator } from "@playwright/test";
+
 import { BasePage } from "./basePage";
 import { DepositPage } from "./depositPage";
 import { SearchPage } from "./searchPage";
@@ -116,5 +118,22 @@ export class HomePage extends BasePage {
     const depositPage = this.availablePages.depositPage;
     await depositPage.validatePageLoaded();
     return depositPage;
+  }
+
+  /**
+   * Steps through the featured communities carousel (one slide at a time) until the
+   * community's slide is shown.
+   * @param slug Community slug (identifier) of the featured community.
+   * @returns The community's link in the carousel (use `toBeVisible`).
+   */
+  async showFeaturedCommunity(slug: string): Promise<Locator> {
+    const { homePage } = this.locators;
+    const slide = this.page.locator(homePage.featuredCommunity(slug));
+    // ponytail: up to 20 featured communities; more need a page of their own
+    for (let i = 0; i < 20 && !(await slide.isVisible()); i++) {
+      await this.page.locator(homePage.featuredNextButton).click();
+      await slide.waitFor({ timeout: 1_000 }).catch(() => undefined);
+    }
+    return slide;
   }
 }

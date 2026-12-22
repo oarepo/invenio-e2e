@@ -26,7 +26,22 @@ export class CommunitySearchPage extends BasePage {
       .filter({ hasText: title });
   }
 
+  /** The titles of the results, in their order. */
+  get results(): Locator {
+    return this.page.locator(this.locators.communitySearchPage.resultTitle);
+  }
+
   // NAVIGATION -------------------------------------------------------------------------
+
+  /**
+   * Toggles a facet checkbox, e.g. the visibility "restricted".
+   * @param key The facet value.
+   */
+  async toggleFilterCheckbox(key: string): Promise<void> {
+    await this.page
+      .locator(this.locators.communitySearchPage.filterCheckbox(key))
+      .click();
+  }
 
   /**
    * Selects an option from the 'Sort by' dropdown menu.

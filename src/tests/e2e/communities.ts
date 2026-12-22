@@ -1,7 +1,11 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
-import { createCommunity, createCommunityWithRecords } from "../../fixtures/seed";
+import {
+  createCommunity,
+  createCommunityWithRecords,
+  featureCommunity,
+} from "../../fixtures/seed";
 
 export function newCommunityTests(test: InvenioTest) {
   test.describe("Communities – New Community", () => {
@@ -58,6 +62,53 @@ export function newCommunityTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
+    test("Community search - visibility filter and sort", async ({
+      api,
+      communitySearchPage,
+    }) => {
+      // the owner sees both: a public community, then (newer) a restricted one
+      const older = await createCommunity(api);
+      const newer = await createCommunity(api, { visibility: "restricted" });
+
+      await communitySearchPage.search(`slug:(${older.slug} OR ${newer.slug})`);
+      await communitySearchPage.selectSortOption("oldest");
+      await expect(communitySearchPage.results).toHaveText([older.title, newer.title]);
+      await communitySearchPage.selectSortOption("newest");
+      await expect(communitySearchPage.results).toHaveText([newer.title, older.title]);
+
+      await communitySearchPage.toggleFilterCheckbox("restricted");
+      await expect(communitySearchPage.results).toHaveText([newer.title]);
+      await communitySearchPage.toggleFilterCheckbox("restricted");
+      await communitySearchPage.toggleFilterCheckbox("public");
+      await expect(communitySearchPage.results).toHaveText([older.title]);
+    });
+
+    //-----------------------------------------------------------------------------------
+
+    test("Featured community on the home page", async ({
+      api,
+      apiAs,
+      homePage,
+      loginAs,
+    }) => {
+      const community = await createCommunity(api);
+      const unfeature = await featureCommunity(await apiAs("admin"), community);
+      try {
+        // anyone sees it in the carousel (the list is search based: reload until it is in)
+        await loginAs("anonymous");
+        await expect(async () => {
+          await homePage.openPage();
+          const slide = await homePage.showFeaturedCommunity(community.slug);
+          await expect(slide).toBeVisible({ timeout: 2_000 });
+        }).toPass();
+      } finally {
+        // featured entries stay on the home page: remove it
+        await unfeature();
+      }
+    });
+
+    //-----------------------------------------------------------------------------------
+
     test(
       "Community Visibility - Public",
       { tag: "@readonly" },
@@ -65,8 +116,12 @@ export function newCommunityTests(test: InvenioTest) {
         // Public communities (both public fixtures) are accessible to anonymous users
         await loginAs("anonymous");
         for (const community of [communityData.public, communityData.review]) {
-          expect(await communityDetailPage.isAccessible(community.identifier)).toBeTruthy();
-          expect(await communityDetailPage.getCommunityHeaderName()).toBe(community.name);
+          expect(
+            await communityDetailPage.isAccessible(community.identifier)
+          ).toBeTruthy();
+          expect(await communityDetailPage.getCommunityHeaderName()).toBe(
+            community.name
+          );
         }
       }
     );
@@ -82,10 +137,17 @@ export function newCommunityTests(test: InvenioTest) {
       test(
         `Restricted fixture community - ${user}`,
         { tag: "@readonly" },
-        async ({ communityDetailPage, communitySearchPage, communityData, loginAs }) => {
+        async ({
+          communityDetailPage,
+          communitySearchPage,
+          communityData,
+          loginAs,
+        }) => {
           const { public: open, restricted } = communityData;
           await loginAs(user);
-          expect(await communityDetailPage.isAccessible(restricted.identifier)).toBe(sees);
+          expect(await communityDetailPage.isAccessible(restricted.identifier)).toBe(
+            sees
+          );
 
           // search for both fixture communities: the public one shows the results are in
           await communitySearchPage.search(

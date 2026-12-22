@@ -70,6 +70,16 @@ export const locators = {
      * @param href Its link: the model's `uiBaseUrl` + "/uploads/new".
      */
     newUploadMenuItem: (href: string) => `a[role="menuitem"][href="${href}"]:visible`,
+
+    /**
+     * The shown slide of the featured communities carousel, if it is the community's.
+     * @param slug Community slug (identifier).
+     */
+    featuredCommunity: (slug: string) =>
+      `#communities-carousel .item.carousel a.header[href*="/communities/${slug}/"]`,
+
+    /** The "next slide" arrow of the featured communities carousel. */
+    featuredNextButton: "#communities-carousel i.carousel-arrow.right",
   },
 
   // ------------------------ SEARCH PAGE ------------------------
@@ -408,6 +418,13 @@ export const locators = {
 
     /** Title link of a community in the search results (the desktop copy). */
     resultTitle: ".community-item.computer.tablet.only a.header",
+
+    /**
+     * A facet checkbox (facets are rendered twice, for mobile and desktop: the visible one).
+     * @param key The facet value, e.g. "restricted" (visibility).
+     */
+    filterCheckbox: (key: string) =>
+      `.ui.checkbox:has(> input[value="${key}"]):visible`,
   },
 
   // ------------------------ COMMUNITY DETAIL PAGE ------------------------
