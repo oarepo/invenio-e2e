@@ -55,7 +55,7 @@ async function ok<T>(
  * @param access Optional community access settings.
  * @param options Who else is in the community.
  * @param options.curator API context of a user added as the community's curator, who then accepts the community's requests in the seed helpers.
- * @returns The created community.
+ * @returns The created community, once it is searchable.
  */
 export async function createCommunity(
   api: APIRequestContext,
@@ -75,6 +75,20 @@ export async function createCommunity(
     "create community"
   );
   const community: SeededCommunity = { id: created.id, slug, title };
+  // pages expand a community through the search index (e.g. the receiver on a
+  // request page; InvenioRDM fails with a 500 if it is not indexed yet)
+  await expect
+    .poll(
+      async () =>
+        (
+          await ok<{ hits: { total: number } }>(
+            await api.get("/api/communities", { params: { q: `id:${created.id}` } }),
+            "find community"
+          )
+        ).hits.total,
+      { message: "community should be searchable" }
+    )
+    .toBe(1);
   if (curator) {
     await addMember(api, community, curator, communityRoles.curator);
     community.curator = curator;

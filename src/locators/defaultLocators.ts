@@ -638,6 +638,37 @@ export const locators = {
     declineConfirmButton:
       "#decline .actions > button.ui.negative.button:has(> i.cancel.icon)",
 
+    // Request detail page (/me/requests/<id>) ----------------------------------
+
+    /** The comment editor's frame. */
+    requestCommentEditor: ".timeline-comment-editor-container iframe",
+
+    /** The button that posts a comment. */
+    requestCommentButton: "button.positive:has(> i.send.icon)",
+
+    /**
+     * A comment in the request's timeline.
+     * @param text A part of the comment's text.
+     */
+    requestComment: (text: string) =>
+      `.requests-event-item .text.extra:has-text("${text}")`,
+
+    /**
+     * The button of a request action (before its dialog is open).
+     * @param action "decline" or "cancel".
+     */
+    requestActionButton: (action: "decline" | "cancel") =>
+      action === "decline"
+        ? "button.negative:has(> i.cancel.icon)"
+        : "button:not(.positive):not(.negative):has(> i.cancel.icon)",
+
+    /** The comment editor's frame in the dialog of a request action. */
+    requestActionEditor: ".ui.modal iframe",
+
+    /** The button that confirms declining or cancelling a request in its dialog. */
+    requestActionConfirmButton:
+      ".ui.modal .actions button.negative:has(> i.cancel.icon)",
+
     /** Toggle button for version view */
     versionsToggle:
       '.ui.toggle.checkbox:has(input[name="versions-toggle"]) > label >> visible=true',
