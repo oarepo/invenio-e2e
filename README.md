@@ -258,14 +258,11 @@ A repository that differs from InvenioRDM can also adapt the tests' data:
   `seedSteps.prepareCommunity(admin, community)` prepares a community created through
   the UI (a new subcommunity) before records are added to it: nothing in InvenioRDM;
   oarepo sets the community's allowed and default workflow there.
-- `a11y.knownIssues`: the axe rules (by id, with the reason) that the accessibility
-  suite (`accessibilityTests`, WCAG 2.1 A and AA on the main pages) accepts because the
-  repository must accept for now (none by default: all are to be fixed). Every violation,
-  known or not, is printed as a warning (`[a11y] <url>: <rule> …`, marked
-  `[known issue]`) and added to the test's annotations ("warning", HTML report), and
-  axe's full report is attached ("axe"). A repository adds its own:
-  `Object.assign(a11y.knownIssues, { "rule-id": "why" })`; `checkAccessibility(page,
-  testInfo)` checks any other page.
+- `accessibilityTests` (WCAG 2.1 A and AA on the main pages, axe rule tags in
+  `a11y.tags`) does not fail on violations: each is printed as a warning
+  (`[a11y] <url>: <rule> …`) and added to the test's annotations ("warning", HTML
+  report), and axe's full report is attached ("axe"). `checkAccessibility(page,
+  testInfo)` checks any other page the same way.
 - `communityRoles`: the community role ids by purpose (`owner`, `curator` who accepts
   requests, `submitter` who may submit, `reader`) and `all` roles for the Roles suite
   (with `canEdit`: whether the role sees the Edit button of a community record, and

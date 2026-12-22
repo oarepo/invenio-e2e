@@ -147,7 +147,8 @@ export class RecordDetailPage extends BasePage {
       .getAttribute("data-formats");
     const index = (JSON.parse(formats ?? "[]") as { export_url: string }[]).findIndex(
       // compare the path only: oarepo appends "?preview=0|1"
-      (f) => new URL(f.export_url, this.page.url()).pathname.endsWith(`/export/${format}`)
+      (f) =>
+        new URL(f.export_url, this.page.url()).pathname.endsWith(`/export/${format}`)
     );
     if (index < 0) throw new Error(`Export format "${format}" not found`);
 
@@ -338,7 +339,8 @@ export class RecordDetailPage extends BasePage {
     );
     await this.page.locator(recordDetailPage.accessRequestButton).click();
     const response = await sent;
-    this.expect(response.ok(), `request access: ${await response.text()}`).toBeTruthy();
+    // no body in the message: InvenioRDM 14 navigates away after the request
+    this.expect(response.ok(), `request access: ${response.status()}`).toBeTruthy();
   }
 
   // VERIFICATION ------------------------------------------------------------------------

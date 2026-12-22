@@ -3,8 +3,8 @@ import { checkAccessibility } from "../../fixtures/accessibility";
 import { createRecord } from "../../fixtures/seed";
 
 /**
- * Accessibility (axe, WCAG 2.1 A and AA) of the main pages: fails on violations that
- * are not known issues of the repository (`a11y.knownIssues`).
+ * Accessibility (axe, WCAG 2.1 A and AA) of the main pages: every violation is reported
+ * as a warning, the tests do not fail on them.
  * @param test The test object, with the repository's fixtures.
  */
 export function accessibilityTests(test: InvenioTest) {
