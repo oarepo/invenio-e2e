@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { Locator, expect } from "@playwright/test";
 
 import { BasePage } from "./basePage";
 
@@ -67,6 +67,22 @@ export class CommunitiesPage extends BasePage {
         ).toBeVisible({ timeout: 3_000 });
       }).toPass({ timeout: timeoutMs });
     }
+  }
+
+  /**
+   * Opens the communities front page and returns the card of the community in its
+   * "New communities" list. The list is search based: reopen until the card is in.
+   * @param slug Community slug (identifier).
+   */
+  async showNewCommunity(slug: string): Promise<Locator> {
+    const card = this.page.locator(
+      this.locators.communitiesPage.newCommunityCard(slug)
+    );
+    await expect(async () => {
+      await this.page.goto("/communities");
+      await expect(card).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    return card;
   }
 
   // FIELDS ------------------------------------------------------------------------------

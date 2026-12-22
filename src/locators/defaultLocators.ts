@@ -388,6 +388,13 @@ export const locators = {
 
     /** A community in the communities list. */
     communityItem: ".community-list .community-item",
+
+    /**
+     * Card of a community in the "New communities" list of the communities front page.
+     * @param slug Community slug (identifier).
+     */
+    newCommunityCard: (slug: string) =>
+      `#new-communities a.ui.fluid.card[href="/communities/${slug}"]`,
   },
 
   // ------------------------ COMMUNITY SEARCH PAGE ------------------------

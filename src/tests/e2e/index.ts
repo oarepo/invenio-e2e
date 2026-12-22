@@ -16,3 +16,4 @@ export { communityFiltersTests } from "./communityFilters";
 export { recordAccessTests } from "./recordAccess";
 export { searchTests } from "./search";
 export { errorPagesTests } from "./errorPages";
+export { phase2Tests } from "./phase2";

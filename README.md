@@ -203,6 +203,12 @@ How a test run works:
   can use the checking steps in `src/fixtures/recordsApi.ts` (`createDraft`, `uploadFileLocal`,
   `uploadFileFetch`, `uploadFileMultipart`, `publishAndVerify`); all are exported by the package.
 - Tests run in parallel (`fullyParallel: true`, 8 workers locally and 2 on CI; change with `--workers`, at most the number of user sets).
+- Two phases: the `chromium` and `API` projects run first; then the `chromium-phase2`
+  project runs `tests/phase2.spec.ts` (`phase2Tests`) with one worker. These tests check
+  lists of the newest items, which data created by parallel tests would push out.
+  Phase 2 is skipped if a test of phase 1 fails. A `--grep` still runs all the
+  dependencies. To run phase 2 alone, use `--project=setup --no-deps`, then
+  `--project=chromium-phase2 --no-deps`.
 
 ### Choosing the tests
 

@@ -74,7 +74,7 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: /api\/.*/,
+      testIgnore: [/api\/.*/, /phase2\.spec\.ts$/],
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],
@@ -100,6 +100,20 @@ export default defineConfig({
       },
       retries: 3,
       dependencies: ["setup"],
+    },
+    /* Phase 2: tests that must not run in parallel with others (tests/phase2.spec.ts),
+       one at a time after the regular tests. Skipped if a test of phase 1 fails;
+       run it alone (a --grep still runs all the dependencies) with
+       --project=setup --no-deps, then --project=chromium-phase2 --no-deps. */
+    {
+      name: "chromium-phase2",
+      testMatch: /phase2\.spec\.ts$/,
+      dependencies: ["chromium", "API"],
+      workers: 1,
+      use: {
+        ...devices["Desktop Chrome"],
+        /* tests start logged in as their worker's own user (the `storageState` fixture) */
+      },
     },
     /* Test against mobile viewports. */
     // {
