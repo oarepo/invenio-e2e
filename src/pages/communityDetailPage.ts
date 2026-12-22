@@ -13,6 +13,7 @@ export type CommunitySection =
   | "membership-requests"
   | "requests"
   | "settings"
+  | "settings/collections"
   | "settings/pages"
   | "settings/privileges"
   | "settings/submission-policy";
@@ -488,6 +489,102 @@ export class CommunityDetailPage extends BasePage {
       ),
       new RegExp(`^POST /api/requests/[^/]+/actions/${action}$`)
     );
+  }
+
+  // COLLECTIONS -------------------------------------------------------
+
+  /**
+   * Creates a section (collection tree) on `/settings/collections`.
+   * @param slug Community slug (identifier).
+   * @param title Section name as shown in its header.
+   * @param treeSlug Identifier of the section.
+   */
+  async createCollectionTree(
+    slug: string,
+    title: string,
+    treeSlug: string
+  ): Promise<void> {
+    const loc = this.locators.communityDetailPage;
+    await this.openPage(slug, "settings/collections");
+    await this.page.locator(loc.newCollectionTreeButton).click();
+    await this.saveCollectionDialog(title, treeSlug, "collection-trees");
+  }
+
+  /**
+   * Creates a collection in a section on `/settings/collections` (the open page).
+   * @param treeTitle Title of the section.
+   * @param title Collection name as shown in the list.
+   * @param collectionSlug Identifier of the collection.
+   * @param query Search query that selects the collection's records.
+   */
+  async createCollection(
+    treeTitle: string,
+    title: string,
+    collectionSlug: string,
+    query: string
+  ): Promise<void> {
+    const loc = this.locators.communityDetailPage;
+    const section = this.page.locator(loc.collectionTreeSection(treeTitle));
+    await section.locator(loc.newCollectionButton).click();
+    await this.page.locator(loc.collectionQueryField).fill(query);
+    await this.saveCollectionDialog(
+      title,
+      collectionSlug,
+      "collection-trees/[^/]+/collections"
+    );
+  }
+
+  private async saveCollectionDialog(title: string, slug: string, path: string) {
+    const loc = this.locators.communityDetailPage;
+    await this.page.locator(loc.collectionTitleField).fill(title);
+    await this.page.locator(loc.collectionSlugField).fill(slug);
+    await this.clickAndWaitForApi(
+      this.page.locator(loc.collectionSaveButton),
+      new RegExp(`^POST /api/communities/[^/]+/${path}$`)
+    );
+  }
+
+  /**
+   * Reopens `/settings/collections`, where sections load collapsed, expands the
+   * section and returns the collection (use `toBeVisible`).
+   * @param slug Community slug (identifier).
+   * @param treeTitle Title of the section.
+   * @param title Collection name as shown in the list.
+   */
+  async showCollectionInSettings(
+    slug: string,
+    treeTitle: string,
+    title: string
+  ): Promise<Locator> {
+    const loc = this.locators.communityDetailPage;
+    await this.openPage(slug, "settings/collections");
+    await this.page
+      .locator(loc.collectionTreeSection(treeTitle))
+      .locator(loc.collectionTreeToggle)
+      .click();
+    return this.page.locator(loc.collectionSettingsItem(title));
+  }
+
+  /**
+   * A collection link on the community's browse page (open it with
+   * `openPage(slug, "browse")`; use `toBeVisible`).
+   * @param treeSlug Identifier of the section.
+   * @param collectionSlug Identifier of the collection.
+   */
+  collectionLink(treeSlug: string, collectionSlug: string): Locator {
+    return this.page.locator(
+      this.locators.communityDetailPage.collectionLink(treeSlug, collectionSlug)
+    );
+  }
+
+  /**
+   * A record in the results of the open collection page (use `toBeVisible`).
+   * @param recordId Identifier of the record.
+   */
+  collectionRecord(recordId: string): Locator {
+    return this.page
+      .locator(this.locators.communityDetailPage.collectionRecord(recordId))
+      .first();
   }
 
   // SUBCOMMUNITIES ----------------------------------------------------

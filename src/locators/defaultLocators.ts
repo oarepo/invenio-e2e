@@ -691,6 +691,59 @@ export const locators = {
     subcommunityItem: (slug: string) =>
       `#communities-search .item.community-item.computer a.header[href*="/communities/${slug}/"]`,
 
+    // Collections ---------------------------------
+
+    /** "New section" (collection tree) on `/settings/collections`. */
+    newCollectionTreeButton:
+      "#invenio-collections-app > .ui.grid > .row:first-child button.positive",
+
+    /**
+     * A section (collection tree) on `/settings/collections`.
+     * @param title Section name as shown in its header.
+     */
+    collectionTreeSection: (title: string) =>
+      `.collection-tree-section:has(h2.category-header:text-is("${title}"))`,
+
+    /** "New collection" inside a `collectionTreeSection`. */
+    newCollectionButton: "button.positive:has(> i.plus.icon)",
+
+    /** The expand/collapse chevron inside a `collectionTreeSection`. */
+    collectionTreeToggle: "i.category-toggle",
+
+    /** Title field of the section or collection dialog. */
+    collectionTitleField: '.ui.modal input[name="title"]',
+
+    /** Slug field of the section or collection dialog. */
+    collectionSlugField: '.ui.modal input[name="slug"]',
+
+    /** Search query field of the collection dialog. */
+    collectionQueryField: ".ui.modal input#search_query",
+
+    /** "Save" of the section or collection dialog. */
+    collectionSaveButton: ".ui.modal .actions button.primary",
+
+    /**
+     * A collection on `/settings/collections` (in an expanded section).
+     * @param title Collection name as shown in the list.
+     */
+    collectionSettingsItem: (title: string) =>
+      `.collection-browse-card .collection-title:text-is("${title}")`,
+
+    /**
+     * A collection link on the community's browse page.
+     * @param treeSlug Identifier of the section (collection tree).
+     * @param slug Identifier of the collection.
+     */
+    collectionLink: (treeSlug: string, slug: string) =>
+      `a[href$="/collections/${treeSlug}/${slug}"]`,
+
+    /**
+     * A record in the results of a collection page.
+     * @param recordId Identifier of the record.
+     */
+    collectionRecord: (recordId: string) =>
+      `#collection-search a[href$="/records/${recordId}"]`,
+
     /** The current user's member visibility dropdown (options: public, hidden). */
     myVisibilityDropdown:
       'tbody tr:has(.ui.tiny.label.primary) td:nth-child(3) div[role="listbox"]',

@@ -21,6 +21,7 @@ import {
   recordSharingTests,
   searchTests,
   subcommunityTests,
+  collectionTests,
 } from "@inveniosoftware/invenio-e2e";
 
 // use the local fixture so that overrides in ../fixtures and ../locators apply
@@ -43,6 +44,7 @@ communitySettingsTests(test);
 communityMemberVisibilityTests(test);
 communityFiltersTests(test);
 subcommunityTests(test);
+collectionTests(test);
 searchTests(test);
 dashboardTests(test);
 
