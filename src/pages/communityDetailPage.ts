@@ -47,8 +47,10 @@ export class CommunityDetailPage extends BasePage {
     );
   }
 
+  /** Shows the closed requests (or invitations) of the open list. */
   async navigateToClosedRequests(): Promise<void> {
-    await this.page.click(this.locators.communityDetailPage.closedRequestsButton);
+    // the filter is rendered twice (mobile and desktop): click the visible one
+    await this.visible(this.locators.communityDetailPage.closedRequestsButton).click();
   }
 
   // FIELDS ------------------------------------------------------------
@@ -148,11 +150,50 @@ export class CommunityDetailPage extends BasePage {
   }
 
   /**
-   * Row of a pending invitation.
+   * Row of an invitation in the invitations list (open or closed).
    * @param name Name (or email) of the invited user.
    */
   invitationRow(name: string): Locator {
     return this.visible(this.locators.communityDetailPage.invitationRow(name));
+  }
+
+  /**
+   * Changes the role of a pending invitation in the invitations list.
+   * @param name Name of the invited user.
+   * @param role Community role id (see `communityRoles`).
+   */
+  async setInvitationRole(name: string, role: string): Promise<void> {
+    const locators = this.locators.communityDetailPage;
+    // the options have no ids: they are in the order of the roles the page lists
+    const roles = JSON.parse(
+      (await this.page
+        .locator(locators.rolesCanInvite)
+        .first()
+        .getAttribute("data-communities-roles-can-invite")) ?? "{}"
+    ) as { user?: { name: string }[] };
+    const index = (roles.user ?? []).findIndex((r) => r.name === role);
+    this.expect(index, `role ${role} should be offered`).toBeGreaterThanOrEqual(0);
+    const row = this.invitationRow(name);
+    await row.locator(locators.invitationRoleDropdown).click();
+    await this.clickAndWaitForApi(
+      row.locator(locators.invitationRoleOption).nth(index),
+      /^PUT \/api\/communities\/[^/]+\/invitations$/
+    );
+  }
+
+  /**
+   * Cancels a pending invitation in the invitations list.
+   * @param name Name of the invited user.
+   */
+  async cancelInvitation(name: string): Promise<void> {
+    await this.invitationRow(name)
+      .locator(this.locators.communityDetailPage.invitationCancelButton)
+      .click();
+    // the same confirmation dialog as a request's cancel action
+    await this.clickAndWaitForApi(
+      this.page.locator(this.locators.myDashboardPage.requestActionConfirmButton),
+      /^POST \/api\/requests\/[^/]+\/actions\/cancel$/
+    );
   }
 
   /** The "You" label next to the current user in the members list. */

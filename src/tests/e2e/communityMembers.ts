@@ -61,6 +61,82 @@ export function communityMembersTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
+    test("Change the role of an invitation", async ({
+      api,
+      apiAs,
+      users,
+      communityDetailPage,
+    }) => {
+      const community = await createCommunity(api);
+      const invitee = await apiAs("reader");
+      const requestId = await inviteMember(
+        api,
+        community,
+        invitee,
+        communityRoles.reader
+      );
+
+      // the owner changes the role in the invitations list
+      await communityDetailPage.openPage(community.slug, "invitations");
+      await communityDetailPage.setInvitationRole(
+        users.reader.name,
+        communityRoles.curator
+      );
+
+      // once accepted, the member has the new role
+      const accepted = await invitee.post(`/api/requests/${requestId}/actions/accept`);
+      expect(accepted.ok(), await accepted.text()).toBe(true);
+      const { id: inviteeId } = (await (await invitee.get("/api/me")).json()) as {
+        id: string | number;
+      };
+      await expect
+        .poll(async () => {
+          const members = (await (
+            await api.get(`/api/communities/${community.id}/members`)
+          ).json()) as { hits: { hits: { role: string; member: { id: string } }[] } };
+          return members.hits.hits.find((m) => m.member.id === String(inviteeId))?.role;
+        })
+        .toBe(communityRoles.curator);
+    });
+
+    //-----------------------------------------------------------------------------------
+
+    test("Cancel an invitation as the owner", async ({
+      api,
+      apiAs,
+      users,
+      communityDetailPage,
+    }) => {
+      const community = await createCommunity(api);
+      const invitee = await apiAs("reader");
+      const requestId = await inviteMember(
+        api,
+        community,
+        invitee,
+        communityRoles.reader
+      );
+
+      await communityDetailPage.openPage(community.slug, "invitations");
+      await communityDetailPage.cancelInvitation(users.reader.name);
+
+      // the invitation is cancelled and listed under Closed (the list is search based)
+      const request = (await (
+        await invitee.get(`/api/requests/${requestId}`)
+      ).json()) as {
+        status: string;
+      };
+      expect(request.status).toBe("cancelled");
+      await expect(async () => {
+        await communityDetailPage.openPage(community.slug, "invitations");
+        await communityDetailPage.navigateToClosedRequests();
+        await expect(communityDetailPage.invitationRow(users.reader.name)).toBeVisible({
+          timeout: 2_000,
+        });
+      }).toPass();
+    });
+
+    //-----------------------------------------------------------------------------------
+
     test("Leave Community", async ({ api, apiAs, loginAs, communityDetailPage }) => {
       const community = await createCommunity(api);
       await addMember(api, community, await apiAs("member"), communityRoles.curator);

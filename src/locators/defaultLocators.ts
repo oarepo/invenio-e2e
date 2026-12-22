@@ -478,8 +478,20 @@ export const locators = {
       "#members-users-tab-panel .ui.multiple.search.selection.dropdown input.search",
     memberSuggestion: (email: string) => `div.visible.menu .item:has-text("${email}")`,
 
-    /** Row of a pending invitation; the list shows full names. */
+    /** Row of an invitation; the list shows full names. */
     invitationRow: (nameOrEmail: string) => `tr:has(td:has-text("${nameOrEmail}"))`,
+
+    /** The role dropdown of an invitation (inside `invitationRow`). */
+    invitationRoleDropdown: '[role="listbox"]',
+
+    /** The options of the role dropdown, in the order of `rolesCanInvite`. */
+    invitationRoleOption: '[role="option"]',
+
+    /** The cancel button of an invitation (inside `invitationRow`). */
+    invitationCancelButton: "button:has(> i.cancel.icon)",
+
+    /** The element whose data attribute lists the roles the user may invite with. */
+    rolesCanInvite: "[data-communities-roles-can-invite]",
 
     /** Row of a member; the list shows full names. */
     memberRow: (nameOrEmail: string) => `tbody tr:has-text("${nameOrEmail}")`,
