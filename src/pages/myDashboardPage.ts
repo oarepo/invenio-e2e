@@ -117,10 +117,14 @@ export class MyDashboardPage extends BasePage {
         .frameLocator(myDashboardPage.requestActionEditor)
         .locator("body")
         .pressSequentially(comment);
+    // the request page reloads itself after an action (invenio-requests); a navigation
+    // started before that reload (e.g. as another user) never finishes loading
+    const reloaded = this.page.waitForEvent("load");
     await this.clickAndWaitForApi(
       this.page.locator(myDashboardPage.requestActionConfirmButton),
       new RegExp(`^POST /api/requests/[^/]+/actions/${action}$`)
     );
+    await reloaded;
   }
 
   /**

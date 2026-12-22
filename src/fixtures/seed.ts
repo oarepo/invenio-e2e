@@ -121,6 +121,27 @@ export async function featureCommunity(
   };
 }
 
+/**
+ * Lets a community have subcommunities. Only the system may set this
+ * (`can_manage_children`), or a superuser: the e2e admin has `superuser-access`.
+ * @param admin API context of the superuser.
+ * @param community The community that becomes a parent.
+ */
+export async function allowSubcommunities(
+  admin: APIRequestContext,
+  community: SeededCommunity
+): Promise<void> {
+  const url = `/api/communities/${community.id}`;
+  const current = await ok<Record<string, unknown>>(
+    await admin.get(url),
+    "read community"
+  );
+  await ok(
+    await admin.put(url, { data: { ...current, children: { allow: true } } }),
+    "allow subcommunities"
+  );
+}
+
 async function uploadFile(api: APIRequestContext, recordId: string, name: string) {
   const content = readFileSync(dataFilePath("UploadFiles", name));
   const base = `${currentModel().apiBaseUrl}/${recordId}/draft/files`;

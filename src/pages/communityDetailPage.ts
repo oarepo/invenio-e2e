@@ -5,6 +5,8 @@ import { BasePage } from "./basePage";
 /** Community sections that have their own URL (`/communities/<slug>/<section>`). */
 export type CommunitySection =
   | "about"
+  | "browse"
+  | "browse/subcommunities"
   | "curation-policy"
   | "invitations"
   | "members"
@@ -432,6 +434,85 @@ export class CommunityDetailPage extends BasePage {
     await this.page
       .locator(this.locators.communityDetailPage.viewAllVersionsSlider)
       .click();
+  }
+
+  // SUBCOMMUNITIES ----------------------------------------------------
+
+  /**
+   * Creates a new community as a subcommunity of a parent. The request to join is
+   * accepted at once if the user owns the parent too.
+   * @param parentSlug Identifier of the parent community.
+   * @param name Name of the new community.
+   * @param slug Identifier of the new community.
+   */
+  async createSubcommunity(
+    parentSlug: string,
+    name: string,
+    slug: string
+  ): Promise<void> {
+    const { communityDetailPage } = this.locators;
+    // by URL: only oarepo has an "Add sub-community" button in the community header
+    await this.page.goto(`/communities/${parentSlug}/subcommunities/new`);
+    await this.page.locator(communityDetailPage.subcommunityNameField).fill(name);
+    await this.page.locator(communityDetailPage.subcommunityIdentifierField).fill(slug);
+    await this.clickAndWaitForApi(
+      this.page.locator(communityDetailPage.subcommunitySubmitButton),
+      /^POST \/api\/communities\/[^/]+\/actions\/join-request$/
+    );
+  }
+
+  /**
+   * Requests that an existing community of the user joins a parent community.
+   * @param parentSlug Identifier of the parent community.
+   * @param slug Identifier of the community that joins.
+   */
+  async requestToJoinParent(parentSlug: string, slug: string): Promise<void> {
+    const { communityDetailPage } = this.locators;
+    await this.page.goto(`/communities/${parentSlug}/subcommunities/new`);
+    await this.page.locator(communityDetailPage.existingCommunityRadio).click();
+    const picker = this.page.locator(communityDetailPage.existingCommunityPicker);
+    await picker.locator("input.search").fill(slug);
+    await picker.locator('[role="option"]').filter({ hasText: slug }).click();
+    await this.clickAndWaitForApi(
+      this.page.locator(communityDetailPage.subcommunitySubmitButton),
+      /^POST \/api\/communities\/[^/]+\/actions\/join-request$/
+    );
+  }
+
+  /**
+   * Opens the parent's browse page and returns the subcommunity's card (use
+   * `toBeVisible`). The list is search based: reopen until the card is in.
+   * @param parentSlug Identifier of the parent community.
+   * @param slug Identifier of the subcommunity.
+   */
+  async showSubcommunity(parentSlug: string, slug: string): Promise<Locator> {
+    const card = this.page.locator(
+      this.locators.communityDetailPage.subcommunityCard(slug)
+    );
+    await expect(async () => {
+      await this.page.goto(`/communities/${parentSlug}/browse`);
+      await expect(card).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    return card;
+  }
+
+  /**
+   * A subcommunity in the parent's list of subcommunities (open it with
+   * `openPage(parentSlug, "browse/subcommunities")`; use `toBeVisible`).
+   * @param slug Identifier of the subcommunity.
+   */
+  subcommunityItem(slug: string): Locator {
+    return this.page.locator(this.locators.communityDetailPage.subcommunityItem(slug));
+  }
+
+  /**
+   * The "Part of <parent>" link in the header of the open subcommunity.
+   * @param parentSlug Identifier of the parent community.
+   */
+  parentCommunityLink(parentSlug: string): Locator {
+    return this.page.locator(
+      this.locators.communityDetailPage.parentCommunityLink(parentSlug)
+    );
   }
 
   // VERIFICATION ------------------------------------------------------

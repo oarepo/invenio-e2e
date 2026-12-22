@@ -622,6 +622,48 @@ export const locators = {
     resultsCount: (n: number) =>
       `.ui.divided.items:has(> .item:nth-child(${n})):not(:has(> .item:nth-child(${n + 1})))`,
 
+    // Subcommunities ----------------------------------
+
+    /** "Add sub-community" button in the header of a community that allows children. */
+    addSubcommunityButton:
+      'a.ui.button[href$="/subcommunities/new"]:has(> i.sitemap.icon)',
+
+    /** "Do you already have an existing community?" - Yes (the other option is No). */
+    existingCommunityRadio:
+      '.fields > .invenio-radio-field:first-child:has(input[name="metadata.hasCommunity"]) label',
+
+    /** Search dropdown of the user's communities, for joining with an existing one. */
+    existingCommunityPicker: 'div[name="metadata.community"]',
+
+    /** Name and identifier of a new subcommunity. */
+    subcommunityNameField: 'input[name="metadata.title"]',
+    subcommunityIdentifierField: 'input[name="metadata.slug"]',
+
+    /** Button that creates the subcommunity or sends the request to join. */
+    subcommunitySubmitButton:
+      "form.communities-creation button.positive:has(> i.plus.icon)",
+
+    /**
+     * The "Part of <parent>" link in the header of a subcommunity.
+     * @param slug Identifier of the parent community.
+     */
+    parentCommunityLink: (slug: string) =>
+      `.community-header a[href^="/communities/${slug}"]`,
+
+    /**
+     * A subcommunity's card on the parent's browse page (`/browse`).
+     * @param slug Identifier of the subcommunity.
+     */
+    subcommunityCard: (slug: string) =>
+      `#subcommunities-container a.ui.fluid.card[href^="/communities/${slug}"]`,
+
+    /**
+     * A subcommunity in the list of `/browse/subcommunities` (the desktop copy).
+     * @param slug Identifier of the subcommunity.
+     */
+    subcommunityItem: (slug: string) =>
+      `#communities-search .item.community-item.computer a.header[href*="/communities/${slug}/"]`,
+
     /** The current user's member visibility dropdown (options: public, hidden). */
     myVisibilityDropdown:
       'tbody tr:has(.ui.tiny.label.primary) td:nth-child(3) div[role="listbox"]',
