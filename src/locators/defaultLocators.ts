@@ -622,6 +622,33 @@ export const locators = {
     resultsCount: (n: number) =>
       `.ui.divided.items:has(> .item:nth-child(${n})):not(:has(> .item:nth-child(${n + 1})))`,
 
+    // Membership requests ----------------------------------
+
+    /** "Request Membership" button in the community header (a non-member, open policy). */
+    requestMembershipButton: 'button[name="request-membership"]',
+
+    /** The message field of the "Request Membership" dialog. */
+    membershipMessageField: '.ui.modal textarea[name="message"]',
+
+    /** The dialog's button that sends the request. */
+    membershipSubmitButton: ".ui.modal .actions button.positive.primary",
+
+    /**
+     * A request in Members → Membership Requests.
+     * @param name Full name of the user who asks.
+     */
+    membershipRequestRow: (name: string) =>
+      `tr.community-member-item:has(a:text-is("${name}"))`,
+
+    /**
+     * The accept or decline button of a `membershipRequestRow`.
+     * @param action Which button.
+     */
+    membershipRequestButton: (action: "accept" | "decline") =>
+      action === "accept"
+        ? "button.positive:has(> i.checkmark.icon)"
+        : "button.negative:has(> i.cancel.icon)",
+
     // Subcommunities ----------------------------------
 
     /** "Add sub-community" button in the header of a community that allows children. */

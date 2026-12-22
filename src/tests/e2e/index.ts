@@ -18,3 +18,4 @@ export { searchTests } from "./search";
 export { errorPagesTests } from "./errorPages";
 export { phase2Tests } from "./phase2";
 export { subcommunityTests } from "./subcommunities";
+export { membershipRequestTests } from "./membershipRequests";

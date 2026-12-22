@@ -10,6 +10,7 @@ export type CommunitySection =
   | "curation-policy"
   | "invitations"
   | "members"
+  | "membership-requests"
   | "requests"
   | "settings"
   | "settings/pages"
@@ -434,6 +435,59 @@ export class CommunityDetailPage extends BasePage {
     await this.page
       .locator(this.locators.communityDetailPage.viewAllVersionsSlider)
       .click();
+  }
+
+  // MEMBERSHIP REQUESTS -----------------------------------------------
+
+  /**
+   * Asks to join the open community ("Request Membership"); ends on the request's page.
+   * Needs `COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS` (set by `invenio-e2e-run-server`) and
+   * a community whose member policy is open.
+   * @param message Message to the community's managers.
+   */
+  async requestMembership(message: string): Promise<void> {
+    const { communityDetailPage } = this.locators;
+    await this.page.locator(communityDetailPage.requestMembershipButton).click();
+    await this.page.locator(communityDetailPage.membershipMessageField).fill(message);
+    await this.clickAndWaitForApi(
+      this.page.locator(communityDetailPage.membershipSubmitButton),
+      /^POST \/api\/communities\/[^/]+\/membership-requests$/
+    );
+    await this.page.waitForURL(/\/requests\/[^/]+$/);
+  }
+
+  /**
+   * A request in Members → Membership Requests (use `toBeVisible`).
+   * @param name Full name of the user who asks.
+   */
+  membershipRequestRow(name: string): Locator {
+    return this.page.locator(
+      this.locators.communityDetailPage.membershipRequestRow(name)
+    );
+  }
+
+  /**
+   * Accepts or declines a request in Members → Membership Requests.
+   * @param name Full name of the user who asks.
+   * @param action "accept" or "decline".
+   */
+  async decideMembershipRequest(
+    name: string,
+    action: "accept" | "decline"
+  ): Promise<void> {
+    const { communityDetailPage, myDashboardPage } = this.locators;
+    await this.membershipRequestRow(name)
+      .locator(communityDetailPage.membershipRequestButton(action))
+      .click();
+    // the confirmation dialog is invenio-requests', as in the dashboard
+    await this.clickAndWaitForApi(
+      this.page.locator(
+        action === "accept"
+          ? myDashboardPage.acceptConfirmButton
+          : myDashboardPage.declineConfirmButton
+      ),
+      new RegExp(`^POST /api/requests/[^/]+/actions/${action}$`)
+    );
   }
 
   // SUBCOMMUNITIES ----------------------------------------------------

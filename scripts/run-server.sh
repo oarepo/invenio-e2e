@@ -60,6 +60,8 @@ fi
 export INVENIO_RATELIMIT_ENABLED=${INVENIO_RATELIMIT_ENABLED:-False}
 # the FETCH file transfer test downloads from this domain
 export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS:-'["inveniordm.docs.cern.ch"]'}
+# the membership requests suite (off by default in InvenioRDM: no "Request membership")
+export INVENIO_COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS=${INVENIO_COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS:-True}
 
 # emails go to Mailpit, where the tests read them (e.g. a guest's access request link)
 if [ "${MAILPIT:-1}" = 1 ]; then

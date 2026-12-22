@@ -650,15 +650,11 @@ export class DepositPage extends BasePage {
       this.page.locator(uploadPage.fieldButton("metadata.rights", "Add standard"))
     );
     const search = this.page.locator(uploadPage.licenseSearch).first();
-    await search.fill(title);
-    // the dialog's first (unfiltered) page can answer after the search and replace its
-    // results: search again until the license is listed
-    const item = this.page.locator(uploadPage.licenseItem(title)).first();
-    await expect(async () => {
-      await search.press("Enter");
-      await expect(item).toBeVisible({ timeout: 3_000 });
-    }).toPass();
-    await item.click();
+    // as a phrase: the words match all 36 CC licenses, and the dialog may sort them by
+    // title (then the license is not on the first page)
+    await search.fill(`"${title}"`);
+    await search.press("Enter");
+    await this.page.locator(uploadPage.licenseItem(title)).first().click();
     await this.page.locator(uploadPage.modalButton("Add license")).click();
     await expect(this.page.locator(uploadPage.modal)).toHaveCount(0);
   }

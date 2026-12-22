@@ -167,9 +167,11 @@ parent-directory
 
    It also sets, as environment variables (export another value to override):
    `INVENIO_RATELIMIT_ENABLED=False` (the tests run in parallel from one IP address
-   and would hit the rate limits; never disable them on a production instance) and
+   and would hit the rate limits; never disable them on a production instance),
    `INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS='["inveniordm.docs.cern.ch"]'`
-   (for the FETCH file transfer test).
+   (for the FETCH file transfer test) and
+   `INVENIO_COMMUNITIES_ALLOW_MEMBERSHIP_REQUESTS=True` (off by default in InvenioRDM;
+   for the membership requests suite, which fails without it).
 
    It starts Mailpit for the emails, see "Emails" below (`MAILPIT=0` to skip it).
 

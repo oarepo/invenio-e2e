@@ -10,6 +10,7 @@ import {
   errorPagesTests,
   homepageTests,
   loginTests,
+  membershipRequestTests,
   newCommunityTests,
   recordAccessTests,
   recordLandingExtrasTests,
@@ -32,6 +33,7 @@ loginTests(test);
 newCommunityTests(test);
 administrationPageTests(test);
 communityMembersTests(test);
+membershipRequestTests(test);
 communityRolesTests(test);
 communityRequestsTests(test);
 communitySettingsTests(test);
