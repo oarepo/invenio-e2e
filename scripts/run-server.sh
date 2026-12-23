@@ -17,6 +17,8 @@
 # The Docker services (db, search, cache, mq) must be running: `invenio-cli services start`.
 # The repository's e2e/env.sh, if there is one, is sourced first (e.g. to set SSL_CERT).
 set -euo pipefail
+# resolve our own location before the cd below: pnpm 10 runs bin scripts with a relative $0
+lib=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 
 repo=${1:-}
 if [ -z "$repo" ]; then
@@ -70,7 +72,6 @@ export INVENIO_RECORDS_RESOURCES_FILES_ALLOWED_DOMAINS=${INVENIO_RECORDS_RESOURC
 
 # emails go to Mailpit, where the tests read them (e.g. a guest's access request link)
 if [ "${MAILPIT:-1}" = 1 ]; then
-  lib=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
   docker compose -f "$lib/docker/mailpit.yml" up -d --wait
   export INVENIO_MAIL_SERVER=${INVENIO_MAIL_SERVER:-127.0.0.1}
   export INVENIO_MAIL_PORT=${INVENIO_MAIL_PORT:-1025}
