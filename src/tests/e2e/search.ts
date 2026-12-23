@@ -5,20 +5,21 @@ import { currentModel } from "../../fixtures/model";
 import { FIXTURE_SEARCH_WORD } from "../../fixtures/seed";
 
 /**
- * The titles of the search fixture records (fixtures/records.yaml), oldest first.
+ * The titles of the search fixture records (fixtures/records.yaml), in the server's order.
  * @param api Any API context.
- * @returns The titles in creation order.
+ * @param sort Key of the sort option, e.g. "oldest".
+ * @returns The titles, sorted.
  */
-async function fixtureTitles(api: APIRequestContext) {
+async function fixtureTitles(api: APIRequestContext, sort: string) {
+  // the server's own order: the fixture records may be created within a millisecond,
+  // the precision of the indexed "created", and then tie in an order only it knows
   const response = await api.get(currentModel().apiBaseUrl, {
-    params: { q: FIXTURE_SEARCH_WORD },
+    params: { q: FIXTURE_SEARCH_WORD, sort },
   });
   const { hits } = (await response.json()) as {
-    hits: { hits: { created: string; metadata: { title: string } }[] };
+    hits: { hits: { metadata: { title: string } }[] };
   };
-  return hits.hits
-    .sort((a, b) => a.created.localeCompare(b.created))
-    .map((hit) => hit.metadata.title);
+  return hits.hits.map((hit) => hit.metadata.title);
 }
 
 /** A regular expression matching the texts in this order, anything in between. */
@@ -63,13 +64,13 @@ export function searchTests(test: InvenioTest) {
     //-----------------------------------------------------------------------------------
 
     test("Search - sort", async ({ api, searchPage, communitySearchPage }) => {
-      const titles = await fixtureTitles(api);
-
       // the sort dropdown of the search app (shared with the communities search page)
-      await communitySearchPage.selectSortOption("oldest");
-      await expect(searchPage.resultsList).toHaveText(inOrder(titles));
-      await communitySearchPage.selectSortOption("newest");
-      await expect(searchPage.resultsList).toHaveText(inOrder([...titles].reverse()));
+      for (const sort of ["oldest", "newest"]) {
+        await communitySearchPage.selectSortOption(sort);
+        await expect(searchPage.resultsList).toHaveText(
+          inOrder(await fixtureTitles(api, sort))
+        );
+      }
     });
 
     //-----------------------------------------------------------------------------------
