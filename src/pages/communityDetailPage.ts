@@ -606,10 +606,7 @@ export class CommunityDetailPage extends BasePage {
     await this.page.goto(`/communities/${parentSlug}/subcommunities/new`);
     await this.page.locator(communityDetailPage.subcommunityNameField).fill(name);
     await this.page.locator(communityDetailPage.subcommunityIdentifierField).fill(slug);
-    await this.clickAndWaitForApi(
-      this.page.locator(communityDetailPage.subcommunitySubmitButton),
-      /^POST \/api\/communities\/[^/]+\/actions\/join-request$/
-    );
+    await this.submitSubcommunityForm();
   }
 
   /**
@@ -624,10 +621,17 @@ export class CommunityDetailPage extends BasePage {
     const picker = this.page.locator(communityDetailPage.existingCommunityPicker);
     await picker.locator("input.search").fill(slug);
     await picker.locator('[role="option"]').filter({ hasText: slug }).click();
+    await this.submitSubcommunityForm();
+  }
+
+  private async submitSubcommunityForm(): Promise<void> {
     await this.clickAndWaitForApi(
-      this.page.locator(communityDetailPage.subcommunitySubmitButton),
+      this.page.locator(this.locators.communityDetailPage.subcommunitySubmitButton),
       /^POST \/api\/communities\/[^/]+\/actions\/join-request$/
     );
+    // the form then redirects to the request page: wait for it, or the redirect
+    // interrupts the caller's next page.goto
+    await this.page.waitForURL(/\/communities\/[^/]+\/requests\/[^/?#]+/);
   }
 
   /**

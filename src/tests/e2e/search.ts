@@ -35,7 +35,7 @@ export function searchTests(test: InvenioTest) {
     });
 
     test("Search - query, empty result", async ({ api, homePage, searchPage }) => {
-      for (const title of await fixtureTitles(api))
+      for (const title of await fixtureTitles(api, "newest"))
         await expect(searchPage.resultsList).toContainText(title);
 
       // a query without matches shows the "no matches" message, not a list
