@@ -1,4 +1,5 @@
-import { Locators } from "../locators";
+import { Locator } from "@playwright/test";
+
 import { BasePage } from "./basePage";
 
 /**
@@ -6,22 +7,14 @@ import { BasePage } from "./basePage";
  * Provides navigation, button actions, and verifications for dashboard content.
  */
 
-export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> {
+export class MyDashboardPage extends BasePage {
   // NAVIGATION ------------------------------------------------------------------------
-
-  /**
-   * Navigate to the "Communities" section from the dashboard.
-   */
-  async navigateToCommunities(): Promise<void> {
-    await this.page.locator(this.locators.myDashboardPage.communitiesLink).click();
-    await this.page.waitForLoadState("networkidle");
-  }
 
   /**
    * Navigate directly to the "My Dashboard" page.
    */
   async navigateToMyDashboard() {
-    await this.page.goto("/me");
+    await this.page.goto("/me/uploads");
   }
 
   /**
@@ -36,7 +29,6 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    */
   async navigateToFirstCommunity(): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.firstCommunityCard).click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -44,62 +36,31 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
    */
   async navigateToRequests(): Promise<void> {
     await this.page.locator(this.locators.myDashboardPage.requestsLink).click();
-    await this.page.waitForLoadState("networkidle");
+  }
+
+  /**
+   * Opens a tab of the dashboard, optionally searching in it with its search field.
+   * @param tab "uploads", "communities" or "requests".
+   * @param query Search query, typed into the tab's search field.
+   */
+  async openTab(
+    tab: "uploads" | "communities" | "requests",
+    query?: string
+  ): Promise<void> {
+    await this.page.goto(`/me/${tab}`);
+    if (query === undefined) return;
+    const field = this.visible(this.locators.myDashboardPage.searchField);
+    await field.fill(query);
+    await field.press("Enter");
+    await this.page.waitForURL(/[?&]q=/);
+  }
+
+  /** Shows the closed requests of the requests tab. */
+  async showClosedRequests(): Promise<void> {
+    await this.visible(this.locators.myDashboardPage.closedRequestsButton).click();
   }
 
   // BUTTONS ---------------------------------------------------------------------------
-
-  /**
-   * Clicks the edit button for the first record in the dashboard.
-   */
-  async clickEditButton() {
-    await this.page
-      .locator(this.locators.myDashboardPage.editFirstRecordButton)
-      .click();
-  }
-
-  /**
-   * Clicks the "Accept" button for a request at a given index.
-   * @param index Index of the request (default 0).
-   */
-  async clickAcceptButton(index = 0) {
-    await this.page.locator(this.locators.myDashboardPage.acceptButton(index)).click();
-  }
-
-  /**
-   * Clicks the "Decline" button for a request at a given index.
-   * @param index Index of the request (default 0).
-   */
-  async clickDeclineButton(index = 0) {
-    await this.page.locator(this.locators.myDashboardPage.declineButton(index)).click();
-  }
-
-  /**
-   * Checks if the "Decline" button is present for a request at a given index.
-   * @param index Index of the request (default 0).
-   * @returns True if present, false otherwise.
-   */
-  async isDeclineButtonPresent(index = 0): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.myDashboardPage.declineButton(index))
-        .count()) > 0
-    );
-  }
-
-  /**
-   * Confirms the accept action by clicking the confirmation button.
-   */
-  async clickAcceptButtonConfirm() {
-    await this.page.locator(this.locators.myDashboardPage.acceptConfirmButton).click();
-  }
-
-  /**
-   * Confirms the decline action by clicking the confirmation button.
-   */
-  async clickDeclineButtonConfirm() {
-    await this.page.locator(this.locators.myDashboardPage.declineConfirmButton).click();
-  }
 
   /**
    * Toggles the versions dropdown for a record.
@@ -108,89 +69,119 @@ export class MyDashboardPage<T extends Locators = Locators> extends BasePage<T> 
     await this.page.locator(this.locators.myDashboardPage.versionsToggle).click();
   }
 
-  async acceptRequestAtIndex(index: number): Promise<void> {
-    await this.page.locator(this.locators.myDashboardPage.acceptButton(index)).click();
-    await this.page.locator(this.locators.myDashboardPage.acceptConfirmButton).click();
-    await this.page.waitForLoadState("networkidle");
+  /**
+   * Accepts a request in the requests list.
+   * @param title Text in the request's title, e.g. the community's title.
+   */
+  async acceptRequest(title: string): Promise<void> {
+    await this.page
+      .locator(this.locators.myDashboardPage.requestItem(title))
+      .locator(this.locators.myDashboardPage.acceptButton)
+      .click();
+    await this.clickAndWaitForApi(
+      this.page.locator(this.locators.myDashboardPage.acceptConfirmButton),
+      /^POST \/api\/requests\/[^/]+\/actions\/accept$/
+    );
   }
 
-  async declineRequestAtIndex(index: number): Promise<void> {
-    await this.page.locator(this.locators.myDashboardPage.declineButton(index)).click();
-    await this.page.locator(this.locators.myDashboardPage.declineConfirmButton).click();
-    await this.page.waitForLoadState("networkidle");
+  /**
+   * Declines a request in the requests list.
+   * @param title Text in the request's title, e.g. the community's title.
+   */
+  async declineRequest(title: string): Promise<void> {
+    await this.page
+      .locator(this.locators.myDashboardPage.requestItem(title))
+      .locator(this.locators.myDashboardPage.declineButton)
+      .click();
+    await this.clickAndWaitForApi(
+      this.page.locator(this.locators.myDashboardPage.declineConfirmButton),
+      /^POST \/api\/requests\/[^/]+\/actions\/decline$/
+    );
+  }
+
+  // REQUEST DETAIL ----------------------------------------------------------------------
+
+  /**
+   * Opens a request's page.
+   * @param id Id of the request, e.g. from its API response.
+   */
+  async openRequest(id: string): Promise<void> {
+    await this.page.goto(`/me/requests/${id}`);
+  }
+
+  /**
+   * Posts a comment on the open request.
+   * @param text Plain text of the comment.
+   */
+  async commentOnRequest(text: string): Promise<void> {
+    const { myDashboardPage } = this.locators;
+    // typed, not filled: the comment button is enabled on key events
+    await this.page
+      .frameLocator(myDashboardPage.requestCommentEditor)
+      .locator("body")
+      .pressSequentially(text);
+    await this.clickAndWaitForApi(
+      this.page.locator(myDashboardPage.requestCommentButton),
+      /^POST \/api\/requests\/[^/]+\/comments$/
+    );
+  }
+
+  /**
+   * Declines or cancels the open request.
+   * @param action "decline" (the receiver) or "cancel" (the creator).
+   * @param comment Optional comment, posted with the action.
+   */
+  async closeRequest(action: "decline" | "cancel", comment?: string): Promise<void> {
+    const { myDashboardPage } = this.locators;
+    await this.page.locator(myDashboardPage.requestActionButton(action)).click();
+    if (comment)
+      await this.page
+        .frameLocator(myDashboardPage.requestActionEditor)
+        .locator("body")
+        .pressSequentially(comment);
+    // the request page reloads itself after an action (invenio-requests); a navigation
+    // started before that reload (e.g. as another user) never finishes loading
+    const reloaded = this.page.waitForEvent("load");
+    await this.clickAndWaitForApi(
+      this.page.locator(myDashboardPage.requestActionConfirmButton),
+      new RegExp(`^POST /api/requests/[^/]+/actions/${action}$`)
+    );
+    await reloaded;
+  }
+
+  /**
+   * A comment in the open request's timeline (use `toBeVisible`).
+   * @param text A part of the comment's text.
+   */
+  requestComment(text: string): Locator {
+    return this.page.locator(this.locators.myDashboardPage.requestComment(text));
   }
 
   // VERIFICATIONS -----------------------------------------------------------------------
 
   /**
-   * Verifies that a record with the given title is absent from the dashboard.
-   * @param recordTitle The title of the record to check.
-   * @returns True if absent, false otherwise.
+   * A request in the requests list (use `toBeVisible` / `toHaveCount(0)`).
+   * @param title Text in the request's title, e.g. the community's title.
    */
-  async verifyRecordIsAbsent(recordTitle: string): Promise<boolean> {
-    return (await this.page.locator(`text=${recordTitle}`).count()) === 0;
+  request(title: string): Locator {
+    return this.page.locator(this.locators.myDashboardPage.requestItem(title));
   }
 
   /**
-   * Checks if the "All Done" message is present on the dashboard.
-   * @returns True if the message is visible, false otherwise.
+   * A record in the dashboard list, by title (use `toBeVisible` / `toHaveCount(0)`).
+   * @param title Title as shown in the list.
    */
-  async isAllDoneMessagePresent(): Promise<boolean> {
-    return this.page.locator(this.locators.myDashboardPage.allDoneMessage).isVisible();
+  recordTitle(title: string): Locator {
+    return this.visible(this.locators.myDashboardPage.recordTitle(title));
   }
 
-  /**
-   * Checks if the "New Version Draft" label is present.
-   * @returns True if present, false otherwise.
-   */
-  async isNewVersionDraftLabelPresent(): Promise<boolean> {
-    try {
-      await this.page.waitForSelector(
-        this.locators.myDashboardPage.newVersionDraftLabel,
-        {
-          state: "visible",
-          timeout: 5000,
-        }
-      );
-      return true;
-    } catch {
-      return false;
-    }
+  /** The uploads list once loaded (check it before checking that a record is absent). */
+  get uploadsLoaded(): Locator {
+    return this.visible(this.locators.myDashboardPage.uploadsLoaded);
   }
 
-  /**
-   * Checks if a record title in the dashboard matches the given string.
-   * @param title The expected record title.
-   * @returns True if matching record is found, false otherwise.
-   */
-  async isRecordTitleMatching(title: string): Promise<boolean> {
-    const recordTitleLocator = this.page.locator(
-      this.locators.myDashboardPage.recordTitle(title)
-    );
-    return (await recordTitleLocator.count()) > 0;
-  }
-
-  async isAnyRecordVisible(): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.myDashboardPage.firstRecordDetail)
-        .count()) > 0
-    );
-  }
-
-  async getFirstRecordTitle(): Promise<string> {
-    const first = this.page
-      .locator(this.locators.myDashboardPage.firstRecordDetail)
-      .first();
-    const txt = await first.textContent();
-    return txt?.trim() ?? "";
-  }
-
-  async isRecordTitleAbsent(title: string): Promise<boolean> {
-    return (
-      (await this.page
-        .locator(this.locators.myDashboardPage.recordTitle(title))
-        .count()) === 0
-    );
+  /** The first record in the dashboard list. */
+  get firstRecord(): Locator {
+    return this.visible(this.locators.myDashboardPage.firstRecordDetail);
   }
 }

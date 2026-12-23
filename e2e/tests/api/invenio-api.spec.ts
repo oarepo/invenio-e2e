@@ -1,17 +1,16 @@
-import { test, recordsApiTests } from "@inveniosoftware/invenio-e2e";
+import { recordsApiTests, test } from "@inveniosoftware/invenio-e2e";
 
-// Run all API tests by calling the function with the test instance and other parameters
+import { models } from "../../models";
 
-recordsApiTests(test);
+// the records API tests, once per model
+for (const model of models) {
+  test.describe(model.name, () => {
+    test.use({ model });
+    recordsApiTests(test);
+  });
+}
 
 /*
- * To skip some tests inside the default test suite, you can use the `skipTests` method:
- * 
- *
- * test.skipTests(['Should display the homepage logo'], () => {
- *   // This will skip the test with the title 'Should display the homepage logo'
- *   homepageTests(test);
- *   loginTests(test);
- * })
- *  
+ * To skip some tests of a suite, list their titles in `grepInvert: skipTitles(...)`
+ * of playwright.config.ts (README "Choosing the tests").
  */

@@ -1,57 +1,55 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { authFile } from "../../fixtures/auth";
 
 export function administrationPageTests(test: InvenioTest) {
   test.describe("Administration Page Tests", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, config, loginPage }) => {
-      // Open application and log in as admin (to access the administration page)
-      await homePage.openPage();
-      await homePage.login({
-        username: config.adminEmail,
-        password: config.adminPassword,
-      });
-    });
+    test.use({ storageState: authFile("admin") });
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.afterEach(async ({ homePage, administrationPage, loginPage, services }) => {
-      if (await services.login.isUserLoggedIn()) {
-        // Clean up any banners that might have been created during the tests
-        await administrationPage.openPage();
-        await administrationPage.navigateToBannersSection();
-        await administrationPage.deleteAllBanners();
-        // Log out after each test
-        await homePage.openPage();
-        await homePage.logout();
+    // the banner created by the current test; other workers run the other tests of
+    // this group in parallel, so remove only this one (through the REST API)
+    let bannerMessage: string | undefined;
+    test.afterEach(async ({ apiAs }) => {
+      if (!bannerMessage) return;
+      const api = await apiAs("admin");
+      const res = await api.get("/api/banners/?size=100");
+      const { hits } = (await res.json()) as {
+        hits: { hits: { id: number; message: string }[] };
+      };
+      // the message is stored as HTML ("<p>E2E banner …</p>")
+      for (const banner of hits.hits.filter((b) =>
+        b.message.includes(bannerMessage!)
+      )) {
+        await api.delete(`/api/banners/${banner.id}`);
       }
+      bannerMessage = undefined;
     });
 
-    test("Access Administration page as admin", async ({ administrationPage }) => {
-      await administrationPage.openPage();
-    });
+    test(
+      "Access Administration page as admin",
+      { tag: "@readonly" },
+      async ({ administrationPage }) => {
+        await administrationPage.openPage();
+      }
+    );
 
-    test("Accessing Administration page as anonym should fail", async ({
-      homePage,
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      loginPage,
-      page,
-      locators,
-    }) => {
-      // Log out admin
-      await homePage.logout();
-      // Try to access administration page as anonymous user
-      await page.goto("/administration");
-      await page.waitForLoadState("networkidle");
-      await expect(
-        page.locator(locators.global.permisionRequiredMessage)
-      ).toBeVisible();
-    });
+    test(
+      "Accessing Administration page as anonym should fail",
+      { tag: "@readonly" },
+      async ({ loginAs, page, locators }) => {
+        await loginAs("anonymous");
+        // Try to access administration page as anonymous user
+        const response = await page.goto("/administration");
+        expect(response?.status()).toBe(403);
+        await expect(page.locator(locators.global.errorHeading)).toBeVisible();
+      }
+    );
 
     test("Create a new banner and validate it appears in the list and on site", async ({
       administrationPage,
     }) => {
-      const bannerMessage = `E2E banner ${Date.now()}`;
+      bannerMessage = `E2E banner ${Date.now()}-${test.info().parallelIndex}`;
       const bannerUrlPath = "/search";
 
       await administrationPage.openPage();

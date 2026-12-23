@@ -1,0 +1,35 @@
+# E2E communities with fixed slugs. Created by the system identity (no owner/members).
+# Treat them as read-only in tests; tests that modify communities create their own via the API.
+
+- slug: e2e-public
+  metadata:
+    title: E2E Public Community
+    description: Public community for e2e tests
+  access:
+    visibility: public
+    members_visibility: public
+    member_policy: open
+    record_submission_policy: open
+    review_policy: open
+
+- slug: e2e-restricted
+  metadata:
+    title: E2E Restricted Community
+    description: Restricted community for e2e tests
+  access:
+    visibility: restricted
+    members_visibility: restricted
+    member_policy: closed
+    record_submission_policy: closed
+    review_policy: closed
+
+- slug: e2e-review
+  metadata:
+    title: E2E Review Community
+    description: Community where every submission must be reviewed
+  access:
+    visibility: public
+    members_visibility: public
+    member_policy: open
+    record_submission_policy: open
+    review_policy: closed

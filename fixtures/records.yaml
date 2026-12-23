@@ -1,0 +1,77 @@
+# E2E read-only records: published, public, metadata-only, owned by the system user.
+# Titles are unique so tests can find the records by searching for them.
+
+- access:
+    record: public
+    files: public
+  files:
+    enabled: false
+  metadata:
+    title: "E2E fixture record: landing page"
+    description: Record used by the record landing page tests.
+    publication_date: "2024-01-01"
+    resource_type:
+      id: dataset
+    creators:
+      - person_or_org:
+          type: personal
+          family_name: Doe
+          given_name: Jane
+
+# Search tests: three records sharing the word "e2esearch" (and no other record), with
+# different resource types and access statuses. Their creation order is whatever Celery
+# makes of it; the sort test reads it from the API.
+- access:
+    record: public
+    files: public
+  files:
+    enabled: false
+  metadata:
+    title: "E2E fixture record: e2esearch image"
+    description: Record used by the search tests.
+    publication_date: "2024-01-01"
+    resource_type:
+      id: image
+    creators:
+      - person_or_org:
+          type: personal
+          family_name: Doe
+          given_name: Jane
+
+- access:
+    record: public
+    files: public
+  files:
+    enabled: false
+  metadata:
+    title: "E2E fixture record: e2esearch dataset"
+    description: Record used by the search tests.
+    publication_date: "2024-01-01"
+    resource_type:
+      id: dataset
+    creators:
+      - person_or_org:
+          type: personal
+          family_name: Doe
+          given_name: Jane
+
+- access:
+    record: public
+    files: restricted
+    embargo:
+      active: true
+      until: "2099-12-31"
+      reason: e2e
+  files:
+    enabled: false
+  metadata:
+    title: "E2E fixture record: e2esearch embargoed"
+    description: Record used by the search tests.
+    publication_date: "2024-01-01"
+    resource_type:
+      id: dataset
+    creators:
+      - person_or_org:
+          type: personal
+          family_name: Doe
+          given_name: Jane

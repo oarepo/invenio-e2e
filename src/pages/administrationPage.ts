@@ -1,12 +1,12 @@
-import { Locators } from "../locators";
+import { Locator } from "@playwright/test";
+
 import { BasePage } from "./basePage";
 
 /**
  * Page object representing the Administration page and its related functionality.
  * Provides methods for navigating, validating, and interacting with administration features like banners.
- * @template T - The locators type, defaults to Locators.
  */
-export class AdministrationPage<T extends Locators = Locators> extends BasePage<T> {
+export class AdministrationPage extends BasePage {
   // NAVIGATION -------------------------------------------------------------------------
 
   /**
@@ -15,7 +15,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
    */
   async openPage() {
     await this.page.goto("/administration");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -28,7 +27,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
       this.locators.administrationPage.bannersSectionLink
     );
     await bannersSectionLink.click();
-    await this.page.waitForLoadState("networkidle");
     const bannersSectionHeader = this.page.locator(
       this.locators.administrationPage.bannersSectionHeader
     );
@@ -44,7 +42,6 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
       this.locators.administrationPage.createBannerLink
     );
     await createBannerButton.click();
-    await this.page.waitForLoadState("networkidle");
     const bannerCreationHeader = this.page.locator(
       this.locators.administrationPage.createBannerHeader
     );
@@ -58,34 +55,30 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
    */
   async validatePageLoaded() {
     await super.validatePageLoaded();
-    const administrationBody = await this.page.waitForSelector(
-      this.locators.administrationPage.administrationBody
-    );
-    await administrationBody.waitForSelector(
-      this.locators.administrationPage.dashboardHeader
-    );
+    await this.page
+      .locator(this.locators.administrationPage.dashboardHeader)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
   }
 
   /**
-   * Validates that a banner with the specified message is present in the search results.
+   * Validates that a banner with the specified message is in the search results.
    * @param message The banner message to search for.
    */
   async validateBannerIsPresent(message: string) {
-    const isPresent = await this.isBannerInSearchTable(message);
-    this.expect(isPresent).toBeTruthy();
+    await this.expect(this.bannerRow(message)).toBeVisible();
   }
 
   /**
    * Validates that a banner is displayed on a specific site page.
-   * Navigates to the specified URL path and checks if the banner is visible.
    * @param message The banner message to look for.
    * @param urlPath The URL path to navigate to.
    */
   async validateBannerPresentOnSite(message: string, urlPath: string) {
     await this.page.goto(urlPath);
-    await this.page.waitForLoadState("networkidle");
     await super.validatePageLoaded();
-    this.expect(await this.isBannerPresentOnSite(message)).toBeTruthy();
+    await this.expect(this.bannerOnSite(message)).toBeVisible();
   }
 
   // BUTTONS -----------------------------------------------------------------------------
@@ -97,19 +90,7 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     const submitButton = this.page.locator(
       this.locators.administrationPage.createBannerSubmitButton
     );
-    await submitButton.click();
-  }
-
-  async deleteBannerById(id: string) {
-    const deleteButton = this.page
-      .locator(this.locators.administrationPage.searchBannerRowById(id))
-      .locator(this.locators.administrationPage.deleteBannerButton);
-    await deleteButton.click();
-    const confirmDeleteButton = this.page.locator(
-      this.locators.administrationPage.confirmDeleteBannerButton
-    );
-    await confirmDeleteButton.click();
-    await this.page.waitForLoadState("networkidle");
+    await this.clickAndWaitForApi(submitButton, /^POST \/api\/banners\/?$/);
   }
 
   // FIELDS ------------------------------------------------------------------------------
@@ -122,7 +103,7 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
     const messageFieldIframe = this.page.locator(
       this.locators.administrationPage.createBannerMessageInput
     );
-    const messageTextArea = messageFieldIframe.contentFrame().locator("body#tinymce");
+    const messageTextArea = messageFieldIframe.contentFrame().locator("body"); // TinyMCE or HugeRTE editor body;
     await messageTextArea.fill(message);
   }
 
@@ -140,48 +121,25 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
   // VERIFICATION ------------------------------------------------------------------------
 
   /**
-   * Checks if a banner with the specified message is visible in the search results table.
-   * @param message The banner message to search for.
-   * @returns A promise that resolves to true if the banner is visible, false otherwise.
+   * A banner's row in the search results table.
+   * @param message Text shown in the banner.
    */
-  async isBannerInSearchTable(message: string) {
-    const searchResults = this.page.locator(
-      this.locators.administrationPage.bannersSearchResultsSection
-    );
-    const bannerRow = searchResults.locator(
-      this.locators.administrationPage.searchBannerRow(message)
-    );
-    return bannerRow.isVisible();
+  bannerRow(message: string): Locator {
+    return this.page
+      .locator(this.locators.administrationPage.bannersSearchResultsSection)
+      .locator(this.locators.administrationPage.searchBannerRow(message))
+      .first();
   }
 
   /**
-   * Checks if a banner with the specified message is visible on the current site page.
-   * @param message The banner message to look for.
-   * @returns A promise that resolves to true if the banner is visible on the site, false otherwise.
+   * A banner shown on the site.
+   * @param message Text shown in the banner.
    */
-  async isBannerPresentOnSite(message: string) {
-    const bannerOnSite = this.page.locator(
-      this.locators.administrationPage.findBannerOnSite(message)
-    );
-    return bannerOnSite.isVisible();
-  }
-
-  /**
-   * Verfies that no banners are present in the search results.
-   * Checks for the empty results placeholder text.
-   */
-  async verifyNoBannersArePresent() {
-    const searchResults = this.page.locator(
-      this.locators.administrationPage.bannersSearchResultsSection
-    );
-    const emptyResults = searchResults.locator(
-      this.locators.administrationPage.bannersSearchResultsPlaceholderText
-    );
-    return emptyResults.isVisible({ timeout: 2000 });
+  bannerOnSite(message: string): Locator {
+    return this.visible(this.locators.administrationPage.findBannerOnSite(message));
   }
 
   async waitForSubmission() {
-    await this.page.waitForLoadState("networkidle");
     await this.expect(
       this.page.locator(this.locators.administrationPage.bannersSearchResultsSection)
     ).toBeVisible();
@@ -194,39 +152,5 @@ export class AdministrationPage<T extends Locators = Locators> extends BasePage<
 
   // FLOWS ------------------------------------------------------------------------------
 
-  async deleteAllBanners() {
-    const searchResults = this.page.locator(
-      this.locators.administrationPage.bannersSearchResultsSection
-    );
-    let hasBanners =
-      !(await this.verifyNoBannersArePresent()) &&
-      (await searchResults
-        .locator(this.locators.administrationPage.bannersSearchResultsRows)
-        .count()) > 0;
-    while (hasBanners) {
-      const bannerRow = searchResults
-        .locator(this.locators.administrationPage.bannersSearchResultsRows)
-        .first();
-      const bannerId = await bannerRow.locator('td[data-label="Id"] > a').innerText();
-      await this.deleteBannerById(bannerId);
-      await searchResults
-        .locator(this.locators.administrationPage.bannersSearchResultsLoader)
-        .waitFor({ state: "hidden" });
-      hasBanners =
-        !(await this.verifyNoBannersArePresent()) &&
-        (await searchResults
-          .locator(this.locators.administrationPage.bannersSearchResultsRows)
-          .count()) > 0;
-    }
-  }
-
   // HELPERS ----------------------------------------------------------------------------
-
-  async getBannerIdByMessage(message: string) {
-    const bannerRow = this.page.locator(
-      this.locators.administrationPage.searchBannerRow(message)
-    );
-    const bannerId = await bannerRow.locator('td[data-label="Id"] > a').innerText();
-    return bannerId;
-  }
 }

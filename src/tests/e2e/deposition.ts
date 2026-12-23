@@ -1,133 +1,115 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { expect } from "@playwright/test";
 
-import { FileObject, testConfig } from "../..";
+import { FileObject, appConfig } from "../..";
 import { InvenioTest } from "../../fixtures";
 
 export function depositionTests(test: InvenioTest) {
   test.describe("Deposition Tests", () => {
-    // User must be logged in before opening deposition page
-    test.beforeEach(async ({ loginPage, homePage }) => {
+    // a user in no community, so new uploads always show the same form (scripts/users.js)
+    test.use({ defaultUser: "depositor" });
+    // the default user is already logged in (stored session)
+    test.beforeEach(async ({ homePage }) => {
       await homePage.openPage();
-      const loggedInHomePage = await homePage.login();
-      expect(loggedInHomePage).toBe(homePage);
     });
 
     test("Create metadata-only record", async ({
       homePage,
       previewPage,
-      formService,
       depositionData,
     }) => {
-      console.log("Running metadata-only deposition test...");
-
-      // Navigate to 'New upload'
       const depositPage = await homePage.selectNewUpload();
-
-      // Fill the deposition form by following the provided steps and check for errors
-      const { filledData } = await formService.fillForm(
-        depositPage,
-        depositionData["metadataOnlyRecord"]
-      );
+      const form = depositionData.metadataOnlyRecord;
+      await depositPage.fillAndSave(form);
 
       expect(await depositPage.clickPreview()).toBe(previewPage);
-      await previewPage.verifyData(filledData);
+      await previewPage.verify(form);
     });
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Upload a file2", async ({ homePage, formService, depositionData }) => {
-      console.log("Running upload file test...");
-
-      // Navigate to 'New upload'
+    test("Metadata fields", async ({ homePage, previewPage, depositionData }) => {
+      // every optional field of the form, saved without errors and shown on the preview
       const depositPage = await homePage.selectNewUpload();
+      const form = depositionData.fullRecord;
+      await depositPage.fillAndSave(form);
 
-      // Fill the deposition form by following the provided steps and check for errors
-      const { filledData } = await formService.fillForm(
-        depositPage,
-        depositionData["recordWithFile"]
-      );
-
-      // Verify the file name is in the filled data
-      const uploadedFiles = filledData
-        .flat()
-        .filter((item) => typeof item === "string");
-      expect(uploadedFiles).toContain("Anon.jpg");
+      expect(await depositPage.clickPreview()).toBe(previewPage);
+      await previewPage.verify(form);
     });
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Upload a file", async ({
-      homePage,
-      previewPage,
-      formService,
-      depositionData,
-    }) => {
+    test("Upload a file2", async ({ homePage, depositionData }) => {
+      // the upload waits for the file to be listed; the save must show no errors
       const depositPage = await homePage.selectNewUpload();
-      await formService.fillForm(depositPage, depositionData["recordWithFile"]);
-
-      expect(await depositPage.clickPreview()).toBe(previewPage);
-
-      const expectedFile = depositionData["recordWithFile"].files[0];
-      await previewPage.verifyUploadedFile(expectedFile);
+      await depositPage.fillAndSave(depositionData.recordWithFile);
     });
 
-    test("Test multipart upload", async ({
+    //------------------------------------------------------------------------------------------------------
+
+    test("Upload a file", async ({ homePage, previewPage, depositionData }) => {
+      const depositPage = await homePage.selectNewUpload();
+      const form = depositionData.recordWithFile;
+      await depositPage.fillAndSave(form);
+
+      expect(await depositPage.clickPreview()).toBe(previewPage);
+      await previewPage.verify(form);
+    });
+
+    //------------------------------------------------------------------------------------------------------
+
+    test("Publish a record with a file", async ({
       homePage,
       previewPage,
-      formService,
       depositionData,
+      page,
     }) => {
       const depositPage = await homePage.selectNewUpload();
-      const formDataWithLargeFile = {
-        ...depositionData["recordWithFile"],
-        files: [
-          {
-            name: "largeFile.txt",
-            mimeType: "text/plain",
-            buffer: Buffer.alloc(
-              testConfig.s3DefaultBlockSize +
-                Math.ceil(testConfig.s3DefaultBlockSize / 10),
-              "a"
-            ),
-          } as FileObject,
-        ],
+      const form = depositionData.recordWithFile;
+      await depositPage.fill(form);
+      await depositPage.clickPublish();
+      await depositPage.confirmPublication();
+
+      // the published landing page (not the draft preview, `?preview=1`), which uses
+      // the preview's template: title, resource type, creators and the file
+      await expect(page).toHaveURL(/\/records\/[^/?]+$/);
+      await previewPage.verify(form);
+    });
+
+    //------------------------------------------------------------------------------------------------------
+
+    test("Test multipart upload", async ({ homePage, depositionData }) => {
+      const depositPage = await homePage.selectNewUpload();
+      const largeFile: FileObject = {
+        name: "largeFile.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.alloc(
+          appConfig.s3DefaultBlockSize + Math.ceil(appConfig.s3DefaultBlockSize / 10),
+          "a"
+        ),
       };
-      const { filledData } = await formService.fillForm(
-        depositPage,
-        formDataWithLargeFile
-      );
-
-      const expectedFile = formDataWithLargeFile.files[0].name;
-      // Verify the file name is in the filled data
-      const uploadedFiles = filledData
-        .flat()
-        .filter((item) => typeof item === "string");
-      expect(uploadedFiles).toContain(expectedFile);
+      await depositPage.fillAndSave({
+        ...depositionData.recordWithFile,
+        files: [largeFile],
+      });
     });
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Try to save an empty record", async ({
-      homePage,
-      previewPage,
-      formService,
-      depositionData,
-    }) => {
-      console.log("Running empty record deposition test...");
-
-      // Navigate to 'New upload'
+    test("Try to save an empty record", async ({ homePage, depositionData }) => {
       const depositPage = await homePage.selectNewUpload();
-
-      // Check for errors
-      await formService.fillForm(depositPage, depositionData["emptyRecord"]);
+      // checks the expected "Missing data for required field." errors
+      await depositPage.fillAndSave(depositionData.emptyRecord);
     });
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Save draft", async ({ homePage, previewPage }) => {
+    test("Save draft", async ({ homePage, previewPage, depositionData }) => {
       // Navigate to 'New upload'
       const depositPage = await homePage.selectNewUpload();
+
+      // Preview is only available for a valid draft
+      await depositPage.fillAndSave(depositionData.metadataOnlyRecord);
 
       // Click the "Save draft" button
       await depositPage.clickSave();
@@ -145,35 +127,35 @@ export function depositionTests(test: InvenioTest) {
 
     //------------------------------------------------------------------------------------------------------
 
-    test("Apply Embargo", async ({ homePage, depositPage, recordDetailPage }) => {
+    test("Apply Embargo", async ({
+      homePage,
+      depositPage,
+      recordDetailPage,
+      depositionData,
+    }) => {
       // Navigate to "New upload" (Deposit page)
-      const dp = await homePage.selectNewUpload();
+      await homePage.selectNewUpload();
 
-      // Fill minimum required metadata
-      await depositPage.fillTitle("Embargo record ${Date.now()}");
-      await depositPage.addCreator({ familyName: "Tester", givenName: "Embargo" });
-
-      // Resource type is usually required
-      await depositPage.selectResourceType("Dataset"); // change if your instance uses different label
+      await depositPage.fill(depositionData.minimalRecord);
 
       // Upload a file
       await depositPage.uploadFileAndConfirm("Anon.jpg");
 
       // Set record access to "Full record -> Restricted"
-      await depositPage.setFullRecordAccess("Restricted");
+      await depositPage.setFullRecordAccess("restricted");
 
       // Enable embargo and fill embargo fields
       await depositPage.enableEmbargo(true);
       await depositPage.setEmbargoUntilDateRelative({ days: 7 }); // e.g. +7 days
-      await depositPage.fillEmbargoReason("Automated embargo reason ${Date.now()}");
+      await depositPage.fillEmbargoReason(`Automated embargo reason ${Date.now()}`);
 
       // Publish the record and confirm
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 
       // Verify embargo status on the record landing page
-      expect(await recordDetailPage.isEmbargoedLabelPresent()).toBeTruthy();
-      expect(await recordDetailPage.isEmbargoedStatusSectionPresent()).toBeTruthy();
+      await expect(recordDetailPage.embargoedLabel).toBeVisible();
+      await expect(recordDetailPage.embargoedStatusSection).toBeVisible();
     });
   });
 }

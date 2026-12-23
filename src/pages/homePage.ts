@@ -1,4 +1,5 @@
-import { Locators } from "../locators";
+import { Locator } from "@playwright/test";
+
 import { BasePage } from "./basePage";
 import { DepositPage } from "./depositPage";
 import { SearchPage } from "./searchPage";
@@ -8,7 +9,7 @@ import { SearchPage } from "./searchPage";
  * Provides navigation, validation, and quick access to search or content creation.
  */
 
-export class HomePage<T extends Locators = Locators> extends BasePage<T> {
+export class HomePage extends BasePage {
   // NAVIGATION -------------------------------------------------------------------------
 
   /**
@@ -17,7 +18,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
    */
   async openPage(): Promise<void> {
     await this.page.goto("/");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -52,7 +52,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
   async submitSearch(): Promise<SearchPage> {
     const submitButton = this.page.locator(this.locators.homePage.searchButton);
     await submitButton.click();
-    await this.page.waitForLoadState("networkidle");
     const nextPage = this.availablePages.searchPage;
     await nextPage.validatePageLoaded();
     return nextPage;
@@ -65,17 +64,13 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
     const communitiesLink = this.page
       .locator(this.locators.header.communitiesLink)
       .first();
-    await communitiesLink.waitFor({ state: "visible", timeout: 10000 });
 
     await Promise.all([
-      this.page.waitForURL(/\/communities\/?(\?.*)?$/, { timeout: 15000 }),
+      this.page.waitForURL(/\/communities\/?(\?.*)?$/),
       communitiesLink.click(),
     ]);
 
-    await this.page.waitForSelector(this.locators.communitiesPage.pageTitle, {
-      state: "visible",
-      timeout: 15000,
-    });
+    await this.page.waitForSelector(this.locators.communitiesPage.pageTitle);
   }
 
   /**
@@ -84,7 +79,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
   async clickQuickCreateButton(): Promise<void> {
     const quickCreateBtn = this.page.locator(this.locators.homePage.quickCreateButton);
     await quickCreateBtn.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // FLOWS -------------------------------------------------------------------------------
@@ -108,7 +102,6 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
       this.locators.homePage.newCommunityMenuItem
     );
     await newCommunityItem.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   /**
@@ -117,19 +110,30 @@ export class HomePage<T extends Locators = Locators> extends BasePage<T> {
    */
   async selectNewUpload(): Promise<DepositPage> {
     await this.clickQuickCreateButton();
-    const newUploadItem = this.page.locator(this.locators.homePage.newUploadMenuItem);
-    await newUploadItem.waitFor({ state: "visible", timeout: 5000 });
+    const newUploadItem = this.page.locator(
+      this.locators.homePage.newUploadMenuItem(`${this.model.uiBaseUrl}/uploads/new`)
+    );
     await newUploadItem.click();
-    await this.page.waitForLoadState("networkidle");
 
-    const depositPage = new DepositPage({
-      page: this.page,
-      locators: this.locators,
-      availablePages: this.availablePages,
-      services: this.services,
-      expect: this.expect,
-    });
+    const depositPage = this.availablePages.depositPage;
     await depositPage.validatePageLoaded();
     return depositPage;
+  }
+
+  /**
+   * Steps through the featured communities carousel (one slide at a time) until the
+   * community's slide is shown.
+   * @param slug Community slug (identifier) of the featured community.
+   * @returns The community's link in the carousel (use `toBeVisible`).
+   */
+  async showFeaturedCommunity(slug: string): Promise<Locator> {
+    const { homePage } = this.locators;
+    const slide = this.page.locator(homePage.featuredCommunity(slug));
+    // ponytail: up to 20 featured communities; more need a page of their own
+    for (let i = 0; i < 20 && !(await slide.isVisible()); i++) {
+      await this.page.locator(homePage.featuredNextButton).click();
+      await slide.waitFor({ timeout: 1_000 }).catch(() => undefined);
+    }
+    return slide;
   }
 }

@@ -1,0 +1,32 @@
+# Static E2E test users. Credentials must match src/config/env.ts (or the
+# INVENIO_*_EMAIL / INVENIO_*_PASSWORD environment variables used by the tests).
+# `npx invenio-e2e-prepare-fixtures` adds one set of users per Playwright worker
+# (scripts/users.js) and writes the result to app_data/users.yaml.
+# Existing users are skipped by the loader, so changing a password here has no effect
+# on an already set-up instance.
+
+# default user of the API tests (UI tests use the per-worker users)
+- email: user@demo.org
+  password: "123456"
+  active: true
+  confirmed: true
+  full_name: E2E User
+
+- email: admin@demo.org
+  password: "123456"
+  active: true
+  confirmed: true
+  full_name: E2E Admin
+  roles:
+    - admin # created by `invenio-cli services setup` before fixtures are loaded
+  allow:
+    - superuser-access
+    - administration-access
+
+# used only by the login/logout tests, so that logging out can not invalidate
+# the sessions shared by other tests
+- email: login-test@demo.org
+  password: "123456"
+  active: true
+  confirmed: true
+  full_name: E2E Login Test

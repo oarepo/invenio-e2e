@@ -1,7 +1,12 @@
-import { Locators as BaseLocators } from '@inveniosoftware/invenio-e2e';
+import type { LocatorOverrides } from '@inveniosoftware/invenio-e2e';
 
-// in this file, extend or overwrite the default locators to suit your UI
+// Change the default locators to suit your UI, or add your own.
+// New locators must also be declared, see the invenio-e2e README ("Locators"):
+//
+// declare module '@inveniosoftware/invenio-e2e' {
+//   interface UploadPageLocators {
+//     tab: (name: string) => string;
+//   }
+// }
 
-export const locators = {
-}
-export type Locators = BaseLocators & typeof locators;
+export const locators: LocatorOverrides = {};

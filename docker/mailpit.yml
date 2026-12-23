@@ -1,0 +1,11 @@
+# Mailpit catches the emails the tested server sends (README "Emails"): SMTP on 1025,
+# web UI and API on 8025. Its own compose project, so the repository's services stay
+# as they are. Started by `invenio-e2e-run-server` (MAILPIT=0 to skip it); stop it with
+#   docker compose -f <this file> down
+name: invenio-e2e
+services:
+  mailpit:
+    image: axllent/mailpit:v1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"

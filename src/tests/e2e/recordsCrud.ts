@@ -1,25 +1,25 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createRecord } from "../../fixtures/seed";
 
 export function recordsCrudTests(test: InvenioTest) {
   test.describe("Records – CRUD", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
-    test("Bulk File Upload", async ({ homePage, depositPage, myDashboardPage }) => {
+    // a user in no community, so new uploads always show the same form (scripts/users.js)
+    test.use({ defaultUser: "depositor" });
+    test("Bulk File Upload", async ({
+      homePage,
+      depositPage,
+      myDashboardPage,
+      depositionData,
+    }) => {
       const fileCount = 7;
 
       // New upload
+      await homePage.openPage();
       await homePage.selectNewUpload();
 
-      // Minimal required metadata (adjust if your instance requires more)
-      await depositPage.fillTitle(`Bulk upload ${Date.now()}`);
-      await depositPage.addCreator({ familyName: "Bulk", givenName: "Tester" });
-      await depositPage.selectResourceType("Image");
+      await depositPage.fill(depositionData.minimalRecord);
 
       // Upload multiple files
       for (let i = 0; i < fileCount; i++) {
@@ -32,13 +32,14 @@ export function recordsCrudTests(test: InvenioTest) {
 
       // Go to dashboard and verify record exists (basic smoke)
       await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isAnyRecordVisible()).toBeTruthy();
+      await expect(myDashboardPage.firstRecord).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
 
     test("Form Validation", async ({ homePage, depositPage }) => {
       // New upload
+      await homePage.openPage();
       await homePage.selectNewUpload();
 
       // Upload a file only (no metadata)
@@ -49,17 +50,16 @@ export function recordsCrudTests(test: InvenioTest) {
       await depositPage.confirmPublicationIfPresent();
 
       // Verify validation errors are displayed
-      expect(await depositPage.hasValidationErrors()).toBeTruthy();
+      await expect(depositPage.validationErrors).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Edit Record", async ({ myDashboardPage, recordDetailPage, depositPage }) => {
-      // Navigate to dashboard and open first record
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Edit Record", async ({ api, page, recordDetailPage, depositPage }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
 
       // Edit
+      await recordDetailPage.openPage(record.id);
       await recordDetailPage.clickEdit();
 
       const newTitle = `Edited title ${Date.now()}`;
@@ -68,31 +68,59 @@ export function recordsCrudTests(test: InvenioTest) {
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 
-      // Verify title on landing page
-      const actualTitle = await recordDetailPage.getRecordTitle();
-      expect(actualTitle).toContain("Edited title");
+      // the same record (no new version) with the new title, and its file
+      await expect(page).toHaveURL(new RegExp(`/records/${record.id}(\\?|$)`));
+      expect(await recordDetailPage.getRecordTitle()).toBe(newTitle);
+      await expect(recordDetailPage.versionV1HeaderLabel).toBeVisible();
+      await expect(recordDetailPage.fileRow("Anon.jpg")).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Delete Record", async ({
-      myDashboardPage,
+    test("New version with the previous files", async ({
+      api,
       recordDetailPage,
       depositPage,
     }) => {
-      // Navigate to dashboard and open first record
-      await myDashboardPage.navigateToMyDashboard();
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
 
-      const titleBefore = await myDashboardPage.getFirstRecordTitle();
-      await myDashboardPage.firstRecordDetail();
+      await recordDetailPage.openPage(record.id);
+      await recordDetailPage.clickNewVersion();
 
-      // Edit -> delete in deposit UI
-      await recordDetailPage.clickEdit();
+      // the new version starts without files: import them, change the metadata
+      await depositPage.importPreviousFiles();
+      await expect(depositPage.uploadedFile("Anon.jpg")).toBeVisible();
+      const newTitle = `${record.title} v2`;
+      await depositPage.fillTitle(newTitle);
+
+      await depositPage.clickPublish();
+      await depositPage.confirmPublication();
+
+      // the new version: its title and the imported file
+      await expect(recordDetailPage.versionV2ActiveLabel).toBeVisible();
+      expect(await recordDetailPage.getRecordTitle()).toBe(newTitle);
+      await expect(recordDetailPage.fileRow("Anon.jpg")).toBeVisible();
+
+      // the first version is unchanged
+      await recordDetailPage.clickVersionV1();
+      await expect(recordDetailPage.versionV1HeaderLabel).toBeVisible();
+      expect(await recordDetailPage.getRecordTitle()).toBe(record.title);
+      await expect(recordDetailPage.fileRow("Anon.jpg")).toBeVisible();
+    });
+
+    //-----------------------------------------------------------------------------------
+
+    test("Delete Record", async ({ api, myDashboardPage, depositPage }) => {
+      // only drafts can be deleted from the deposit form
+      const draft = await createRecord(api, { publish: false });
+
+      await depositPage.openDraft(draft.id);
       await depositPage.deleteRecord();
 
       // Verify record is gone from dashboard list
       await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isRecordTitleAbsent(titleBefore)).toBeTruthy();
+      await expect(myDashboardPage.uploadsLoaded).toBeVisible();
+      await expect(myDashboardPage.recordTitle(draft.title)).toHaveCount(0);
     });
   });
 }

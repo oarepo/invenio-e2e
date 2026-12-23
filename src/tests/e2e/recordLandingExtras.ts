@@ -1,45 +1,47 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { FIXTURE_RECORD, createRecord, findRecordByTitle } from "../../fixtures/seed";
 
-export function recordLandingExtrasTests(test: InvenioTest) {
+/**
+ * Record landing page tests: citation, export, files.
+ * @param test The Playwright test fixture enhanced by `InvenioTest`.
+ * @param options Repository-specific data.
+ * @param options.exportFormats Keys of the export formats the Export test downloads.
+ */
+export function recordLandingExtrasTests(
+  test: InvenioTest,
+  { exportFormats = ["dcat-ap", "json-ld", "json", "datacite-json"] } = {}
+) {
   test.describe("Record Landing Page – Extras", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
-    test("Citation", async ({ myDashboardPage, recordDetailPage }) => {
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Citation", { tag: "@readonly" }, async ({ api, recordDetailPage }) => {
+      const record = await findRecordByTitle(api, FIXTURE_RECORD);
+      await recordDetailPage.openPage(record.id);
 
       // Harvard
-      await recordDetailPage.selectCitationStyle("Harvard");
-      expect(await recordDetailPage.getSelectedStyle()).toBe("Harvard");
+      await recordDetailPage.selectCitationStyle("harvard-cite-them-right");
+      expect(await recordDetailPage.getSelectedStyle()).toBe("harvard-cite-them-right");
       const citationHarvard = await recordDetailPage.getCitationText();
-      expect(citationHarvard).toMatch(/^[a-zA-Z]+[.,]?\s*\(\d{4}\)/);
+      expect(citationHarvard).toMatch(/^[\w ,.]+\(\d{4}\)/);
 
       // APA
-      await recordDetailPage.selectCitationStyle("APA");
-      expect(await recordDetailPage.getSelectedStyle()).toBe("APA");
+      await recordDetailPage.selectCitationStyle("apa");
+      expect(await recordDetailPage.getSelectedStyle()).toBe("apa");
       const citationApa = await recordDetailPage.getCitationText();
       expect(citationApa).toMatch(/^\w+.*\(\d{4}/);
 
       // IEEE
-      await recordDetailPage.selectCitationStyle("IEEE");
-      expect(await recordDetailPage.getSelectedStyle()).toBe("IEEE");
+      await recordDetailPage.selectCitationStyle("ieee");
+      expect(await recordDetailPage.getSelectedStyle()).toBe("ieee");
       const citationIeee = await recordDetailPage.getCitationText();
       expect(citationIeee).toMatch(/\[\d+\]/);
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Export", async ({ myDashboardPage, recordDetailPage, page }) => {
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
-
-      const exportFormats = ["DCAT", "JSON-LD", "JSON", "DataCite JSON"];
+    test("Export", { tag: "@readonly" }, async ({ api, recordDetailPage, page }) => {
+      const record = await findRecordByTitle(api, FIXTURE_RECORD);
+      await recordDetailPage.openPage(record.id);
 
       for (const format of exportFormats) {
         await recordDetailPage.selectFileFormat(format);
@@ -56,16 +58,16 @@ export function recordLandingExtrasTests(test: InvenioTest) {
 
     //-----------------------------------------------------------------------------------
 
-    test("Files", async ({ myDashboardPage, recordDetailPage }) => {
-      await myDashboardPage.navigateToMyDashboard();
-      await myDashboardPage.firstRecordDetail();
+    test("Files", async ({ api, recordDetailPage }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
+      await recordDetailPage.openPage(record.id);
 
       await recordDetailPage.clickDownload();
       await recordDetailPage.clickDownloadAll();
       await recordDetailPage.clickPreview();
 
-      expect(await recordDetailPage.isPreviewContainerVisible()).toBeTruthy();
-      expect(await recordDetailPage.isPreviewIframeInsideContainer()).toBeTruthy();
+      await expect(recordDetailPage.filesPreviewContainer).toBeVisible();
+      await expect(recordDetailPage.filesPreviewIframe).toBeVisible();
     });
   });
 }

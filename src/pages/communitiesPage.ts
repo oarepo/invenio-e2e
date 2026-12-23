@@ -1,6 +1,5 @@
-import { expect } from "@playwright/test";
+import { Locator, expect } from "@playwright/test";
 
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -8,7 +7,7 @@ import { BasePage } from "./basePage";
  * Provides methods to navigate, search, and verify communities.
  */
 
-export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> {
+export class CommunitiesPage extends BasePage {
   // NAVIGATION ------------------------------------------------------------------------
 
   /**
@@ -16,32 +15,15 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
    * Waits until the community card and the records tab are visible.
    */
   async navigateToFirstCommunity(): Promise<void> {
-    console.log("Navigating to the first Community detail...");
-
     const firstCommunity = this.page.locator(
       this.locators.communitiesPage.firstCommunityCard
     );
 
-    await firstCommunity.first().waitFor({ state: "visible" });
     await firstCommunity.first().click();
 
     await this.page.waitForSelector(this.locators.communitiesPage.recordsTab, {
       state: "visible",
     });
-  }
-
-  /**
-   * Opens a community detail page by clicking the community name link.
-   */
-  async openCommunityByName(name: string): Promise<void> {
-    const link = this.page
-      .locator(this.locators.communitiesPage.communityNameLink)
-      .filter({
-        hasText: name,
-      });
-
-    await link.first().waitFor({ state: "visible" });
-    await link.first().click();
   }
 
   /**
@@ -56,24 +38,7 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Waits until a community with the given name appears in the list.
-   * @param name Community name to wait for.
-   * @param timeoutMs Max time to wait (default 30s).
-   */
-  async waitForCommunityVisible(
-    name: string,
-    timeoutMs: number = 30000
-  ): Promise<void> {
-    const match = this.page
-      .locator(this.locators.communitiesPage.communityNameLink)
-      .filter({ hasText: name })
-      .first();
-
-    await expect(match).toBeVisible({ timeout: timeoutMs });
-  }
-
-  /**
-   * Refreshes the page and waits until a community with the given name appears in the list.
+   * Waits until a community with the given name appears in the list (searches for it if needed).
    */
   async refreshAndWaitForCommunity(
     name: string,
@@ -90,15 +55,34 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
       await expect(match).toBeVisible({ timeout: Math.min(5000, timeoutMs) });
       return;
     } catch {
-      await this.page.reload({ waitUntil: "domcontentloaded" });
-      await this.waitForListLoaded(timeoutMs);
-      await expect(
-        this.page
-          .locator(this.locators.communitiesPage.communityNameLink)
-          .filter({ hasText: name })
-          .first()
-      ).toBeVisible({ timeout: timeoutMs });
+      // not on the first page (e.g. communities created in parallel): search for it
+      // (re-open until it is indexed; a "phrase" query misses names with numbers)
+      await expect(async () => {
+        await this.page.goto(`/communities-search?q=${encodeURIComponent(name)}`);
+        await expect(
+          this.page
+            .locator(this.locators.communitySearchPage.resultTitle)
+            .filter({ hasText: name })
+            .first()
+        ).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: timeoutMs });
     }
+  }
+
+  /**
+   * Opens the communities front page and returns the card of the community in its
+   * "New communities" list. The list is search based: reopen until the card is in.
+   * @param slug Community slug (identifier).
+   */
+  async showNewCommunity(slug: string): Promise<Locator> {
+    const card = this.page.locator(
+      this.locators.communitiesPage.newCommunityCard(slug)
+    );
+    await expect(async () => {
+      await this.page.goto("/communities");
+      await expect(card).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    return card;
   }
 
   // FIELDS ------------------------------------------------------------------------------
@@ -121,7 +105,6 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   async submitSearch(): Promise<void> {
     const submitButton = this.page.locator(this.locators.communitiesPage.searchButton);
     await submitButton.click();
-    await this.page.waitForLoadState("networkidle");
   }
 
   // FLOWS -------------------------------------------------------------------------------
@@ -151,19 +134,11 @@ export class CommunitiesPage<T extends Locators = Locators> extends BasePage<T> 
   }
 
   /**
-   * Returns the visible name of the first community in the list.
-   * Useful for comparisons between logged-in and logged-out state.
-   */
-  async getFirstCommunityNameText(): Promise<string> {
-    return await this.getFirstText(this.locators.communitiesPage.communityNameLink);
-  }
-
-  /**
    * Verify that the community is not present in the list.
    * @param name Name of the community expected to be absent.
    */
   async verifyCommunityNotPresent(name: string) {
-    const locator = this.page.locator(`.community-list .community-item`, {
+    const locator = this.page.locator(this.locators.communitiesPage.communityItem, {
       hasText: name,
     });
     await expect(locator).toHaveCount(0);

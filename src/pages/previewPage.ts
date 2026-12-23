@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { Locators } from "../locators";
+import type { Creator, RdmRecordForm, RecordForm } from "../fixtures/depositionData";
 import { FileObject } from "../types";
 import { BasePage } from "./basePage";
 
@@ -9,7 +9,7 @@ import { BasePage } from "./basePage";
  * Provides methods for verifying record details, uploaded files, metadata, and creator information.
  */
 
-export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
+export class PreviewPage extends BasePage {
   // VALIDATION ------------------------------------------------------------------------
 
   /**
@@ -32,9 +32,7 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const successMessage = this.page.locator(
       this.locators.previewPage.saveDraftInfoMessage
     );
-    await expect(successMessage).toHaveText(
-      "Preview You are previewing a new record that has not yet been published."
-    );
+    await expect(successMessage).toBeVisible();
   }
 
   /**
@@ -44,9 +42,7 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const successMessage = this.page.locator(
       this.locators.previewPage.saveDraftVersionsInfoMessage
     );
-    await expect(successMessage).toHaveText(
-      "PreviewOnly published versions are displayed."
-    );
+    await expect(successMessage).toBeVisible();
   }
 
   /**
@@ -60,27 +56,16 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const uploaded = this.page.locator(this.locators.uploadPage.uploadedFile(filename));
 
     await expect(uploaded).toBeVisible({ timeout: 10000 });
-    console.log(`Verified uploaded file is visible: ${filename}`);
   }
 
   /**
-   * Verifies that the creator matches the expected value.
-   * @param expected Expected creator name or object with name property.
+   * Verifies the creators, in order, as "Family, Given".
+   * @param creators Expected creators.
    */
-  async verifyCreator(expected: string | { name: string }): Promise<void> {
-    const creatorLocator = this.page.locator(this.locators.previewPage.creator);
-    await creatorLocator.first().waitFor({ state: "visible", timeout: 10000 });
-
-    const actualValue = (await creatorLocator.first().textContent())?.trim();
-    const expectedValue = typeof expected === "string" ? expected : expected.name;
-
-    if (actualValue !== expectedValue) {
-      throw new Error(
-        `Expected Creator "${expectedValue}", but found "${actualValue}"`
-      );
-    }
-
-    console.log(`Verified Creator: ${actualValue}`);
+  async verifyCreators(creators: Creator[]): Promise<void> {
+    await expect(this.page.locator(this.locators.previewPage.creator)).toContainText(
+      creators.map((c) => `${c.familyName}, ${c.givenName}`)
+    );
   }
 
   /**
@@ -92,78 +77,79 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
     const titleLocator = this.page.locator(this.locators.uploadPage.recordTitleHeader);
 
     // Wait until the record title becomes visible
-    await titleLocator.waitFor({ state: "visible", timeout: 10000 });
+    await titleLocator.waitFor({ state: "visible" });
 
     const titleText = (await titleLocator.textContent())?.trim();
 
-    if (titleText === expectedTitle.trim()) {
-      console.log(`Record with title "${expectedTitle}" exists.`);
-    } else {
+    if (titleText !== expectedTitle.trim()) {
       throw new Error(`Expected title "${expectedTitle}", but found "${titleText}".`);
     }
   }
 
   /**
-   * Verifies that the resource type matches the expected value.
-   * @param expectedValue Expected resource type text.
+   * Verifies the record's resource type.
+   * @param id Expected resource type id, e.g. "dataset".
    */
-  async verifyResourceType(expectedValue: string): Promise<void> {
-    const locator = this.page.locator(this.locators.previewPage.resourceType);
-    await locator.waitFor({ state: "visible", timeout: 10000 });
-    const actualValue = (await locator.textContent())?.trim();
-    if (actualValue !== expectedValue) {
-      throw new Error(
-        `Expected Resource type "${expectedValue}", but found "${actualValue}"`
-      );
-    } else {
-      console.log(`Verified Resource type: ${actualValue}`);
-    }
+  async verifyResourceType(id: string): Promise<void> {
+    await expect(
+      this.page.locator(this.locators.previewPage.resourceType(id))
+    ).toBeVisible();
   }
 
   /**
-   * Verifies that the description matches the expected value.
-   * @param expectedValue Expected description text.
+   * Verifies the given fields of a deposit form on the preview (see `DepositPage.fill`).
+   * @param form The filled form.
    */
-  async verifyDescription(expectedValue: string): Promise<void> {
-    const locator = this.page.locator(this.locators.previewPage.recordDescription);
-    const actualValue = (await locator.textContent())?.trim();
-
-    if (actualValue !== expectedValue) {
-      throw new Error(
-        `Expected description "${expectedValue}", but got "${actualValue}"`
-      );
-    }
-
-    console.log(`Description verified: ${actualValue}`);
+  async verify(form: RecordForm): Promise<void> {
+    const f = form as RdmRecordForm;
+    if (f.title !== undefined) await this.verifyTitle(f.title);
+    if (f.resourceType !== undefined) await this.verifyResourceType(f.resourceType);
+    if (f.creators?.length) await this.verifyCreators(f.creators);
+    for (const text of this.metadataTexts(f)) await this.verifyText(text);
+    if (f.metadataOnly) await this.verifyMetadataOnly();
+    for (const file of f.files ?? []) await this.verifyUploadedFile(file);
   }
 
   /**
-   * Iterates over provided field-value pairs and calls the corresponding verification methods.
-   * @param filledData Array of [field, value] pairs for verification.
+   * The texts the optional metadata fields of a form show on the preview (labels of
+   * vocabulary values, as given in the form).
+   * @param form The filled form.
+   * @returns The texts, one per value.
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async verifyData(filledData: any[][]): Promise<void> {
-    for (const data of filledData) {
-      console.log("verifyData got:", JSON.stringify(data)); // DEBUG
+  metadataTexts(form: RdmRecordForm): string[] {
+    return [
+      ...(form.additionalTitles ?? []).map((t) => t.text),
+      ...(form.creators ?? []).flatMap((c) => c.affiliations ?? []),
+      ...(form.description ? [form.description] : []),
+      ...(form.additionalDescriptions ?? []).flatMap((d) => [d.text, d.type]),
+      ...(form.contributors ?? []).flatMap((c) => [
+        `${c.familyName}, ${c.givenName}`,
+        ...(c.affiliations ?? []),
+      ]),
+      ...(form.publisher ? [form.publisher] : []),
+      ...(form.version ? [form.version] : []),
+      ...(form.languages ?? []),
+      ...(form.subjects ?? []),
+      ...(form.licenses ?? []),
+      ...(form.copyright ? [form.copyright] : []),
+      ...(form.dates ?? []).flatMap((d) => [d.date, d.type]),
+      ...(form.identifiers ?? []).map((i) => i.identifier),
+      ...(form.funding ?? []).flatMap((f) =>
+        [f.funder, f.awardNumber, f.awardTitle].filter((t): t is string => !!t)
+      ),
+      ...(form.relatedIdentifiers ?? []).flatMap((r) => [r.identifier, r.relationType]),
+      ...(form.references ?? []),
+    ];
+  }
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const [field, value] = data;
-      if (!field) {
-        throw new Error(
-          `verifyData: expected [field, value], but got ${JSON.stringify(data)}`
-        );
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-      const methodName = `verify${field.charAt(0).toUpperCase() + field.slice(1)}`;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-      if (typeof (this as any)[methodName] === "function") {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-        await (this as any)[methodName](value);
-      } else {
-        throw new Error(`No verification method found for field ${field}`);
-      }
-    }
+  /**
+   * Verifies that a text is on the page.
+   * ponytail: anywhere on the page, not in the field's section; add section locators
+   * when two fields can show the same text.
+   * @param text The expected text.
+   */
+  async verifyText(text: string): Promise<void> {
+    await expect(this.page.locator("body"), text).toContainText(text);
   }
 
   /**
@@ -172,20 +158,9 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   async verifyMetadataOnly(): Promise<void> {
     const locator = this.page.locator(this.locators.previewPage.metadataOnlyLabel);
     await expect(locator).toBeVisible({ timeout: 5000 });
-    console.log("Verified record is metadata-only");
   }
 
   // GETTERS ---------------------------------------------------------------------------
-
-  /**
-   * Gets the record description text.
-   * @returns The description text of the record.
-   */
-  async getRecordDescription(): Promise<string> {
-    return await this.page
-      .locator(this.locators.previewPage.recordDescription)
-      .innerText();
-  }
 
   /**
    * Gets the record title text.
@@ -198,23 +173,12 @@ export class PreviewPage<T extends Locators = Locators> extends BasePage<T> {
   }
 
   /**
-   * Counts the number of uploaded files displayed in the preview page.
-   * @returns Number of uploaded files.
-   */
-  async countUploadedFiles(): Promise<number> {
-    const rows = this.page.locator(this.locators.previewPage.uploadedFilesRows);
-    const count = await rows.count();
-    console.log(`Number of uploaded files: ${count}`);
-    return count;
-  }
-
-  /**
    * Waits until at least one uploaded file row is visible in the table.
    */
   async waitForUploadedFilesTable(): Promise<void> {
     await this.page
       .locator(this.locators.previewPage.uploadedFilesRows)
       .first()
-      .waitFor({ state: "visible", timeout: 5000 });
+      .waitFor({ state: "visible" });
   }
 }

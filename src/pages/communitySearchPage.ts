@@ -1,4 +1,5 @@
-import { Locators } from "../locators";
+import { Locator } from "@playwright/test";
+
 import { BasePage } from "./basePage";
 
 /**
@@ -6,36 +7,69 @@ import { BasePage } from "./basePage";
  * Provides methods to interact with sorting and verify selected options.
  */
 
-export class CommunitySearchPage<T extends Locators = Locators> extends BasePage<T> {
+export class CommunitySearchPage extends BasePage {
+  /**
+   * Opens the communities search with a query.
+   * @param query Search query, e.g. `slug:(a OR b)`.
+   */
+  async search(query: string): Promise<void> {
+    await this.page.goto(`/communities-search?q=${encodeURIComponent(query)}`);
+  }
+
+  /**
+   * A community in the search results.
+   * @param title Title of the community, as shown in the results.
+   */
+  result(title: string): Locator {
+    return this.page
+      .locator(this.locators.communitySearchPage.resultTitle)
+      .filter({ hasText: title });
+  }
+
+  /** The titles of the results, in their order. */
+  get results(): Locator {
+    return this.page.locator(this.locators.communitySearchPage.resultTitle);
+  }
+
   // NAVIGATION -------------------------------------------------------------------------
 
   /**
-   * Selects an option from the 'Sort by' dropdown menu.
-   * @param option The option to select ('Newest', 'Oldest', 'Best match').
+   * Toggles a facet checkbox, e.g. the visibility "restricted".
+   * @param key The facet value.
    */
-  async selectSortOption(option: string): Promise<void> {
-    const dropdown = this.page.locator(this.locators.communitySearchPage.sortDropdown);
-    await dropdown.click();
+  async toggleFilterCheckbox(key: string): Promise<void> {
+    await this.page
+      .locator(this.locators.communitySearchPage.filterCheckbox(key))
+      .click();
+  }
 
-    const optionLocator = this.page.locator(
-      this.locators.communitySearchPage.sortOption(option)
-    );
-    await optionLocator.waitFor({ state: "visible" });
-    await optionLocator.click();
+  /**
+   * Selects an option from the 'Sort by' dropdown menu.
+   * @param sortBy The option's key ("newest", "oldest", "bestmatch", "mostviewed", …).
+   */
+  async selectSortOption(sortBy: string): Promise<void> {
+    // the options carry only their (translated) label: find the position of the key
+    // in the search app's config
+    const config = await this.page
+      .locator(this.locators.communitySearchPage.searchConfig)
+      .first()
+      .getAttribute("data-invenio-search-config");
+    const { sortOptions } = JSON.parse(config ?? "{}") as {
+      sortOptions?: { sortBy: string }[];
+    };
+    const index = sortOptions?.findIndex((o) => o.sortBy === sortBy) ?? -1;
+    if (index < 0) throw new Error(`Sort option "${sortBy}" not found`);
+
+    await this.page.locator(this.locators.communitySearchPage.sortDropdown).click();
+    await this.page
+      .locator(this.locators.communitySearchPage.sortOption(index))
+      .click();
   }
 
   // VERIFICATION ------------------------------------------------------------------------
 
-  /**
-   * Verifies whether the given sort option is selected.
-   * @param option The name of the option to verify.
-   * @returns True if the option is selected, otherwise false.
-   */
-  async isSortOptionSelected(option: string): Promise<boolean> {
-    const selectedTextLocator = this.page
-      .locator(this.locators.communitySearchPage.sortOptionSelected)
-      .first();
-    const text = await selectedTextLocator.textContent();
-    return text?.trim() === option;
+  /** The currently selected sort option. */
+  get selectedSortOption(): Locator {
+    return this.visible(this.locators.communitySearchPage.sortOptionSelected);
   }
 }

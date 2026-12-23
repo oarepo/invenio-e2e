@@ -9,8 +9,18 @@ export const locators = {
   // ------------------------ GLOBALS -----------------------
 
   global: {
-    /** Selector for the "Permission required" message displayed on restricted pages. */
-    permisionRequiredMessage: 'div.error-page h1:has-text("Permission required")',
+    /**
+     * Heading of an error page: 403, 404, 410 (the tombstone), … and the
+     * administration's "Access denied". Check the response status too, the heading is
+     * the same element on every error page.
+     */
+    errorHeading: ".error-page h1, h1:has(> i.bolt.icon)",
+
+    /**
+     * Heading of the topmost dialog. Clicking it closes an open dropdown inside the
+     * dialog (e.g. the multi-select user search that covers the options below it).
+     */
+    dialogHeading: '[role="dialog"] h2 >> nth=-1',
   },
 
   // ------------------------ HEADER ------------------------
@@ -18,13 +28,7 @@ export const locators = {
   /**
    * Locators for the main site header section.
    * Includes navigation links, logo, and login-related elements.
-   * @property {string} logoLink - Selector for the main logo that redirects to the home page.
-   * @property {string} logInButton - Selector for the "Log in" button in the header.
-   * @property {string} communitiesLink - Selector for the navigation link to the "Communities" page.
-   * @property {string} userProfileDropdownButton - Selector for the user profile dropdown trigger.
-   * @property {string} logoutMenuItem - Selector for the "Log out" menu item in the user dropdown.
    */
-
   header: {
     /** Selector for the main logo link that navigates to the home page. */
     logoLink: '#invenio-nav a.logo-link, a[href="/"]',
@@ -39,7 +43,7 @@ export const locators = {
     userProfileDropdownButton: "#user-profile-dropdown-btn",
 
     /** Selector for the "Log out" action inside the user profile dropdown menu. */
-    logoutMenuItem: 'role=menuitem[name="Log out"]',
+    logoutMenuItem: '#user-profile-menu a[role="menuitem"][href^="/logout"]',
   },
 
   // ------------------------ HOME PAGE ------------------------
@@ -47,13 +51,7 @@ export const locators = {
   /**
    * Locators for the Home Page.
    * Contains selectors for the main search field and quick actions (e.g., creating uploads or communities).
-   * @property {string} searchField - Selector for the search input field used to enter queries for records, communities, or users.
-   * @property {string} searchButton - Selector for the button that triggers a search.
-   * @property {string} quickCreateButton - Selector for the "Quick Create" dropdown button that provides shortcuts to create new items.
-   * @property {string} newCommunityMenuItem - Selector for the "New Community" option inside the Quick Create dropdown.
-   * @property {string} newUploadMenuItem - Selector for the "New Upload" option inside the Quick Create dropdown.
    */
-
   homePage: {
     /** Selector for the search input field used to enter queries. */
     searchField: 'input[name="q"]',
@@ -67,8 +65,21 @@ export const locators = {
     /** Selector for the "New Community" menu item in the Quick Create dropdown. */
     newCommunityMenuItem: 'a[role="menuitem"][href="/communities-new"]:visible',
 
-    /** Selector for the "New Upload" menu item in the Quick Create dropdown. */
-    newUploadMenuItem: 'a[role="menuitem"][href="/uploads/new"]:visible',
+    /**
+     * The "New Upload" menu item of a model in the Quick Create dropdown.
+     * @param href Its link: the model's `uiBaseUrl` + "/uploads/new".
+     */
+    newUploadMenuItem: (href: string) => `a[role="menuitem"][href="${href}"]:visible`,
+
+    /**
+     * The shown slide of the featured communities carousel, if it is the community's.
+     * @param slug Community slug (identifier).
+     */
+    featuredCommunity: (slug: string) =>
+      `#communities-carousel .item.carousel a.header[href*="/communities/${slug}/"]`,
+
+    /** The "next slide" arrow of the featured communities carousel. */
+    featuredNextButton: "#communities-carousel i.carousel-arrow.right",
   },
 
   // ------------------------ SEARCH PAGE ------------------------
@@ -76,11 +87,38 @@ export const locators = {
   /**
    * Locators for the Search Results Page.
    * Includes selectors for result containers and elements displaying search output.
-   * @property {string} searchResultList - Selector for the section containing the list of search results.
    */
-
   searchPage: {
-    searchResultList: 'section[aria-label="Search results"]',
+    searchResultList: "[data-invenio-search-config] section",
+
+    /** The results list (the desktop copy). */
+    resultsList: ".ui.divided.items:visible",
+
+    /**
+     * The results list when it has exactly `n` results on the page (see
+     * `communityDetailPage.resultsCount`).
+     * @param n Expected number of results (at least 1).
+     */
+    resultsCount: (n: number) =>
+      `.ui.divided.items:visible:has(> .item:nth-child(${n})):not(:has(> .item:nth-child(${n + 1})))`,
+
+    /**
+     * A facet checkbox (the visible copy of the mobile/desktop facets).
+     * @param key The facet value, e.g. "image" (resource type) or "open" (access status).
+     */
+    filterCheckbox: (key: string) =>
+      `.ui.checkbox:has(> input[value="${key}"]):visible`,
+
+    /**
+     * A page number in the pagination.
+     * @param page The page number.
+     */
+    pageLink: (page: number) =>
+      `.pagination:visible a[type="pageItem"][value="${page}"]`,
+
+    /** The "no matches" message with its "Start over" button (InvenioRDM's EmptyResults). */
+    emptyResults:
+      ".ui.grid:has(> .centered.row > .column > h2.ui.header):has(button.ui.primary)",
   },
 
   // ------------------------ UPLOAD PAGE ------------------------
@@ -91,77 +129,20 @@ export const locators = {
    * This section contains selectors for metadata fields, upload controls,
    * file management actions, navigation tabs, and toast messages.
    * Each locator is used to automate user interactions during record creation and editing.
-   * @property {string} titleField - Selector for the title input field in the metadata form.
-   * @property {string} descriptionField - Selector for the record description textarea.
-   * @property {string} metadataOnlyCheckbox - Selector for the "Metadata-only record" checkbox.
-   * @property {string} resourceTypeDropdown - Selector for the resource type dropdown.
-   * @property {(optionText: string) => string} resourceTypeOption - Returns a selector for a specific resource type option.
-   * @property {string} addCreatorButton - Selector for the "Add creator" button.
-   * @property {string} familyNameField - Selector for the creator's family name input field.
-   * @property {string} givenNameField - Selector for the creator's given name input field.
-   * @property {string} saveAddCreatorButton - Selector for the button that saves the newly added creator.
-   * @property {string} publicationDateField - Selector for the publication date input field.
-   * @property {string} uploadButton - Selector for the file upload input element.
-   * @property {(filename: string) => string} uploadedFile - Returns a selector for an uploaded file by its name.
-   * @property {string} removeFileButton - Selector for the button that removes an uploaded file.
-   * @property {string} saveDraftButton - Selector for the "Save draft" button.
-   * @property {string} publishButton - Selector for the "Publish" button.
-   * @property {string} editButton - Selector for the "Edit" button.
-   * @property {string} deleteButton - Selector for the "Delete record" button.
-   * @property {string} confirmDeleteButton - Selector for the confirmation button in the delete modal.
-   * @property {string} discardChangesButton - Selector for the "Discard" button.
-   * @property {string} previewButton - Selector for the "Preview" button.
-   * @property {string} backToEditButton - Selector for the "Back to edit" button.
-   * @property {(text: string) => string} toastMessage - Returns a selector for a toast notification containing given text.
-   * @property {string} recordTitleHeader - Selector for the record title header displayed on the page.
-   * @property {string} communityInputField - Selector for the input used to search and select a community.
-   * @property {(communityName: string) => string} communityOption - Returns a selector for a community option in the dropdown.
-   * @property {string} embargoRadioButton - Selector for the "Embargo" radio button.
-   * @property {string} embargoDateInput - Selector for the embargo date input field.
-   * @property {string} metadataTab - Selector for the "Metadata" tab button.
-   * @property {string} filesTab - Selector for the "Files" tab button.
-   * @property {string} permissionsTab - Selector for the "Permissions" tab button.
-   * @property {string} additionalDescription - Selector for the "Additional description" field.
-   * @property {string} subjectsInput - Selector for the "Subjects" input field.
-   * @property {string} languagesDropdown - Selector for the languages dropdown.
-   * @property {(lang: string) => string} languagesOption - Returns a selector for a specific language option.
-   * @property {string} accessDropdown - Selector for the access level dropdown.
-   * @property {(optionText: string) => string} accessOption - Returns a selector for an access option by visible text.
-   * @property {string} successMessage - Selector for a success message toast element.
-   * @property {string} discardModalConfirmButton - Selector for the "Discard" button inside the discard confirmation dialog.
-   * @property {string} filesSectionDropzone - Selector for the dropzone area where files can be uploaded.
-   * @property {string} selectedCommunityLabel - Selector for the label showing the currently selected community.
-   * @property {string} browseFilesButton - Selector for the "Browse" button in the Uppy dashboard.
-   * @property {string} uploadFilesButton - Selector for the "Upload" button in the Uppy status bar.
-   * @property {string} warningMessage - Selector for warning messages displayed in the upload form.
-   * @property {string} fieldWithError - Selector for form fields that contain an error state.
-   * @property {string} errorMessageInsideField - Selector for the error message displayed inside a field.
-   * @property {() => string} uploadCompleteBar - Returns a selector for the upload progress bar when it reaches 100%.
    */
-
   uploadPage: {
     /** Selector for the title input field in the metadata form. */
     titleField: "#metadata\\.title",
 
-    /** Selector for the description textarea. */
-    descriptionField: 'textarea[name="description"]',
-
     /** Selector for the "Metadata-only record" checkbox. */
-    metadataOnlyCheckbox: 'div.ui.checkbox:has-text("Metadata-only record")',
+    metadataOnlyCheckbox: ".file-uploader div.ui.checkbox",
 
     /** Selector for the resource type dropdown. */
     resourceTypeDropdown: '[name="metadata.resource_type"]',
 
-    /**
-     * Returns a selector for a resource type option based on its visible text.
-     * @param optionText The visible text of the resource type option.
-     * @returns The XPath selector for the matching resource type option element.
-     */
-    resourceTypeOption: (optionText: string) =>
-      `//div[contains(@role, "listbox")]//div[contains(text(), "${optionText}")]`,
-
     /** Selector for the "Add creator" button. */
-    addCreatorButton: 'button:has-text("Add author")',
+    addCreatorButton:
+      '.field:has(> label[for="metadata.creators"]) button:has(> i.add.icon)',
 
     /** Selector for the creator’s family name input. */
     familyNameField: 'input[name="person_or_org.family_name"]',
@@ -175,96 +156,142 @@ export const locators = {
     /** Selector for the publication date input field. */
     publicationDateField: "input#metadata\\.publication_date",
 
-    /** Selector for the file input used to upload files. */
-    uploadButton: 'input[type="file"]',
+    // Optional metadata fields --------------------------------------------------------
+
+    /**
+     * A field of the form by its Formik path (the field that holds its label).
+     * @param path Formik path, e.g. "metadata.dates".
+     */
+    field: (path: string) => `.field:has(> label[for="${path}"])`,
+
+    /**
+     * A button of a field, by its text (e.g. "Add date", "Add custom").
+     * @param path Formik path of the field.
+     * @param text What the button says, in English.
+     */
+    fieldButton: (path: string, text: string) =>
+      `.field:has(> label[for="${path}"]) button:text-is("${text}")`,
+
+    /**
+     * An input by its id, the Formik path, e.g. "metadata.dates.0.date".
+     * @param path Formik path.
+     */
+    input: (path: string) => `[id="${path}"]`,
+
+    /**
+     * A dropdown by its name, the Formik path, e.g. "metadata.dates.0.type".
+     * @param path Formik path.
+     */
+    dropdown: (path: string) => `[role="combobox"][name="${path}"]`,
+
+    /** An option of a dropdown. */
+    dropdownOption: '[role="option"]',
+
+    /** The rich text editor's frame of a field, e.g. "metadata.description". */
+    editor: (path: string) => `.field:has(> label[for="${path}"]) iframe`,
+
+    /** The "Add contributor" button (not "from file"). */
+    addContributorButton:
+      '.field:has(> label[for="metadata.contributors"]) button:has(> i.add.icon)',
+
+    /** An open dialog of the form (contributor, license, funding). */
+    modal: ".ui.modal",
+
+    /** The search input of the "Add standard license" dialog. */
+    licenseSearch: ".ui.modal input[type=text]",
+
+    /**
+     * A license in the "Add standard license" dialog.
+     * @param title E.g. "Creative Commons Attribution Share Alike 4.0 International".
+     */
+    licenseItem: (title: string) =>
+      `.ui.modal .license-item:has(.header:text-is("${title}")) .header`,
+
+    /**
+     * The primary button of an open dialog, by its text ("Add license", "Add", "Save").
+     * @param text What the button says, in English.
+     */
+    modalButton: (text: string) => `.ui.modal button.primary:text-is("${text}")`,
 
     /**
      * Returns a selector for an uploaded file by its filename.
      * @param filename Name of the uploaded file.
      * @returns Selector for the uploaded file element.
      */
+    // older versions: Uppy dashboard item; newer: files table row with the checksum
+    // (shown once the upload is committed)
     uploadedFile: (filename: string) =>
-      `.uppy-Dashboard-Item-name:has-text("${filename}")`,
+      `.uppy-Dashboard-Item-name:has-text("${filename}"), tr:has(a:text-is("${filename}")):has-text("md5:")`,
 
-    /** Selector for the button that removes an uploaded file. */
-    removeFileButton: '[data-testid="remove-file"]',
+    /** The "Import files" button of a new version's draft (files of the previous version). */
+    importFilesButton: "button:has(> i.sync.icon)",
 
     /** Selector for the "Save draft" button. */
-    saveDraftButton: 'button:has-text("Save draft")',
+    saveDraftButton: 'button[name="save"]',
 
     /** Selector for the "Publish" button. */
-    publishButton: 'button:has-text("Publish")',
+    publishButton: '#rdm-deposit-form .deposit-sidebar button[name="publish"]',
+
+    /** The "Publish" button in the confirmation dialog. */
+    confirmPublishButton: '.ui.modal button[name="publish"]',
+
+    /** The button of a draft with a community: "Submit for review" or "Publish to community". */
+    submitReviewButton:
+      '#rdm-deposit-form .deposit-sidebar button[name="SubmitReview"]',
+
+    /** An unticked (required) checkbox of the submit-for-review dialog. */
+    submitReviewCheckbox: ".ui.modal .ui.checkbox:not(.checked)",
+
+    /** The confirm button of the submit-for-review dialog. */
+    confirmSubmitReviewButton: '.ui.modal button[name="submitReview"]',
 
     /** Selector for the "Edit" button. */
-    editButton: 'button:has-text("Edit")',
+    editButton: "#recordManagement button.warning:has(> i.edit.icon)",
 
-    /** Selector for the "Delete record" button. */
-    deleteButton: 'button:has-text("Delete record")',
+    /** The (hidden) file input of the deposit form's file uploader. */
+    fileInput: 'input[type="file"]',
 
-    /** Selector for the confirmation button inside the delete modal. */
-    confirmDeleteButton: 'button:has-text("Delete")',
+    /** The "Delete" (draft) button in the deposit form. */
+    deleteButton:
+      "#rdm-deposit-form .deposit-sidebar button.negative:has(> i.trash.icon)",
 
-    /** Selector for the "Discard changes" button. */
-    discardChangesButton: 'button:has-text("Discard")',
+    /** The confirmation button inside the delete modal. */
+    confirmDeleteButton: ".ui.modal button.negative:has(> i.trash.icon)",
+
+    /** Option text inside the open resource type dropdown. */
+    resourceTypeOptionText: '[role="option"] .text',
 
     /** Selector for the "Preview" button. */
-    previewButton: 'button:has-text("Preview")',
-
-    /** Selector for the "Back to edit" button. */
-    backToEditButton: 'button:has-text("Back to edit")',
-
-    communitySelectButton: 'button:has-text("Select a community")',
-    myCommunitiesTab: 'a.item:has-text("My communities")',
-    communitySelectRowButton: (name: string) =>
-      `tr:has(td:has-text("${name}")) button:has-text("Select")`,
+    previewButton: '#rdm-deposit-form .deposit-sidebar button[name="preview"]',
 
     // Community selection modal
-    communityModal: '[role="dialog"]:has-text("Select a community")',
-    communityModalMyCommunitiesTab: '[role="dialog"] a.item:has-text("My communities")',
-    communityModalSelectButtonInRow: (name: string) =>
-      `[role="dialog"] tr:has(td:has-text("${name}")) button:has-text("Select")`,
 
-    submitForReviewButton: 'button:has-text("Submit for review")',
-    acceptAccessToRecordCheckbox: 'label:has-text("I accept giving access") input',
-    acceptPublishRecordCheckbox: 'label:has-text("I accept publishing") input',
-    submitForReviewConfirmButton: 'button:has-text("Submit record for review")',
-    submittedStatusLabel: 'div.ui.label:has-text("Submitted")',
+    /** Any validation error in the deposit form (field, message box or pointing label). */
+    validationErrors:
+      ".field.error, div.ui.error.message, .ui.pointing.red.basic.label",
 
-    /**
-     * Returns a selector for a toast notification containing given text.
-     * @param text Text contained in the toast message.
-     * @returns Selector for the toast element.
-     */
-    toastMessage: (text: string) => `[role="status"]:has-text("${text}")`,
+    /** The form's feedback after a successful save (with or without validation warnings). */
+    saveFeedback: "#info-feedback-div, #positive-feedback-div, #warning-feedback-div",
 
     /** Selector for the record title displayed on the page. */
     recordTitleHeader: "#record-title",
 
-    /** Selector for the input field to select a community. */
-    communityInputField: '[aria-labelledby="community-selection-label"] input',
+    /**
+     * Returns selector for the "Full record" access button (first pair in the section).
+     * @param level "public" or "restricted".
+     */
+    fullRecordAccessButton: (level: "public" | "restricted") =>
+      `#visibility-section button[data-testid="protection-buttons-component-${level}"] >> nth=0`,
 
     /**
-     * Returns a selector for a community option in the dropdown.
-     * @param communityName communityName The name of the community to be selected in the dropdown.
-     * @returns The XPath selector for the community option element in the dropdown.
+     * Returns selector for the "Files only" access button.
+     * @param level "public" or "restricted".
      */
-    communityOption: (communityName: string) =>
-      `ul[role="listbox"] >> text=${communityName}`,
-
-    /** Radio button to select embargo access for the record. */
-    embargoRadioButton: '[data-testid="embargo-access-radio-button"]',
-
-    /** Input field to set the embargo end date. */
-    embargoDateInput: '[name="embargo-until"]',
-
-    /** Dropdown for "Full record" access level (Restricted/Public). */
-    fullRecordAccessDropdown: '[aria-label="Full record access"]',
-
-    /** Dropdown for "Files access" level (Restricted/Public). */
-    filesAccessDropdown: '[aria-label="Files access"], [data-testid="files-access"]',
+    filesAccessButton: (level: "public" | "restricted") =>
+      `[data-testid="access-files"] button[data-testid="protection-buttons-component-${level}"]`,
 
     /** "Apply an embargo" checkbox (record access). */
-    embargoCheckbox: 'label:has-text("Apply an embargo")',
+    embargoCheckbox: '[data-testid="embargo-checkbox-component"]',
 
     /** "Embargo until" date input. */
     embargoUntilField:
@@ -274,75 +301,14 @@ export const locators = {
     embargoReasonField:
       'textarea[name="access.embargo.reason"], textarea[name="embargo.reason"]',
 
-    /** Button to switch to the Metadata tab. */
-    metadataTab: 'button:has-text("Metadata")',
-
-    /** Button to switch to the Files tab. */
-    filesTab: 'button:has-text("Files")',
-
-    /** Button to switch to the Permissions tab. */
-    permissionsTab: 'button:has-text("Permissions")',
-
-    /** Input for additional description text. */
-    additionalDescription: '[name="additional_description"]',
-
-    /** Input for the subjects field. */
-    subjectsInput: '[name="subjects"]',
-
-    /** Dropdown to select languages for the record. */
-    languagesDropdown: '[name="languages"]',
-
-    /**
-     * Returns a selector for a language option by visible text.
-     * @param lang The language name to select.
-     * @returns Selector for the language option element.
-     */
-    languagesOption: (lang: string) =>
-      `//div[contains(@role, "listbox")]//div[contains(text(), "${lang}")]`,
-
-    /** Dropdown to select access rights for the record. */
-    accessDropdown: '[name="access_right"]',
-
-    /**
-     * Returns a selector for an access option by visible text.
-     * @param optionText The access option name to select.
-     * @returns Selector for the matching access option element.
-     */
-    accessOption: (optionText: string) =>
-      `//div[contains(@role, "listbox")]//div[contains(text(), "${optionText}")]`,
-
-    /** Selector for a success toast message. */
-    successMessage: '[role="status"]:has-text("successfully")',
-
-    /** Button to confirm discarding changes in the modal. */
-    discardModalConfirmButton: 'div[role="dialog"] button:has-text("Discard")',
-
-    /** Dropzone area for uploading files. */
-    filesSectionDropzone: '[data-testid="files-dropzone"]',
-
-    /** Label showing the currently selected community. */
-    selectedCommunityLabel: '[data-testid="community-label"]',
-
-    /** Button to browse files in the Uppy file uploader. */
-    browseFilesButton: "button.uppy-Dashboard-browse",
-
     /** Button to start uploading selected files. */
     uploadFilesButton: "button.uppy-StatusBar-actionBtn--upload",
-
-    /** Element displaying a warning message on the upload page. */
-    warningMessage: "#warning-feedback-div[i.exclamation",
 
     /** Form field container indicating an error state. */
     fieldWithError: "div.field.error",
 
     /** Error message displayed inside invalid form fields. */
     errorMessageInsideField: "div.ui.pointing.prompt.label",
-
-    /**
-     * Returns a selector for the progress bar when upload reaches 100%.
-     * @returns Selector for the completed upload progress bar.
-     */
-    uploadCompleteBar: () => `.file-upload-progress[data-percent="100"]`,
   },
 
   // ------------------------ PREVIEW PAGE ------------------------
@@ -351,37 +317,30 @@ export const locators = {
    * Locators for the Preview Page section.
    * Contains draft messages, record description, uploaded files,
    * and metadata display elements.
-   * @property {string} saveDraftInfoMessage - Selector for the informational message displayed when a draft is saved.
-   * @property {string} saveDraftVersionsInfoMessage - Selector for the informational message showing draft versions.
-   * @property {string} recordDescription - Container element for the record description text.
-   * @property {string} uploadedFilesRows - Rows of the uploaded files table.
-   * @property {string} resourceType - Selector for displaying the resource type of the record.
-   * @property {string} creator - Selector for the list of creators of the record.
-   * @property {string} metadataOnlyLabel - Label indicating the record is metadata-only (no files available).
    */
-
   previewPage: {
     /** Selector for the informational message displayed when a draft is saved. */
-    saveDraftInfoMessage: "div.ui.info.flashed.bottom.attached.manage.message",
+    saveDraftInfoMessage: ".ui.info.manage.message:has(i.eye.icon)",
 
     /** Selector for the informational message showing draft versions. */
-    saveDraftVersionsInfoMessage: "div.ui.info.message.no-border-radius.m-0",
-
-    /** Container element for the record description text. */
-    recordDescription: "#description > div",
+    saveDraftVersionsInfoMessage:
+      "#record-versions .message, .ui.info.message.no-border-radius.m-0",
 
     /** Rows of the uploaded files table. */
     uploadedFilesRows: "table.ui.striped.table.files.fluid.open tbody tr",
 
-    /** Selector for displaying the resource type of the record. */
-    resourceType: 'dl.details-list dt:has-text("Resource type") + dd',
+    /**
+     * The record's resource type (a search link with its id).
+     * @param id Resource type id, e.g. "dataset".
+     */
+    resourceType: (id: string) =>
+      `#record-info a[href*="f=resource_type%3A"][href$="%3A${id}"]`,
 
     /** Selector for the list of creators of the record. */
     creator: "#creatibutors ul.creatibutors li .creatibutor-name",
 
     /** Label indicating the record is metadata-only (no files available). */
-    metadataOnlyLabel:
-      'span[aria-label="No files are available for this record."]:has-text("Metadata-only")',
+    metadataOnlyLabel: "#record-info span.access-status.metadata-only",
   },
 
   // ------------------------ NEW COMMUNITY PAGE ------------------------
@@ -389,42 +348,16 @@ export const locators = {
   /**
    * Locators for the New Community Page section.
    * Covers page title, input fields, buttons, and radio selections for community creation.
-   * @property {string} pageTitle - Header element of the page "Setup your new community".
-   * @property {string} communityNameField - Input field for entering the community name.
-   * @property {string} communityIdentifierField - Input field for the community identifier/slug.
-   * @property {string} newCommunityButton - Button to initiate creation of a new community.
-   * @property {string} publicRadio - Radio button to select public visibility.
-   * @property {string} restrictedRadio - Radio button to select restricted visibility.
-   * @property {string} createCommunityButton - Button to finalize creation of the community.
-   * @property {string} communityNameHeader - Header element showing the community name after creation.
    */
-
   newCommunityPage: {
-    /** Header element of the page "Setup your new community". */
-    pageTitle: 'h1:has-text("Setup your new community")',
-
     /** Input field for entering the community name. */
     communityNameField: "#metadata\\.title",
 
     /** Input field for the community identifier/slug. */
     communityIdentifierField: "#slug",
 
-    /** Button to initiate creation of a new community. */
-    newCommunityButton: 'button:has-text("New community")',
-
-    /** Radio button to select public visibility for the community. */
-    publicRadio: '(//input[@type="radio" and @value="public"])[1]',
-
-    /** Radio button to select restricted visibility for the community. */
-    restrictedRadio: '(//input[@type="radio" and @value="restricted"])[1]',
-
     /** Button to finalize creation of the community. */
     createCommunityButton: "button.ui.icon.positive.left.labeled.button",
-
-    /** Header element showing the community name after creation. */
-    communityNameHeader: 'a.ui.small.header[href^="/communities/"]',
-
-    communityCardByName: (name: string) => `a.ui.fluid.card:has-text("${name}")`,
   },
 
   // ------------------------ COMMUNITIES PAGE ------------------------
@@ -432,23 +365,16 @@ export const locators = {
   /**
    * Locators for the Communities Page section.
    * Contains page title, search functionality, community cards, and tabs.
-   * @property {string} pageTitle - Header of the Communities page.
-   * @property {string} firstCommunityCard - First community card displayed on the page.
-   * @property {string} recordsTab - Tab to view records of a selected community.
-   * @property {string} searchField - Search input field for communities.
-   * @property {string} searchButton - Button to perform the search action.
-   * @property {string} communityNameLink - Link element for the community name.
    */
-
   communitiesPage: {
     /** Header of the Communities page. */
-    pageTitle: 'h1:has-text("Communities")',
+    pageTitle: ".page-subheader h1.ui.header",
 
     /** First community card displayed on the page. */
     firstCommunityCard: 'a.ui.fluid.card[href^="/communities/"]',
 
     /** Tab to view records of a selected community. */
-    recordsTab: 'a.item.active:has-text("Records")',
+    recordsTab: '.page-subheader.menu a.item.active[href$="/records"]',
 
     /** Search input field for communities. */
     searchField: 'input[name="q"]',
@@ -459,6 +385,16 @@ export const locators = {
     /** Link element for the community name. */
     communityNameLink:
       'a.ui.fluid.card[href^="/communities/"] div.content > div.header',
+
+    /** A community in the communities list. */
+    communityItem: ".community-list .community-item",
+
+    /**
+     * Card of a community in the "New communities" list of the communities front page.
+     * @param slug Community slug (identifier).
+     */
+    newCommunityCard: (slug: string) =>
+      `#new-communities a.ui.fluid.card[href="/communities/${slug}"]`,
   },
 
   // ------------------------ COMMUNITY SEARCH PAGE ------------------------
@@ -466,27 +402,36 @@ export const locators = {
   /**
    * Locators for the Community Search Page section.
    * Contains selectors for sorting dropdowns and options in the search results.
-   * @property {string} sortDropdown - Dropdown to sort community search results.
-   * @property sortOption - Returns a selector for a specific sort option.
-   * @property {string} sortOptionSelected - Selector for the currently selected sort option.
    */
-
   communitySearchPage: {
     /** Dropdown to sort community search results. */
-    sortDropdown:
-      '(//div[@aria-label="Sort" and contains(@class, "ui selection dropdown")])[2]',
+    sortDropdown: "#main div.ui.selection.dropdown:visible",
 
     /**
-     * Returns a selector for a specific sort option in the dropdown.
-     * @param option The visible name of the sort option to select.
+     * Returns a selector for a sort option by its position (the options have no key in
+     * the DOM; the order is the search config's `sortOptions`, see `searchConfig`).
+     * @param index Position of the option.
      * @returns Selector for the sort option element.
      */
-    sortOption: (option: string) =>
-      `//div[contains(@class,"visible menu")]/div[@role="option"]/span[text()="${option}"]`,
+    sortOption: (index: number) =>
+      `#main div.ui.selection.dropdown:visible [role="option"] >> nth=${index}`,
 
     /** Selector for the currently selected sort option. */
     sortOptionSelected:
-      '//div[@aria-label="Sort"]//div[contains(@class,"divider text")]',
+      '#main div.ui.selection.dropdown:visible [role="option"][aria-checked="true"]',
+
+    /** The element with the search app's config (`data-invenio-search-config`). */
+    searchConfig: "[data-invenio-search-config]",
+
+    /** Title link of a community in the search results (the desktop copy). */
+    resultTitle: ".community-item.computer.tablet.only a.header",
+
+    /**
+     * A facet checkbox (facets are rendered twice, for mobile and desktop: the visible one).
+     * @param key The facet value, e.g. "restricted" (visibility).
+     */
+    filterCheckbox: (key: string) =>
+      `.ui.checkbox:has(> input[value="${key}"]):visible`,
   },
 
   // ------------------------ COMMUNITY DETAIL PAGE ------------------------
@@ -494,85 +439,12 @@ export const locators = {
   /**
    * Locators for the Community Detail Page section.
    * Contains navigation tabs, fields, buttons, and verification elements for community details.
-   * @property recordsTab - Selector for the "Records" navigation tab.
-   * @property membersTab - Selector for the "Members" navigation tab.
-   * @property settingsTab - Selector for the "Settings" navigation tab.
-   * @property curationPolicyTab - Selector for the "Curation policy" navigation tab.
-   * @property aboutTab - Selector for the "About" navigation tab.
-   * @property privilegesTab - Selector for the "Privileges" section/tab.
-   * @property reviewPolicyTab - Selector for the "Review Policy" tab.
-   * @property pagesTab - Selector for the "Pages" tab.
-   * @property closedRequestsButton - Selector for the "Closed Requests" button.
-   * @property communityNameInput - Input field for the community name.
-   * @property deleteMembersCheckbox - Checkbox to confirm deletion of members.
-   * @property deleteRecordsCheckbox - Checkbox to confirm deletion of records.
-   * @property deleteSlugCheckbox - Checkbox to confirm deletion of slug.
-   * @property deleteIdentifierLabel - Label displaying the identifier to confirm deletion.
-   * @property deleteIdentifierInput - Input field to enter identifier for deletion.
-   * @property memberField - Field to select community members.
-   * @property roleCheckbox - Function returning selector for a specific member role checkbox.
-   * @property curationPolicyIframe - Iframe for editing curation policy content.
-   * @property aboutPageIframe - Iframe for editing the "About" page content.
-   * @property headerCommunityName - Header element showing the community name.
-   * @property roleDropdown - Dropdown to select member roles.
-   * @property visibilityDropdown - Dropdown to select community visibility.
-   * @property saveButton - Button to save changes.
-   * @property deleteCommunityButton - Button to trigger community deletion.
-   * @property permanentlyDeleteButton - Button to permanently delete the community.
-   * @property acceptAndPublishButton - Button to accept changes and publish.
-   * @property inviteButton - Button to open the invite members modal.
-   * @property inviteConfirmButton - Button to confirm inviting members.
-   * @property leaveButton - Button to leave the community.
-   * @property removeButton - Button to remove a member from the community.
-   * @property saveButtonPrivileges - Button to save privilege changes.
-   * @property saveButtonPages - Button to save page content.
-   * @property viewAllVersionsSlider - Slider to view all record versions.
-   * @property restrictedLabel - Label indicating restricted access.
-   * @property noRestrictedRecords - Message displayed when no restricted records exist.
-   * @property communityMember - Function returning selector for a member based on email.
-   * @property youLabel - Label indicating the current user.
-   * @property curationPolicyText - Text content of the curation policy.
-   * @property aboutText - Text content of the "About" section.
-   * @property leaveCommunityMessage - Message shown when leaving a community.
-   * @property recordManagementMenu - Selector for the record management menu.
-   * @property accessStatusCheckbox - Function returning selector for an access status checkbox.
-   * @property numberLabel - Generic number label element.
    */
-
   communityDetailPage: {
     // Navigation ----------------------------------
 
-    /** Selector for the "Records" navigation tab */
-    recordsTab: 'a.item.active:has-text("Records")',
-
-    /** Selector for the "Members" navigation tab */
-    membersTab: 'a.item:has-text("Members")',
-
-    /** Selector for the "Settings" navigation tab */
-    settingsTab: 'a.item:has-text("Settings")',
-
-    /** Selector for the "Curation policy" navigation tab */
-    curationPolicyTab: 'a.item:has-text("Curation policy")',
-
-    /** Selector for the "About" navigation tab */
-    aboutTab: 'a.item:has-text("About")',
-
-    /** Selector for the "Privileges" section/tab */
-    privilegesTab: "#privileges",
-
-    /** Selector for the "Review Policy" tab */
-    reviewPolicyTab: 'a#curation_policy.item[role="tab"]',
-
-    /** Selector for the "Pages" tab */
-    pagesTab: "#pages",
-
     /** Selector for the "Closed Requests" button */
-    closedRequestsButton: 'button.request-search-filter:has-text("Closed")',
-
-    /**  Selector for the date tag label displayed on community records. */
-    recordDateTagLabel: "div.ui.small.horizontal.label.primary",
-
-    firstRecordLink: "a.truncate-lines-2",
+    closedRequestsButton: "button.request-search-filter:nth-child(2)",
 
     // Fields ----------------------------------
 
@@ -594,71 +466,94 @@ export const locators = {
     /** Input field to enter identifier for deletion */
     deleteIdentifierInput: "#confirm-delete",
 
-    /** Field to select community members */
-    memberField:
-      'div.field:has-text("Member") div.ui.fluid.multiple.search.selection.dropdown',
-
     /**
      * Returns a selector for a member role checkbox by index
      * @param index Index of the checkbox in the members list
      * @returns Selector for the member role checkbox
      */
 
-    roleCheckbox: (index: number) =>
-      `(//div[@id="members-users-tab-panel"]//div[contains(@class, "checkbox")])[${index}]`,
-
     /** Iframe for editing curation policy content */
-    curationPolicyIframe: '(//div[@class="tox-edit-area"])[1]',
+    curationPolicyIframe: ".tox-edit-area iframe >> nth=0",
 
     /** Iframe for editing the "About" page content */
-    aboutPageIframe: '(//div[@class="tox-edit-area"])[2]',
+    aboutPageIframe: ".tox-edit-area iframe >> nth=1",
 
     /** Header element showing the community name */
-    headerCommunityName: 'a.ui.small.header[href^="/communities/"][href$="/records"]',
+    headerCommunityName: 'a.ui.small.header[href*="/communities/"]:visible',
 
-    /** Dropdown to select member roles */
-    roleDropdown: '//div[@aria-label="Role owner"]',
+    /**
+     * Returns selector for a role radio option in the invite members dialog.
+     * @param role Role id (reader, curator, manager, owner).
+     */
+    inviteRoleRadio: (role: string) =>
+      `[role="dialog"] input[name="membersRoles"][value="${role}"] + label`,
 
-    /** Dropdown to select community visibility */
-    visibilityDropdown:
-      '//div[@aria-label="Visibility Hidden" or @aria-label="Visibility Public"]',
+    /**
+     * Returns selector for a community visibility radio option (Settings → Privileges),
+     * by its icon: the inputs' `value` is the current form value, not the option's.
+     * @param visibility "public" or "restricted".
+     */
+    visibilityOption: (visibility: "public" | "restricted") =>
+      `.invenio-radio-field:has(input[name="access.visibility"]) label:has(i.${
+        visibility === "public" ? "group" : "lock"
+      }.icon)`,
 
-    invitationsTab: 'a.item:has-text("Invitations")',
-    memberDropdownInput: 'div.field:has-text("Member") input.search',
+    memberDropdownInput:
+      "#members-users-tab-panel .ui.multiple.search.selection.dropdown input.search",
     memberSuggestion: (email: string) => `div.visible.menu .item:has-text("${email}")`,
 
-    invitationRowByEmail: (email: string) => `tr:has(td:has-text("${email}"))`,
+    /** Row of an invitation; the list shows full names. */
+    invitationRow: (nameOrEmail: string) => `tr:has(td:has-text("${nameOrEmail}"))`,
 
-    memberRowByEmail: (email: string) =>
-      `tr.community-member-item:has-text("${email}")`,
+    /** The role dropdown of an invitation (inside `invitationRow`). */
+    invitationRoleDropdown: '[role="listbox"]',
 
-    memberRemoveButtonInRow: (email: string) =>
-      `tr.community-member-item:has-text("${email}") button:has-text("Remove")`,
+    /** The options of the role dropdown, in the order of `rolesCanInvite`. */
+    invitationRoleOption: '[role="option"]',
 
-    memberRoleDropdownInRow: (email: string) =>
-      `tr.community-member-item:has-text("${email}") div[role="listbox"]`,
+    /** The cancel button of an invitation (inside `invitationRow`). */
+    invitationCancelButton: "button:has(> i.cancel.icon)",
 
-    memberRoleOption: (role: string) => `div[role="option"]:has-text("${role}")`,
+    /** The element whose data attribute lists the roles the user may invite with. */
+    rolesCanInvite: "[data-communities-roles-can-invite]",
 
-    // Filters (re-using accessStatusCheckbox for resource types too)
-    filterCheckbox: (label: string) =>
-      `(//input[@aria-label="${label}"]/ancestor::div[contains(@class,"checkbox")])[2]`,
+    /** Row of a member; the list shows full names. */
+    memberRow: (nameOrEmail: string) => `tbody tr:has-text("${nameOrEmail}")`,
+
+    /** The loaded members list: its rows, or the "no members" message. */
+    membersLoaded: "tbody tr, .ui.placeholder.segment",
+
+    memberRemoveButtonInRow: (nameOrEmail: string) =>
+      `tbody tr:has-text("${nameOrEmail}") button:has(i.user.delete.icon)`,
+
+    /**
+     * A facet checkbox of the records search (facets are rendered twice, for mobile
+     * and desktop: the visible one).
+     * @param key The facet value, e.g. "image" (resource type) or "embargoed" (access status).
+     */
+    filterCheckbox: (key: string) =>
+      `.ui.checkbox:has(> input[value="${key}"]):visible`,
 
     // Requests / moderation
-    requestsTab: 'a.item:has-text("Requests")',
     acceptAndPublishConfirmButton:
-      'button.ui.positive.button:has-text("Accept and publish")',
-    closedRequestsResults: 'div.item:has-text("Closed")',
+      ".ui.modal .actions button.ui.positive.button:has(i.checkmark.icon)",
+
+    /**
+     * A request in the requests list (the desktop copy; the mobile one is in the DOM too).
+     * @param title Text in the request's title (the record's title).
+     */
+    requestItem: (title: string) =>
+      `#communities-request-search-root .item.computer.tablet.only:has-text("${title}")`,
+    /** A request in the (closed) requests list. */
+    closedRequestsResults:
+      "#communities-request-search-root .item.computer.tablet.only a.header-link",
 
     // Review policy
     submissionReviewPolicyRadio: (index: number) =>
-      `(//div[@id="pages-tab-panel"]//div[contains(@class,"radio checkbox")])[${index}]`,
+      `#submission_policy-panel .radio.checkbox >> nth=${index - 1}`,
 
-    communityRecordsListItems:
-      '[data-testid="records-search-result"], .relaxed.divided.items .item, .ui.items .item',
-
-    communityNoRecordsMessage:
-      "text=/No records found|No results found|Nothing found|No results/i",
+    /** Message shown when a community has no (visible) records. */
+    communityNoRecordsMessage: '.ui.secondary.segment:has(a[href="/help/search"])',
 
     // Buttons ----------------------------------
 
@@ -669,45 +564,36 @@ export const locators = {
     deleteCommunityButton: "#delete-community-button",
 
     /** Button to permanently delete the community */
-    permanentlyDeleteButton: 'button.ui.negative.button:has-text("Permanently delete")',
+    permanentlyDeleteButton: "#warning-modal .actions button.ui.negative.button",
 
-    /** Button to accept changes and publish */
-    acceptAndPublishButton: 'button:has-text("Accept and publish")',
+    /**
+     * The "Accept and publish" button of a request in the requests list.
+     * @param title Text in the request's title (the record's title).
+     */
+    acceptAndPublishButton: (title: string) =>
+      `#communities-request-search-root .item.computer.tablet.only:has-text("${title}") button.ui.positive.button:has(i.checkmark.icon)`,
 
     /** Button to open the invite members modal */
     inviteButton: "button.ui.tiny.compact.fluid.icon.positive.left.labeled",
 
-    /** Button to confirm inviting members */
+    /** Button to confirm inviting members (not the disabled "Add" of an inactive Groups tab) */
     inviteConfirmButton:
-      'button.ui.icon.primary.left.labeled.button:has-text("Invite")',
+      ".ui.modal .actions button.ui.primary.button:not(.disabled):has(i.checkmark.icon)",
 
     /** Button to leave the community */
     leaveButton: "button.ui.tiny.compact.fluid.icon.negative.left.labeled.button",
 
-    /** Button to remove a member from the community */
-    removeButton:
-      'button.ui.tiny.compact.fluid.icon.left.labeled.button:has-text("Remove...")',
-
     /** Button to save privilege changes */
     saveButtonPrivileges: "button.ui.icon.primary.toggle.left.labeled.button",
 
-    /** Button to save page content */
-    saveButtonPages: '//button[@type="submit"]',
-
     /** Slider to view all record versions */
-    viewAllVersionsSlider: 'label:text("View all versions")',
+    viewAllVersionsSlider:
+      '.ui.toggle.checkbox:has(> input[name="versions-toggle"]):visible',
 
-    leaveConfirmButton: 'button.ui.negative.button:has-text("Leave")',
-    removeConfirmButton: 'button.ui.negative.button:has-text("Remove")',
+    leaveConfirmButton: ".ui.modal .actions button.negative:has(i.log.out.icon)",
+    removeConfirmButton: ".ui.modal .actions button.negative:has(i.user.delete.icon)",
 
     // Verification ----------------------------------
-
-    /** Label indicating restricted access */
-    restrictedLabel: "div.ui.small.horizontal.label.access-status.restricted",
-
-    /** Message displayed when no restricted records exist */
-    noRestrictedRecords:
-      'h2.ui.header:has-text("We couldn\'t find any matches for your search")',
 
     /**
      * Returns a selector for a community member based on email
@@ -715,10 +601,8 @@ export const locators = {
      * @returns Selector for the member element
      */
 
-    communityMember: (email: string) => `tr.community-member-item >> text=${email}`,
-
     /** Label indicating the current user */
-    youLabel: 'div.ui.tiny.label.primary:has-text("You")',
+    youLabel: "tbody .ui.tiny.label.primary",
 
     /** Text content of the curation policy */
     curationPolicyText: ".ui.text.container.rich-input-content.rel-m-2.rel-pt-1",
@@ -729,25 +613,149 @@ export const locators = {
     /** Message shown when leaving a community */
     leaveCommunityMessage: '//div[@class="ui placeholder center aligned segment"]',
 
-    /** Selector for the record management menu */
-    recordManagementMenu: '//div[@id="recordManagement"]',
+    /**
+     * Returns selector for the results list when it has exactly `n` results (on the
+     * page: up to the page size). Counts the items, not the "N results found" label,
+     * whose container differs between InvenioRDM versions.
+     * @param n Expected number of results (at least 1).
+     */
+    resultsCount: (n: number) =>
+      `.ui.divided.items:has(> .item:nth-child(${n})):not(:has(> .item:nth-child(${n + 1})))`,
+
+    // Membership requests ----------------------------------
+
+    /** "Request Membership" button in the community header (a non-member, open policy). */
+    requestMembershipButton: 'button[name="request-membership"]',
+
+    /** The message field of the "Request Membership" dialog. */
+    membershipMessageField: '.ui.modal textarea[name="message"]',
+
+    /** The dialog's button that sends the request. */
+    membershipSubmitButton: ".ui.modal .actions button.positive.primary",
 
     /**
-     * Returns a selector for an access status checkbox by status name
-     * @param status Access status name (e.g., "Hidden", "Public")
-     * @returns Selector for the access status checkbox element
+     * A request in Members → Membership Requests.
+     * @param name Full name of the user who asks.
      */
+    membershipRequestRow: (name: string) =>
+      `tr.community-member-item:has(a:text-is("${name}"))`,
 
-    accessStatusCheckbox: (status: string) =>
-      `(//input[@aria-label="${status}"]/ancestor::div[contains(@class,"checkbox")])[2]`,
+    /**
+     * The accept or decline button of a `membershipRequestRow`.
+     * @param action Which button.
+     */
+    membershipRequestButton: (action: "accept" | "decline") =>
+      action === "accept"
+        ? "button.positive:has(> i.checkmark.icon)"
+        : "button.negative:has(> i.cancel.icon)",
 
-    /** Generic number label element */
-    numberLabel: '//div[@class="ui label"]',
+    // Subcommunities ----------------------------------
 
-    // Member visibility (community members list)
-    myVisibilityDropdown: 'div[aria-label^="Visibility"]',
-    memberListRowWithYouLabel:
-      'tr.community-member-item:has(div.ui.tiny.label.primary:has-text("You"))',
+    /** "Add sub-community" button in the header of a community that allows children. */
+    addSubcommunityButton:
+      'a.ui.button[href$="/subcommunities/new"]:has(> i.sitemap.icon)',
+
+    /** "Do you already have an existing community?" - Yes (the other option is No). */
+    existingCommunityRadio:
+      '.fields > .invenio-radio-field:first-child:has(input[name="metadata.hasCommunity"]) label',
+
+    /** Search dropdown of the user's communities, for joining with an existing one. */
+    existingCommunityPicker: 'div[name="metadata.community"]',
+
+    /** Name and identifier of a new subcommunity. */
+    subcommunityNameField: 'input[name="metadata.title"]',
+    subcommunityIdentifierField: 'input[name="metadata.slug"]',
+
+    /** Button that creates the subcommunity or sends the request to join. */
+    subcommunitySubmitButton:
+      "form.communities-creation button.positive:has(> i.plus.icon)",
+
+    /**
+     * The "Part of <parent>" link in the header of a subcommunity.
+     * @param slug Identifier of the parent community.
+     */
+    parentCommunityLink: (slug: string) =>
+      `.community-header a[href^="/communities/${slug}"]`,
+
+    /**
+     * A subcommunity's card on the parent's browse page (`/browse`).
+     * @param slug Identifier of the subcommunity.
+     */
+    subcommunityCard: (slug: string) =>
+      `#subcommunities-container a.ui.fluid.card[href^="/communities/${slug}"]`,
+
+    /**
+     * A subcommunity in the list of `/browse/subcommunities` (the desktop copy).
+     * @param slug Identifier of the subcommunity.
+     */
+    subcommunityItem: (slug: string) =>
+      `#communities-search .item.community-item.computer a.header[href*="/communities/${slug}/"]`,
+
+    // Collections ---------------------------------
+
+    /** "New section" (collection tree) on `/settings/collections`. */
+    newCollectionTreeButton:
+      "#invenio-collections-app > .ui.grid > .row:first-child button.positive",
+
+    /**
+     * A section (collection tree) on `/settings/collections`.
+     * @param title Section name as shown in its header.
+     */
+    collectionTreeSection: (title: string) =>
+      `.collection-tree-section:has(h2.category-header:text-is("${title}"))`,
+
+    /** "New collection" inside a `collectionTreeSection`. */
+    newCollectionButton: "button.positive:has(> i.plus.icon)",
+
+    /** The expand/collapse chevron inside a `collectionTreeSection`. */
+    collectionTreeToggle: "i.category-toggle",
+
+    /** Title field of the section or collection dialog. */
+    collectionTitleField: '.ui.modal input[name="title"]',
+
+    /** Slug field of the section or collection dialog. */
+    collectionSlugField: '.ui.modal input[name="slug"]',
+
+    /** Search query field of the collection dialog. */
+    collectionQueryField: ".ui.modal input#search_query",
+
+    /** "Save" of the section or collection dialog. */
+    collectionSaveButton: ".ui.modal .actions button.primary",
+
+    /**
+     * A collection on `/settings/collections` (in an expanded section).
+     * @param title Collection name as shown in the list.
+     */
+    collectionSettingsItem: (title: string) =>
+      `.collection-browse-card .collection-title:text-is("${title}")`,
+
+    /**
+     * A collection link on the community's browse page.
+     * @param treeSlug Identifier of the section (collection tree).
+     * @param slug Identifier of the collection.
+     */
+    collectionLink: (treeSlug: string, slug: string) =>
+      `a[href$="/collections/${treeSlug}/${slug}"]`,
+
+    /**
+     * A record in the results of a collection page.
+     * @param recordId Identifier of the record.
+     */
+    collectionRecord: (recordId: string) =>
+      `#collection-search a[href$="/records/${recordId}"]`,
+
+    /** The current user's member visibility dropdown (options: public, hidden). */
+    myVisibilityDropdown:
+      'tbody tr:has(.ui.tiny.label.primary) td:nth-child(3) div[role="listbox"]',
+
+    /**
+     * An option of `myVisibilityDropdown`, by position (only labels are in the DOM).
+     * @param visibility "public" (first) or "hidden".
+     */
+    myVisibilityOption: (visibility: "public" | "hidden") =>
+      `tbody tr:has(.ui.tiny.label.primary) td:nth-child(3) div[role="listbox"] [role="option"] >> nth=${
+        visibility === "public" ? 0 : 1
+      }`,
   },
 
   // ------------------------ MY DASHBOARD PAGE ------------------------
@@ -755,30 +763,12 @@ export const locators = {
   /**
    * Locators for the My Dashboard Page section.
    * Contains navigation links, action buttons, and verification selectors.
-   * @property {string} communitiesLink - Link to the user's communities page.
-   * @property {string} requestsLink - Link to the user's requests page.
-   * @property {string} firstRecordDetail - First record detail link.
-   * @property {string} firstCommunityCard - First community card element.
-   * @property {string} recordsTab - Tab showing user's records.
-   * @property {string} editFirstRecordButton - Button to edit the first record.
-   * @property {(index: number) => string} acceptButton - Returns selector for accept button at given index
-   * @property {(index: number) => string} declineButton - Returns selector for decline button at given index
-   * @property {string} acceptConfirmButton - Button to confirm accepting a request.
-   * @property {string} declineConfirmButton - Button to confirm declining a request.
-   * @property {string} versionsToggle - Toggle button for version view.
-   * @property {(index: number) => string} recordTitle - Returns selector for decline button at given index
-   * @property {string} allDoneMessage - Message displayed when all tasks are done.
-   * @property {string} newVersionDraftLabel - Label indicating a new draft version.
    */
-
   myDashboardPage: {
     // Navigation ----------------------------------
 
-    /** Link to the user's communities page */
-    communitiesLink: '#invenio-menu a[href="/communities"]',
-
     /** Link to the user's requests page */
-    requestsLink: 'a:has-text("Requests")',
+    requestsLink: '.ui.secondary.pointing.menu a.item[href$="/me/requests"]',
 
     /** First record detail link */
     firstRecordDetail: "a.truncate-lines-2",
@@ -786,43 +776,77 @@ export const locators = {
     /** First community card element */
     firstCommunityCard: 'a.ui.fluid.card[href^="/communities/"]',
 
-    /** Tab showing user's records */
-    recordsTab: 'a.item.active:has-text("Records")',
-
     // Buttons ----------------------------------
 
-    /** Button to edit the first record */
-    editFirstRecordButton:
-      '(//button[contains(@class, "ui small compact icon right floated left labeled button") and .//text()="Edit"])[1]',
+    /**
+     * A request in the requests list (the desktop copy; the mobile one is in the DOM too).
+     * @param title Text in the request's title, e.g. the community's title.
+     */
+    requestItem: (title: string) => `.item.computer.tablet.only:has-text("${title}")`,
 
-    /** Returns selector for the accept button by index. */
-    acceptButton: (index: number) => `button:has-text("Accept") >> nth=${index}`,
+    /** The accept button of a request (inside `requestItem`). */
+    acceptButton: ".right.floated button.ui.positive.button:has(> i.checkmark.icon)",
 
-    /** Returns selector for the decline button by index. */
-    declineButton: (index: number) => `button:has-text("Decline") >> nth=${index}`,
+    /** The decline button of a request (inside `requestItem`). */
+    declineButton: ".right.floated button.ui.negative.button:has(> i.cancel.icon)",
 
     /** Button to confirm accepting a request */
     acceptConfirmButton:
-      '#accept .actions > button.ui.icon.positive.left.labeled.button:has-text("Accept")',
+      "#accept .actions > button.ui.positive.button:has(> i.checkmark.icon)",
 
     /** Button to confirm declining a request */
     declineConfirmButton:
-      '.actions > button.ui.icon.negative.left.labeled.button:has-text("Decline")',
+      "#decline .actions > button.ui.negative.button:has(> i.cancel.icon)",
+
+    // Request detail page (/me/requests/<id>) ----------------------------------
+
+    /** The comment editor's frame. */
+    requestCommentEditor: ".timeline-comment-editor-container iframe",
+
+    /** The button that posts a comment. */
+    requestCommentButton: "button.positive:has(> i.send.icon)",
+
+    /**
+     * A comment in the request's timeline.
+     * @param text A part of the comment's text.
+     */
+    requestComment: (text: string) =>
+      `.requests-event-item .text.extra:has-text("${text}")`,
+
+    /**
+     * The button of a request action (before its dialog is open).
+     * @param action "decline" or "cancel".
+     */
+    requestActionButton: (action: "decline" | "cancel") =>
+      action === "decline"
+        ? "button.negative:has(> i.cancel.icon)"
+        : "button:not(.positive):not(.negative):has(> i.cancel.icon)",
+
+    /** The comment editor's frame in the dialog of a request action. */
+    requestActionEditor: ".ui.modal iframe",
+
+    /** The button that confirms declining or cancelling a request in its dialog. */
+    requestActionConfirmButton:
+      ".ui.modal .actions button.negative:has(> i.cancel.icon)",
 
     /** Toggle button for version view */
-    versionsToggle: '(//div[@class="ui toggle checkbox"]/label)[2]',
+    versionsToggle:
+      '.ui.toggle.checkbox:has(input[name="versions-toggle"]) > label >> visible=true',
 
     // Verification ----------------------------------
 
     /** Returns selector for record by title text. */
     recordTitle: (title: string) => `text=${title}`,
 
-    /** Message displayed when all tasks are done */
-    allDoneMessage:
-      'div.ui.placeholder.center.aligned.segment h1.ui.icon.header:has-text("All done!")',
+    /** The loaded uploads list: its items, or the "Make your first upload!" message. */
+    uploadsLoaded: ".ui.divided.items, .ui.placeholder.segment",
 
-    /** Label indicating a new draft version */
-    newVersionDraftLabel: 'text="New version draft"',
+    /** The search field of a dashboard tab (uploads, communities, requests; rendered twice). */
+    searchField:
+      '#main .ui.fluid.action.input:has(> button.search) > input[type="text"]',
+
+    /** The "Closed" filter of the requests tab (rendered twice). */
+    closedRequestsButton: "button.request-search-filter:nth-child(2)",
   },
 
   // ------------------------ RECORD DETAIL PAGE ------------------------
@@ -831,88 +855,54 @@ export const locators = {
    * Locators for the Record Detail (Landing) Page section.
    * Contains record header fields, record management actions, export/citation controls,
    * versions navigation, and access-status verification elements.
-   *
-   * Fields:
-   * @property {string} recordTitle - Selector for the record title heading.
-   * @property {string} citationText - Selector for the citation text container.
-   * @property {string} citationSelectedStyle - Selector for the selected citation style label.
-   * @property {string} shareUserInput - Input for selecting a user to share with.
-   * @property {(email: string) => string} shareUserSuggestion - Autocomplete suggestion entry.
-   *
-   * Buttons:
-   * @property {string} editButton - Selector for the "Edit" button.
-   * @property {string} newVersionButton - Selector for the "New version" button.
-   * @property {string} shareButton - Selector for the "Share" button.
-   * @property {string} shareAddButton - Confirms adding a user in Share dialog.
-   * @property {string} exportSelectionDropdown - Selector for the "Export selection" dropdown trigger.
-   * @property {string} exportButton - Selector for the "Export" button that triggers download.
-   * @property {string} downloadAllButton - Selector for the "Download all" button (archive link).
-   * @property {string} previewButton - Selector for the file "Preview" action link.
-   * @property {string} downloadButton - Selector for the file "Download" action link.
-   * @property {string} addPeopleButton - Opens "Add people" section in Share dialog.
-   *
-   * Dropdowns / Dynamic locators:
-   * @property {(style: string) => string} citationStyleOption - Returns selector for a citation style option.
-   * @property {(format: string) => string} exportFormatOption - Returns selector for an export format option.
-   * @property {(permission: "Can view" | "Can edit") => string} sharePermissionRadio - Returns selector for permission radio option in Share dialog.
-   * @property {(email: string) => string} shareRowByEmail - Returns selector for a share table row for the given email.
-   * @property {(email: string) => string} sharePermissionByEmail - Returns selector for the permission cell for the given email row.
-   *
-   * Navigation:
-   * @property {string} versionV1Link - Selector for the "Version v1" link in Versions section.
-   *
-   * Verification:
-   * @property {string} versionV2ActiveLabel - Selector for active "Version v2" item label.
-   * @property {string} versionV1HeaderLabel - Selector for "Version v1" label on the record header.
-   * @property {string} embargoedLabel - Selector for the "Embargoed" access status label.
-   * @property {string} embargoedStatusSection - Selector for the embargoed access status section.
-   * @property {string} restrictedLabel - Selector for the "Restricted" access status label.
-   * @property {string} recordAccessStatusSection - Selector for the restricted access status section.
-   * @property {string} restrictedFilesMessage - Selector for the restricted files warning message.
-   * @property {string} filesPreviewContainer - Selector for the opened file preview container.
-   * @property {string} filesPreviewIframe - Selector for the preview iframe inside preview container.
    */
-
   recordDetailPage: {
     // Fields ----------------------------------
 
     /** Selector for the record title heading on the landing page. */
     recordTitle: "#record-title",
 
+    /** The tombstone of a deleted record (reason, removed by, note, date). */
+    tombstone: ".error-page .ui.message",
+
     /** Selector for the citation text container (Citation section). */
     citationText: '//div[@id="citation-text"]/div[text()]',
 
-    /** Selector for the selected citation style label (Citation dropdown). */
-    citationSelectedStyle: ".ui.selection.dropdown.citation-dropdown .divider.text",
-
     /** Input for selecting a user to share with (Share modal). */
-    shareUserInput: 'input[placeholder*="User"], input[aria-label*="User"]',
+    shareUserInput: '[role="dialog"] input.search',
 
     // Suggestion row - tune this based on actual markup in your instance
-    shareUserSuggestion: (email: string) => `text=${email}`,
+    shareUserSuggestion: (email: string) =>
+      `[role="dialog"] [role="option"]:has-text("${email}")`,
 
     // Buttons ----------------------------------
 
     /** Selector for the "Edit" button in the record management panel. */
-    editButton: 'role=button[name="Edit"]',
+    editButton: "#recordManagement button.ui.warning.button:has(> i.edit.icon)",
 
     /** Selector for the "New version" button in the record management panel. */
-    newVersionButton: 'role=button[name="New version"]',
+    newVersionButton: "#recordManagement button.ui.positive.button:has(> i.tag.icon)",
 
     /** Selector for the "Share" button in the record management panel. */
-    shareButton: 'role=button[name="Share"]',
+    shareButton:
+      "#recordManagement button.ui.primary.button:has(> i.share.square.icon)",
 
     /** Opens "Add people" section in Share dialog. */
-    addPeopleButton: 'role=button[name="Add people"]',
+    addPeopleButton:
+      ".record-share-modal th button.ui.positive.button:has(> i.plus.icon)",
 
     /** Confirms adding user to share list (Share modal). */
-    shareAddButton: 'role=button[name="Add"]',
+    shareAddButton:
+      ".ui.modal:not(.record-share-modal) .actions button.ui.primary.button:has(> i.plus.icon)",
 
     /** Selector for the export selection dropdown trigger. */
-    exportSelectionDropdown: '//div[@aria-label="Export selection"]',
+    exportSelectionDropdown: "#recordExportDownload .ui.selection.dropdown",
 
     /** Selector for the "Export" button which starts file download. */
-    exportButton: 'role=button[name="Export"]',
+    exportButton: '#recordExportDownload a.ui.button[href*="/export/"]',
+
+    /** The export dropdown's container; `data-formats` lists the formats in order. */
+    exportFormats: "#recordExportDownload",
 
     /** Selector for the "Download all" button (archive link). */
     downloadAllButton: '//th/a[@role="button"][contains(@class,"archive-link")]',
@@ -923,8 +913,6 @@ export const locators = {
     /** Selector for the file "Download" action link (non-preview download link). */
     downloadButton: '//span/a[@role="button"][not(contains(@class,"preview"))]',
 
-    submittedForReviewLabel: 'div.ui.label:has-text("Submitted")',
-
     // Dropdowns / Dynamic locators ----------------------------------
 
     /**
@@ -932,50 +920,101 @@ export const locators = {
      * @param style Citation style (e.g., "Harvard", "APA", "IEEE").
      * @returns Selector for the citation style option.
      */
-    citationStyleOption: (style: string) => `.menu .item:has-text("${style}")`,
+    citationStyleDropdown: ".ui.selection.dropdown.citation-dropdown",
 
     /**
-     * Returns selector for export file format option in Export selection dropdown.
-     * @param format Export format label (e.g., "JSON", "JSON-LD", "DCAT", "DataCite JSON").
+     * Returns selector for a citation style option by position (the options have no
+     * key in the DOM; `citationStyles` lists them in order).
+     * @param index Position of the option.
+     */
+    citationStyleOption: (index: number) =>
+      `.ui.selection.dropdown.citation-dropdown .menu > [role="option"] >> nth=${index}`,
+
+    /** The citation's container; `data-styles` lists the styles in order. */
+    citationStyles: "#recordCitation",
+
+    /** The selected citation style option. */
+    citationSelectedOption:
+      '.ui.selection.dropdown.citation-dropdown .menu > [role="option"][aria-checked="true"]',
+
+    /**
+     * Returns selector for an export format option by position (see `exportFormats`).
+     * @param index Position of the option.
      * @returns Selector for the export format option.
      */
-    exportFormatOption: (format: string) =>
-      `//div[@aria-label="Export selection"]//span[contains(@class,"text") and normalize-space()="${format}"]`,
+    exportFormatOption: (index: number) =>
+      `#recordExportDownload [role="option"] >> nth=${index}`,
 
     /**
-     * Returns selector for share permission radio option in Share dialog.
-     * @param permission Permission label ("Can view" | "Can edit").
+     * Returns selector for share permission radio option in the "Add people" dialog.
+     * @param permission Permission id ("view", "preview", "edit", "manage").
      */
-    sharePermissionRadio: (permission: "Can view" | "Can edit") =>
-      `label:has-text("${permission}")`,
+    sharePermissionRadio: (permission: string) =>
+      `.ui.modal:not(.record-share-modal) .ui.radio.checkbox:has(input[name="membersRoles"][value="${permission}"]) > label`,
 
     /**
-     * Returns selector for a share access row containing the given email.
-     * @param email User email.
+     * Returns selector for a share access row; the list shows full names.
+     * @param nameOrEmail User's full name or email.
      */
-    shareRowByEmail: (email: string) => `tr:has-text("${email}")`,
+    shareRow: (nameOrEmail: string) => `tr:has-text("${nameOrEmail}")`,
 
     /**
-     * Returns selector for permission cell in the share row for the given email.
-     * Assumes permission is displayed somewhere in the same row.
-     * @param email User email.
+     * A tab of the Share dialog, by its icon.
+     * @param icon "user" (people), "users" (groups), "linkify" (links), "cog" (settings).
      */
-    sharePermissionByEmail: (email: string) =>
-      `tr:has-text("${email}") td:has-text("Can")`,
+    shareTab: (icon: string) => `.record-share-modal .menu .item:has(> i.${icon}.icon)`,
+
+    /**
+     * A checkbox of the Share dialog's settings, by its input's name.
+     * @param name "allow_user_requests" or "allow_guest_requests".
+     */
+    shareSettingCheckbox: (name: string) =>
+      `.record-share-modal .checkbox:has(> input[name="${name}"])`,
+
+    /** "Save" of the Share dialog's settings. */
+    shareSettingsSaveButton:
+      ".record-share-modal .actions button.primary:has(> i.checkmark.icon)",
+
+    /**
+     * A file's row in the record's files table (open or restricted).
+     * @param filename E.g. "Anon.jpg".
+     */
+    fileRow: (filename: string) => `table.files tbody tr:has(a:text-is("${filename}"))`,
+
+    /** "Create a new link" in the Share dialog's links tab. */
+    shareCreateLinkButton:
+      ".record-share-modal button.positive:has(> i.code.branch.icon)",
+
+    /**
+     * A field of the "Request access" form.
+     * @param name "message", or for guests "email" and "full_name".
+     */
+    accessRequestField: (name: string) =>
+      `form:has(input[name="consent_to_share_personal_data"]) [name="${name}"]`,
+
+    /** The consent checkbox of the "Request access" form. */
+    accessRequestConsent:
+      '.checkbox:has(> input[name="consent_to_share_personal_data"]) > label',
+
+    /** The submit button of the "Request access" form. */
+    accessRequestButton: "button:has(> i.unlock.alternate.icon)",
+
+    /** The dialog a guest gets after requesting access: confirm the email address. */
+    accessRequestEmailDialog: ".ui.modal",
 
     // Navigation ----------------------------------
 
     /** Selector for the "Version v1" link in Versions section. */
-    versionV1Link: 'div.item a.text-break:has-text("Version v1")',
+    versionV1Link: '#record-versions div.item a.text-break:text-matches("v1$")',
 
     // Verification ----------------------------------
 
     /** Selector for active Version v2 label in Versions list. */
     versionV2ActiveLabel:
-      'div.item.version.active >> div.left.floated.content >> span.text-break:text("Version v2")',
+      '#record-versions div.item.version.active span.text-break:text-matches("v2$")',
 
     /** Selector for the Version v1 label on the record page header. */
-    versionV1HeaderLabel: 'span.label.text-muted:has-text("Version v1")',
+    versionV1HeaderLabel: '#record-info span.label.text-muted:text-matches("v1$")',
 
     /** Selector for the "Embargoed" access status label. */
     embargoedLabel: "span.ui.label.horizontal.small.access-status.embargoed.mb-5",
@@ -1006,11 +1045,7 @@ export const locators = {
   /**
    * Locators for the Login Page section.
    * Contains input fields and submit button for authentication.
-   * @property {string} usernameField - Input field for the user's email.
-   * @property {string} passwordField - Input field for the user's password.
-   * @property {string} submitButton - Button to submit login credentials.
    */
-
   loginPage: {
     /** Input field for the user's email */
     usernameField: "input#email",
@@ -1025,51 +1060,30 @@ export const locators = {
   // ------------------------ ADMINISTRATION PAGE ------------------------
 
   administrationPage: {
-    /** Selector for the main container of the Administration page. */
-    administrationBody: "div.invenio-administration",
-
     /** Selector for the Administration dashboard page title/header. */
-    dashboardHeader: 'h1:text-matches("Welcome to .+ Administration", "i")',
+    dashboardHeader: ".ui.container.dashboard .dashboard-header h1",
 
     // Banners section ----------------------------------
 
     /** Link to the Banners section in the administration sidebar. */
-    bannersSectionLink: 'a.item:has-text("Banners")',
+    bannersSectionLink: '#admin-side-menu a.item[href$="/administration/banners"]',
 
     /** Header element for the Banners section. */
-    bannersSectionHeader: 'h1:has-text("Banners")',
+    bannersSectionHeader:
+      "#admin-main-content:has(#invenio-search-config) h1.ui.header",
 
     /** Link to create a new banner. */
-    createBannerLink: 'a.ui.button:has-text("Create")',
+    createBannerLink: '#admin-main-content a.ui.button[href$="/banners/create"]',
 
-    bannersSearchContainer: "div#invenio-search-config",
-
-    bannersSearchResultsSection:
-      'div#invenio-search-config section[aria-label="Search results"]',
+    bannersSearchResultsSection: "#invenio-search-config section:has(table.ui.table)",
 
     bannersSearchResultsRows: "table > tbody > tr",
 
-    bannersSearchResultsLoader: "div.ui.active.loader",
+    searchBannerRow: (message: string) => `table > tbody > tr:has-text("${message}")`,
 
-    bannersSearchResultsPlaceholderText:
-      'div.ui.placeholder .ui.header:has-text("There are no resources in this category.")',
+    createBannerHeader: "#invenio-administration-create-root form#admin-form",
 
-    searchBannerRow: (message: string) =>
-      `table > tbody > tr:has(td[data-label="Message"]:has-text("${message}"))`,
-
-    searchBannerRowById: (id: string) =>
-      `table > tbody > tr:has(td[data-label="Id"] > a:text-is("${id}"))`,
-
-    deleteBannerButton: 'button[aria-label="Delete"]',
-
-    confirmDeleteBannerButton:
-      'div.ui.modal button.ui.negative.button:has-text("Delete")',
-
-    createBannerHeader: 'h1:has-text("Create banner")',
-
-    createBannerForm: "form#admin-form",
-
-    createBannerMessageInput: 'div#message iframe[title="Rich Text Area"]',
+    createBannerMessageInput: "div#message iframe",
 
     createBannerUrlPathInput: "input#url_path",
 
@@ -1084,15 +1098,16 @@ export const locators = {
   /**
    * Locators for the Footer section.
    * Contains language selector elements.
-   * @property {string} languageSelector - Dropdown to select language.
-   * @property {string} languageOption - Option inside the language selector dropdown.
    */
-
   footer: {
     /** Dropdown to select language */
     languageSelector: '.language-selector, [data-bs-toggle="dropdown"].language',
 
     /** Option inside the language selector dropdown */
     languageOption: ".language-selector a, .dropdown-menu a[data-locale]",
+
+    /** Fallback links for a specific locale, if the option text doesn't name it. */
+    languageLinkByLocale: (locale: string) =>
+      `[href*="ln=${locale}"], [data-locale="${locale}"]`,
   },
 };

@@ -1,0 +1,148 @@
+# Runs the whole test suite against reference repositories, following the
+# README "Steps" (the numbers in the step names). The directory layout is the README's:
+#   $GITHUB_WORKSPACE/pnpm-workspace.yaml, invenio-e2e/, repo/ (with repo/e2e/)
+# A repository without its own e2e/ gets the template; the repository-specific commands
+# (install, setup) and settings come from repo/e2e/env.sh.
+
+name: E2E tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "InvenioRDM 15 (reference-repo@master, Python 3.15)"
+            repository: oarepo/inveniordm-reference-repo
+            ref: master
+            python: "3.15"
+            # InvenioRDM 15 is still a pre-release
+            install_flags: --pre
+          - name: "InvenioRDM 14 (reference-repo@v14.0, Python 3.14)"
+            repository: oarepo/inveniordm-reference-repo
+            ref: v14.0
+            python: "3.14"
+            install_flags: ""
+
+    env:
+      # README step 6: the tests search users by email (public profile and email)
+      INVENIO_ACCOUNTS_DEFAULT_USER_VISIBILITY: public
+      INVENIO_ACCOUNTS_DEFAULT_EMAIL_VISIBILITY: public
+      # the repository's .venv (created by uv in `invenio-cli install`) uses exactly the
+      # matrix's Python: no other interpreter found or downloaded
+      UV_PYTHON: ${{ matrix.python }}
+      UV_PYTHON_DOWNLOADS: never
+      # read by e2e_install of the template's env.sh
+      INSTALL_FLAGS: ${{ matrix.install_flags }}
+
+    steps:
+      - name: Check out invenio-e2e (step 2)
+        uses: actions/checkout@v7
+        with:
+          path: invenio-e2e
+
+      - name: Check out ${{ matrix.repository }}@${{ matrix.ref }}
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+          path: repo
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install pnpm
+        uses: pnpm/setup@v3
+        with:
+          version: 12
+          install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install invenio-cli and uv
+        run: pip install invenio-cli uv
+
+      - name: Create the pnpm workspace (step 1)
+        run: |
+          cat > pnpm-workspace.yaml <<'EOF'
+          packages:
+            - repo/e2e
+            - invenio-e2e
+          EOF
+
+      - name: Copy the e2e template if the repository has no e2e/ (step 3)
+        run: "[ -d repo/e2e ] || cp -r invenio-e2e/e2e repo/e2e"
+
+      - name: Install the repository
+        working-directory: repo
+        run: source e2e/env.sh && e2e_install
+
+      - name: Install dependencies (step 4)
+        working-directory: repo/e2e
+        run: pnpm install
+
+      - name: Write the test fixtures (step 5)
+        working-directory: repo/e2e
+        run: pnpm exec invenio-e2e-prepare-fixtures
+
+      - name: Set up the services with the fixtures (step 6)
+        working-directory: repo
+        run: |
+          # OpenSearch needs it (GitHub's runners usually have it already)
+          sudo sysctl -w vm.max_map_count=262144
+          source e2e/env.sh && e2e_setup
+
+      - name: Generate the translations, install the browser (step 7)
+        working-directory: repo/e2e
+        run: |
+          source ../.venv/bin/activate
+          pnpm run build-translations -l en -l de -l cs
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Start the server (step 8)
+        working-directory: repo/e2e
+        run: |
+          nohup pnpm exec invenio-e2e-run-server > "$RUNNER_TEMP/server.log" 2>&1 &
+          source env.sh
+          for _ in $(seq 1 90); do
+            if curl -sfk -o /dev/null "https://127.0.0.1:5000${RECORDS_API_PATH:-/api/records}"; then
+              echo "server is up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "server did not start"; tail -100 "$RUNNER_TEMP/server.log"; exit 1
+
+      - name: Run the tests (step 9)
+        working-directory: repo/e2e
+        run: source env.sh && pnpm exec playwright test
+
+      - name: Copy the server log
+        if: always()
+        run: cp "$RUNNER_TEMP/server.log" repo/e2e/ || true
+
+      - name: Upload the report and the server log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-${{ strategy.job-index }}
+          path: |
+            repo/e2e/playwright-report/
+            repo/e2e/test-results/
+            repo/e2e/server.log
+          retention-days: 7

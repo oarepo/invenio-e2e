@@ -1,4 +1,5 @@
-import { Locators } from "../locators";
+import { Locator } from "@playwright/test";
+
 import { BasePage } from "./basePage";
 
 /**
@@ -6,13 +7,12 @@ import { BasePage } from "./basePage";
  * Provides navigation and validation of search results page.
  */
 
-export class SearchPage<T extends Locators = Locators> extends BasePage<T> {
+export class SearchPage extends BasePage {
   /*
    * Navigate to the search results page.
    */
   async openPage(): Promise<void> {
     await this.page.goto("/search");
-    await this.page.waitForLoadState("networkidle");
     await this.validatePageLoaded();
   }
 
@@ -22,5 +22,41 @@ export class SearchPage<T extends Locators = Locators> extends BasePage<T> {
   async validatePageLoaded(): Promise<void> {
     await super.validatePageLoaded();
     await this.page.waitForSelector(this.locators.searchPage.searchResultList);
+  }
+
+  /**
+   * Toggles a facet checkbox.
+   * @param key The facet value, e.g. "image" (resource type) or "open" (access status).
+   */
+  async toggleFilterCheckbox(key: string): Promise<void> {
+    await this.page.locator(this.locators.searchPage.filterCheckbox(key)).click();
+  }
+
+  /**
+   * Goes to a page of the results.
+   * @param page The page number.
+   */
+  async goToResultsPage(page: number): Promise<void> {
+    await this.page.locator(this.locators.searchPage.pageLink(page)).click();
+  }
+
+  // VERIFICATION ------------------------------------------------------------------------
+
+  /** The list of the results on the current page. */
+  get resultsList(): Locator {
+    return this.visible(this.locators.searchPage.resultsList);
+  }
+
+  /**
+   * The results list, if it has exactly `count` results on the page.
+   * @param count Expected number of results.
+   */
+  resultsCount(count: number): Locator {
+    return this.visible(this.locators.searchPage.resultsCount(count));
+  }
+
+  /** The "no matches" message. */
+  get emptyResults(): Locator {
+    return this.visible(this.locators.searchPage.emptyResults);
   }
 }

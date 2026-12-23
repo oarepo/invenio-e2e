@@ -1,23 +1,20 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createRecord } from "../../fixtures/seed";
 
 export function recordLandingPageTests(test: InvenioTest) {
   test.describe("Record Landing Page", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
+    test("Versions", async ({
+      api,
+      myDashboardPage,
+      recordDetailPage,
+      depositPage,
+    }) => {
+      const record = await createRecord(api, { files: ["Anon.jpg"] });
 
-    test("Versions", async ({ myDashboardPage, recordDetailPage, depositPage }) => {
-      // Navigate to "My Dashboard"
-      await myDashboardPage.navigateToMyDashboard();
-
-      // Open the detail page of the first record
-      await myDashboardPage.firstRecordDetail();
-
-      // Click the "New version" button
+      // Click the "New version" button on the record
+      await recordDetailPage.openPage(record.id);
       await recordDetailPage.clickNewVersion();
 
       // Upload a file for the new version
@@ -30,92 +27,85 @@ export function recordLandingPageTests(test: InvenioTest) {
       await depositPage.clickPublish();
       await depositPage.confirmPublication();
 
-      // Retrieve the record title after publishing
+      // The new version's landing page shows v2 and links to v1
       const recordTitle = await recordDetailPage.getRecordTitle();
+      await expect(recordDetailPage.versionV2ActiveLabel).toBeVisible();
+      await recordDetailPage.clickVersionV1();
+      await expect(recordDetailPage.versionV1HeaderLabel).toBeVisible();
 
-      // Navigate back to dashboard and enable "View all versions"
+      // Navigate to dashboard, enable "View all versions" and find the record
       await myDashboardPage.navigateToMyDashboard();
       await myDashboardPage.clickVersionsToggle();
-
-      // Verify the record title appears in the dashboard list
-      const isMatching = await myDashboardPage.isRecordTitleMatching(recordTitle);
-      expect(isMatching).toBeTruthy();
-
-      // Open the first record again
-      await myDashboardPage.firstRecordDetail();
-
-      // Verify that Version v2 is present
-      const isV2Present = await recordDetailPage.isVersionV2Present();
-      expect(isV2Present).toBeTruthy();
-
-      // Navigate to Version v1
-      await recordDetailPage.clickVersionV1();
-
-      // Verify that Version v1 label is present
-      const isV1Present = await recordDetailPage.isVersionV1Present();
-      expect(isV1Present).toBeTruthy();
+      await expect(myDashboardPage.recordTitle(recordTitle)).toBeVisible();
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Communities - Search", async ({ homePage, communitySearchPage }) => {
-      // Go to Home (defensive: some flows may leave you elsewhere)
-      await homePage.openPage();
+    test(
+      "Communities - Search",
+      { tag: "@readonly" },
+      async ({ homePage, communitySearchPage, page }) => {
+        await homePage.openPage();
 
-      // Trigger global search (should navigate to search results context)
-      await homePage.submitSearch();
+        // Trigger global search (should navigate to search results context)
+        await homePage.submitSearch();
 
-      // Select "Oldest" and verify
-      await communitySearchPage.selectSortOption("Oldest");
-      expect(await communitySearchPage.isSortOptionSelected("Oldest")).toBeTruthy();
+        // Select "Oldest" and verify
+        await communitySearchPage.selectSortOption("oldest");
+        await expect(page).toHaveURL(/[?&]sort=oldest(&|$)/);
 
-      // Select "Newest" and verify
-      await communitySearchPage.selectSortOption("Newest");
-      expect(await communitySearchPage.isSortOptionSelected("Newest")).toBeTruthy();
+        // Select "Newest" and verify
+        await communitySearchPage.selectSortOption("newest");
+        await expect(page).toHaveURL(/[?&]sort=newest(&|$)/);
 
-      // Select "Version" and verify
-      await communitySearchPage.selectSortOption("Version");
-      expect(await communitySearchPage.isSortOptionSelected("Version")).toBeTruthy();
+        // Select "Version" and verify
+        await communitySearchPage.selectSortOption("version");
+        await expect(page).toHaveURL(/[?&]sort=version(&|$)/);
 
-      // Select "Most viewed" and verify
-      await communitySearchPage.selectSortOption("Most viewed");
-      expect(
-        await communitySearchPage.isSortOptionSelected("Most viewed")
-      ).toBeTruthy();
-    });
+        // Select "Most viewed" and verify
+        await communitySearchPage.selectSortOption("mostviewed");
+        await expect(page).toHaveURL(/[?&]sort=mostviewed(&|$)/);
+      }
+    );
 
     //-----------------------------------------------------------------------------------
 
-    test("Share", async ({ myDashboardPage, recordDetailPage }) => {
-      // Navigate to "My Dashboard"
-      await myDashboardPage.navigateToMyDashboard();
-
-      // Open the detail page of the first record
-      await myDashboardPage.firstRecordDetail();
-
-      // Test data (preferably sourced from your test data fixtures)
-      const email = "test.user@example.com";
+    test("Share", async ({ api, users, loginAs, recordDetailPage, depositPage }) => {
+      // restricted: only the owner and the people it is shared with see it
+      const record = await createRecord(api, { access: "restricted" });
+      const user = users.reader;
 
       // Open Share dialog
+      await recordDetailPage.openPage(record.id);
       await recordDetailPage.openShareDialog();
 
       // Open "Add people" section and add a user by email
       await recordDetailPage.openAddPeople();
-      await recordDetailPage.addUserToShare(email);
+      await recordDetailPage.addUserToShare(user.email);
 
-      // Set permission level to "Can edit"
-      await recordDetailPage.setSharePermission("Can edit");
+      // Set permission level to "edit"
+      await recordDetailPage.setSharePermission("edit");
 
       // Confirm adding the selected user
       await recordDetailPage.confirmShareAdd();
 
-      // Verify that the user appears in the share list
-      expect(await recordDetailPage.isUserInShareList(email)).toBeTruthy();
+      // Verify that the user appears in the share list (shown by full name)
+      await expect(recordDetailPage.shareRow(user.name)).toBeVisible();
 
-      // Verify that the user has the correct permission
-      expect(
-        await recordDetailPage.isPermissionPresent(email, "Can edit")
-      ).toBeTruthy();
+      // Verify that the user has the correct permission (the list shows only its
+      // translated label)
+      const grants = (await (
+        await api.get(`/api/records/${record.id}/access/grants`)
+      ).json()) as { hits: { hits: { permission: string }[] } };
+      expect(grants.hits.hits.map((g) => g.permission)).toEqual(["edit"]);
+
+      // the user can really see and edit it (a draft of the changes)
+      await loginAs("reader");
+      expect(await recordDetailPage.isAccessible(record.id)).toBe(true);
+      await recordDetailPage.clickEdit();
+      await depositPage.fillTitle(`${record.title} edited`);
+      await depositPage.clickSave();
+      await depositPage.verifyErrorMessages([]);
     });
   });
 }

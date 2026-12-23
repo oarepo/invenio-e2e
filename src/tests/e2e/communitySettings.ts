@@ -1,61 +1,43 @@
 import { expect } from "@playwright/test";
 
 import { InvenioTest } from "../../fixtures";
+import { createCommunity, waitForCommunityRecords } from "../../fixtures/seed";
 
 export function communitySettingsTests(test: InvenioTest) {
   test.describe("Communities – Settings", () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    test.beforeEach(async ({ homePage, loginPage }) => {
-      await homePage.openPage();
-      await homePage.login();
-    });
-
     test("Submission review policy", async ({
-      homePage,
-      communitiesPage,
+      api,
       communityDetailPage,
       depositPage,
-      myDashboardPage,
+      depositionData,
     }) => {
-      // Open first community and change Review policy
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+      const community = await createCommunity(api);
 
-      await communityDetailPage.navigateToSettingsSection();
-      await communityDetailPage.navigateToReviewPolicy();
+      // Open the community and change Review policy
+      await communityDetailPage.openPage(community.slug, "settings/submission-policy");
 
       // Select "Allow curators..." option (index-based as in old tests)
       await communityDetailPage.selectSubmissionReviewPolicyByIndex(2);
       await communityDetailPage.clickSaveButton();
 
-      // Create a record (basic publish smoke)
-      await homePage.selectNewUpload();
-      await depositPage.fillTitle(`Policy record ${Date.now()}`);
-      await depositPage.addCreator({ familyName: "Tester", givenName: "Policy" });
-      await depositPage.selectResourceType("Image");
+      // Upload into the community (selected explicitly: whether a plain new upload gets
+      // a community preselected depends on the repository and the user's communities)
+      await depositPage.openNewUpload(community.slug);
+      await depositPage.fill(depositionData.minimalRecord);
       await depositPage.uploadFileAndConfirm("Anon.jpg");
 
-      await depositPage.clickPublish();
-      await depositPage.confirmPublication();
-
-      // Defensive: verify some record exists on dashboard
-      await myDashboardPage.navigateToMyDashboard();
-      expect(await myDashboardPage.isAnyRecordVisible()).toBeTruthy();
+      // the owner may publish without review: "Publish to community" publishes at once
+      await depositPage.submitToCommunity();
+      await waitForCommunityRecords(api, community, 1);
     });
 
     //-----------------------------------------------------------------------------------
 
-    test("Pages (Curation policy + About)", async ({
-      homePage,
-      communitiesPage,
-      communityDetailPage,
-    }) => {
-      // Open first community -> Settings -> Pages
-      await homePage.goToCommunitiesPage();
-      await communitiesPage.navigateToFirstCommunity();
+    test("Pages (Curation policy + About)", async ({ api, communityDetailPage }) => {
+      const community = await createCommunity(api);
 
-      await communityDetailPage.navigateToSettingsSection();
-      await communityDetailPage.navigateToPages();
+      // Open the community -> Settings -> Pages
+      await communityDetailPage.openPage(community.slug, "settings/pages");
 
       const curationPolicyText = `Curation policy ${Date.now()}`;
       const aboutText = `About page ${Date.now()}`;
@@ -67,12 +49,12 @@ export function communitySettingsTests(test: InvenioTest) {
       await communityDetailPage.clickSaveButton();
 
       // Verify saved values on public sections
-      await communityDetailPage.navigateToCurationPolicySection();
+      await communityDetailPage.openPage(community.slug, "curation-policy");
       expect(await communityDetailPage.getCurationPolicyText()).toContain(
         curationPolicyText
       );
 
-      await communityDetailPage.navigateToAboutSection();
+      await communityDetailPage.openPage(community.slug, "about");
       expect(await communityDetailPage.getAboutText()).toContain(aboutText);
     });
   });

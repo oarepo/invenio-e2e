@@ -1,6 +1,3 @@
-import { expect } from "@playwright/test";
-
-import { Locators } from "../locators";
 import { BasePage } from "./basePage";
 
 /**
@@ -9,7 +6,7 @@ import { BasePage } from "./basePage";
  * and verifying the created community name.
  */
 
-export class NewCommunityPage<T extends Locators = Locators> extends BasePage<T> {
+export class NewCommunityPage extends BasePage {
   // NAVIGATION --------------------------------------------------------------------------
 
   // FIELDS ------------------------------------------------------------------------------
@@ -42,50 +39,16 @@ export class NewCommunityPage<T extends Locators = Locators> extends BasePage<T>
   // BUTTONS -----------------------------------------------------------------------------
 
   /**
-   * Clicks the "New Community" button.
-   */
-  async clickNewCommunityButton() {
-    await this.page.locator(this.locators.newCommunityPage.newCommunityButton).click();
-  }
-
-  /**
-   * Selects the "Public" community visibility option.
-   */
-  async selectPublicCommunity() {
-    await this.page.locator(this.locators.newCommunityPage.publicRadio).check();
-  }
-
-  /**
-   * Selects the "Restricted" community visibility option.
-   */
-  async selectRestrictedCommunity() {
-    await this.page.locator(this.locators.newCommunityPage.restrictedRadio).check();
-  }
-
-  /**
    * Clicks the "Create Community" button.
    */
   async clickCreateCommunity() {
     await this.page
       .locator(this.locators.newCommunityPage.createCommunityButton)
       .click();
+    // wait for the redirect to the created community, so that the next
+    // navigation does not abort it
+    await this.page.waitForURL((url) => !url.pathname.startsWith("/communities-new"));
   }
 
   // VERIFICATION ------------------------------------------------------------------------
-
-  /**
-   * Gets the locator for the created community name header.
-   * @returns Locator for the community name header element.
-   */
-  getCommunityName() {
-    return this.page.locator(this.locators.newCommunityPage.communityNameHeader);
-  }
-
-  async verifyCommunityName(expectedName: string, index: number = 0): Promise<void> {
-    const communityNameElement = this.page
-      .locator('a.ui.fluid.card[href^="/communities/"] div.content > div.header')
-      .nth(index);
-
-    await expect(communityNameElement).toHaveText(expectedName);
-  }
 }

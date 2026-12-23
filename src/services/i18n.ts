@@ -28,47 +28,25 @@ export interface Translations {
 }
 
 /**
- * Interface for changing languages and checking translations in tests
- */
-export interface I18nServiceInterface {
-  switchLocale(locale: string): Promise<void>;
-  currentLocale: string;
-  untranslatedStrings: string[];
-  translatableSelectors: string[];
-  translations: Translations;
-  extendExpect<T extends Record<string, unknown> = Record<string, never>>(
-    expect: Expect<T>
-  ): Expect<T & I18nExpected>;
-  hasTranslation(key: string, locale?: string, packageName?: string): boolean;
-  getLocalizedText(key: string, locale?: string, packageName?: string): string;
-}
-
-/**
  * Service for handling internationalization (i18n) in E2E tests
  */
-export class I18nService<L extends Locators> implements I18nServiceInterface {
+export class I18nService {
   private page: Page;
-  private locators: L;
+  private locators: Locators;
   private currentLocaleValue: string;
   private i18nextInstances: Map<string, typeof i18next> = new Map();
   public translations: Translations;
-  public untranslatedStrings: string[];
-  public translatableSelectors: string[];
 
   constructor(
     page: Page,
-    locators: L,
+    locators: Locators,
     initialLocale: string = "en",
-    translations: Translations = {},
-    untranslatedStrings: string[] = [],
-    translatableSelectors: string[] = []
+    translations: Translations = {}
   ) {
     this.page = page;
     this.locators = locators;
     this.currentLocaleValue = initialLocale;
     this.translations = translations;
-    this.untranslatedStrings = untranslatedStrings;
-    this.translatableSelectors = translatableSelectors;
 
     void this.initializeI18next();
   }
@@ -99,10 +77,6 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
 
   get currentLocale(): string {
     return this.currentLocaleValue;
-  }
-
-  getAvailableCatalogues(): string[] {
-    return Object.keys(this.translations);
   }
 
   hasTranslation(key: string, locale?: string, packageName?: string): boolean {
@@ -169,8 +143,7 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
         const localeOption = this.page
           .locator(this.locators.footer.languageOption)
           .filter({ hasText: new RegExp(locale, "i") })
-          .or(this.page.locator(`[href*="ln=${locale}"]`))
-          .or(this.page.locator(`[data-locale="${locale}"]`));
+          .or(this.page.locator(this.locators.footer.languageLinkByLocale(locale)));
 
         if (await localeOption.first().isVisible()) {
           await localeOption.first().click();
@@ -217,9 +190,14 @@ export class I18nService<L extends Locators> implements I18nServiceInterface {
 
         if (expectedText.startsWith("[MISSING:")) {
           const packageInfo = options.package ? ` in package "${options.package}"` : "";
+          const hint =
+            Object.keys(i18nService.translations).length === 0
+              ? ". No translations loaded: generate them with " +
+                "`pnpm run build-translations -l en -l de -l cs` in the e2e folder"
+              : "";
           return {
             message: () =>
-              `Translation key "${translationKey}"${packageInfo} not found for locale "${targetLocale}"`,
+              `Translation key "${translationKey}"${packageInfo} not found for locale "${targetLocale}"${hint}`,
             pass: false,
           };
         }

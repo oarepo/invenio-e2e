@@ -1,273 +1,159 @@
 import { readFile } from "fs/promises";
 
-import type { APIRequestContext, TestDetails } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 /* eslint-disable no-empty-pattern */
 import { Expect, test as base, expect as playwrightExpect } from "@playwright/test";
 
-import type { TestConfig } from "../config";
-import { testConfig } from "../config";
-import { FileUploadHelper } from "../helpers/fileUploadHelper";
+import { appConfig } from "../config";
 import type { Locators } from "../locators";
 import { locators } from "../locators";
-import {
-  AdministrationPage,
-  AllPages,
-  CommunitiesPage,
-  CommunityDetailPage,
-  CommunitySearchPage,
-  DepositPage,
-  HomePage,
-  LoginPage,
-  MyDashboardPage,
-  NewCommunityPage,
-  PreviewPage,
-  RecordDetailPage,
-  SearchPage,
-} from "../pages";
-import {
-  FormService,
-  I18nExpected,
-  I18nService,
-  LocalLoginService,
-  Services,
-  Translations,
-} from "../services";
+import { AllPages, AllPagesKeys, BasePage, PageClasses, defaultPages } from "../pages";
+import { I18nExpected, I18nService, Translations } from "../services";
 import { RecordsApiData, defaultRecordsApiData } from "./api";
+import { AuthUser, WorkerUsers, authFile, switchUser, usersFor } from "./auth";
 import { CommunityData, defaultCommunityData } from "./communityData";
 import { DepositionData, defaultDepositionData } from "./depositionData";
-import { RoleUsers, defaultRoleUsers } from "./roleUsers";
-import { registerPage } from "./utils";
+import { Mailbox } from "./mailbox";
+import { Model, defaultModel, setCurrentModel } from "./model";
+import { pageFixtures } from "./utils";
 
-export { registerPage } from "./utils";
-export type { DepositionData, FormData } from "./depositionData";
+export { registerPages } from "./utils";
+export { Mailbox } from "./mailbox";
+export { defaultDepositionData } from "./depositionData";
+export type {
+  AdditionalText,
+  Contributor,
+  Creator,
+  DateEntry,
+  DepositionData,
+  ExpectedError,
+  FieldValue,
+  Funding,
+  Identifier,
+  RdmRecordForm,
+  RecordForm,
+  RelatedIdentifier,
+} from "./depositionData";
 export type { CommunityData, CommunityDataRecord } from "./communityData";
-export type { RoleUsers, RoleUser } from "./roleUsers";
 
 /**
- * Helper function to format JSON for logging.
- * If the JSON is longer than 100 lines, it will show the first 50 and last 50 lines with ellipsis.
+ * The Playwright `test` with the invenio-e2e fixtures. The test suites
+ * (`homepageTests(test)`, …) take it, or a test extended from it with the
+ * repository's own fixtures. To skip some of their tests, use Playwright's
+ * `grepInvert` (in the project of `playwright.config.ts`) or `--grep-invert`.
+ * @see {@link https://playwright.dev/docs/api/class-test}
  */
-function formatJsonForLogging(jsonData: unknown): string {
-  const formatted = JSON.stringify(jsonData, null, 2);
-  const lines = formatted.split("\n");
+export const test = base.extend<
+  {
+    locators: Locators;
+    /** page classes by fixture name; extend with `registerPages` */
+    pages: PageClasses;
+    availablePages: AllPages;
 
-  if (lines.length > 100) {
-    const firstLines = lines.slice(0, 50).join("\n");
-    const lastLines = lines.slice(-50).join("\n");
-    return `${firstLines}\n... (${lines.length - 100} lines omitted) ...\n${lastLines}`;
-  }
+    translations: Translations;
 
-  return formatted;
-}
+    i18nService: I18nService;
+    defaultUserLoggedIn: true;
 
-const _test = base.extend<{
-  config: TestConfig;
-  locators: Locators;
-  availablePages: AllPages<Locators>;
+    communityData: CommunityData;
+    depositionData: DepositionData;
+    recordsApiData: RecordsApiData;
+    /** this worker's own users (and the admin), see scripts/users.js */
+    users: WorkerUsers;
 
-  initialLocale: string;
-  translations: Translations;
-  untranslatedStrings: string[];
-  translatableSelectors: string[];
+    /**
+     * the record model of the test (README "Multiple models"); the record suites run
+     * once per model with `test.use({ model })`
+     */
+    model: Model;
+    /** sets `currentModel()` for the seed helpers (automatic) */
+    modelActive: void;
 
-  i18nService: I18nService<Locators>;
-  loginService: LocalLoginService<Locators>;
-  defaultUserLoggedIn: true;
-  formService: FormService;
-  services: Services<Locators>;
+    /**
+     * the user a test starts logged in as and whose `api` it gets; suites that start
+     * new uploads use `test.use({ defaultUser: "depositor" })` (see scripts/users.js)
+     */
+    defaultUser: AuthUser;
 
-  communityData: CommunityData;
-  depositionData: DepositionData;
-  recordsApiData: RecordsApiData;
-  roleUsers: RoleUsers;
+    expect: Expect<I18nExpected>;
 
-  expect: Expect<I18nExpected>;
-
-  createApiContext: (authFilePath: string) => Promise<APIRequestContext>;
-
-  homePage: HomePage;
-  searchPage: SearchPage;
-  loginPage: LoginPage;
-  communitiesPage: CommunitiesPage;
-  communityDetailPage: CommunityDetailPage;
-  communitySearchPage: CommunitySearchPage;
-  myDashboardPage: MyDashboardPage;
-  newCommunityPage: NewCommunityPage;
-  depositPage: DepositPage;
-  previewPage: PreviewPage;
-  recordDetailPage: RecordDetailPage;
-  administrationPage: AdministrationPage;
-
-  uploadHelper: FileUploadHelper;
-}>({
+    createApiContext: (authFilePath: string) => Promise<APIRequestContext>;
+    /** switch the browser to another stored session (no UI login/logout) */
+    loginAs: (user: AuthUser | "anonymous") => Promise<void>;
+    /** REST API context of a user, for creating test data */
+    apiAs: (user: AuthUser) => Promise<APIRequestContext>;
+    /** REST API context of the worker's default user */
+    api: APIRequestContext;
+    /** the emails the server sent (Mailpit, README "Emails") */
+    mailbox: Mailbox;
+  } & AllPages
+>({
   // locators are used to find elements on the page and they are separated
   // from the page classes so that they can be easily overwritten in tests
   // for different invenio flavours/instances.
   locators,
 
-  // registry of all available pages. Page gets this registry in the constructor
-  // so it can navigate to other pages (for example, HomePage.submitSearch) will
-  // use this registry to navigate to the SearchPage.
-  availablePages: {} as AllPages,
+  pages: defaultPages,
 
-  // initial locale (do not limit the locale by default)
-  initialLocale: undefined,
+  // registry of the pages of this test: a page is created when first used (by a
+  // test, a fixture or another page navigating to it), from the `pages` classes
+  availablePages: async ({ page, locators, expect, pages, model }, use) => {
+    const created: Record<string, BasePage> = {};
+    const registry = new Proxy(created, {
+      get(target, name) {
+        if (typeof name !== "string" || name in target)
+          return Reflect.get(target, name) as unknown;
+        const PageClass =
+          model.pages?.[name as AllPagesKeys] ?? pages[name as AllPagesKeys];
+        if (PageClass) {
+          return (target[name] = new PageClass({
+            page,
+            locators,
+            availablePages: registry,
+            expect,
+            model,
+          }));
+        }
+        if (name.endsWith("Page")) {
+          throw new Error(
+            `Page "${name}" is not registered: add it with \`registerPages({ ${name}: … })\`.`
+          );
+        }
+        return undefined;
+      },
+    }) as unknown as AllPages;
+    await use(registry);
+  },
 
-  // translations loaded from pre-compiled file
+  // translations from `translations/translations.json` (`pnpm run build-translations`);
+  // empty if not generated: only `toHaveI18nText` needs them, and fails then
   translations: async ({}, use) => {
     let translations: Translations = {};
     try {
-      const translationsFile =
+      translations =
         // eslint-disable-next-line @typescript-eslint/no-require-imports -- we cannot use import here because "@collected-translations" alias is registered when Playwright is run inside an external/tested repository
         require("@collected-translations/translations.json") as Translations;
-      translations = translationsFile;
     } catch {
-      throw new Error(
-        "Pre-compiled translations not found. Please generate translations first:\n\n" +
-          "run: npm run collect-translations\n" +
-          "or specify packages: npm run collect-translations invenio-app-rdm repository-tugraz\n" +
-          "then rebuild: npm run build\n\n" +
-          "this will create src/translations/translations.json with actual translations from your Invenio packages.\n"
-      );
+      // not generated
     }
     await use(translations);
   },
 
-  // untranslated strings for translation testing
-  untranslatedStrings: [],
-
-  // selectors for elements that should be translatable
-  translatableSelectors: [
-    "nav a:not(:empty)",
-    "nav button:not(:empty)",
-    "nav span:not(:empty)",
-    ".navbar a:not(:empty)",
-    ".navbar button:not(:empty)",
-    ".navbar span:not(:empty)",
-    "header a:not(:empty)",
-    "header button:not(:empty)",
-    "header span:not(:empty)",
-
-    "label:not(:empty)",
-    ".form-label:not(:empty)",
-    "legend:not(:empty)",
-    "button:not(:empty)",
-    'input[type="submit"][value]',
-
-    "h1:not(:empty)",
-    "h2:not(:empty)",
-    "h3:not(:empty)",
-    "h4:not(:empty)",
-    "h5:not(:empty)",
-    "h6:not(:empty)",
-    ".alert:not(:empty)",
-    ".error:not(:empty)",
-    ".warning:not(:empty)",
-    ".success:not(:empty)",
-    ".help-text:not(:empty)",
-    ".tooltip:not(:empty)",
-
-    '[role="menuitem"]:not(:empty)',
-    '[role="tab"]:not(:empty)',
-    '[role="button"]:not(:empty)',
-    ".menu-item:not(:empty)",
-    ".tab-label:not(:empty)",
-    ".btn:not(:empty)",
-  ],
-
-  config: testConfig,
-
-  // browser context with initial locale
-  context: async ({ context: originalContext, initialLocale }, use) => {
-    if (initialLocale) {
-      // TODO: will this work???
-      await originalContext.setExtraHTTPHeaders({ "Accept-Language": initialLocale });
-    }
-    await use(originalContext);
-  },
-
-  // page fixture with optional XHR/Fetch request/response logging
-  page: async ({ page, config }, use) => {
-    if (config.logXhrRequests) {
-      // Log requests
-      page.on("request", (request) => {
-        if (request.resourceType() === "xhr" || request.resourceType() === "fetch") {
-          console.log("➡️", request.method(), request.url());
-          console.log("Headers:", request.headers());
-
-          const postData = request.postData();
-          if (postData) {
-            try {
-              const jsonData = JSON.parse(postData); // eslint-disable-line
-              console.log("Request payload (JSON):", formatJsonForLogging(jsonData));
-            } catch {
-              // Not JSON, skip logging
-            }
-          }
-        }
-      });
-
-      // Log responses
-      page.on("response", async (response) => {
-        if (
-          response.request().resourceType() === "xhr" ||
-          response.request().resourceType() === "fetch"
-        ) {
-          console.log("⬅️", response.status(), response.url());
-          console.log("Response headers:", response.headers());
-
-          try {
-            const body = await response.text();
-            if (body) {
-              try {
-                const jsonData = JSON.parse(body); // eslint-disable-line
-                console.log("Response payload (JSON):", formatJsonForLogging(jsonData));
-              } catch {
-                // Not JSON, skip logging
-              }
-            }
-          } catch {
-            // Unable to get response body, skip
-          }
-        }
-      });
-    }
-
-    await use(page);
-  },
-
-  i18nService: async (
-    {
-      page,
-      locators,
-      initialLocale,
-      translations,
-      untranslatedStrings,
-      translatableSelectors,
-    },
-    use
-  ) => {
-    const i18nService = new I18nService(
-      page,
-      locators,
-      initialLocale,
-      translations,
-      untranslatedStrings,
-      translatableSelectors
-    );
+  // the browser locale is Playwright's `locale` option (`test.use({ locale: "cs" })`:
+  // Accept-Language header and navigator.language); the i18n service starts with it
+  i18nService: async ({ page, locators, locale, translations }, use) => {
+    // translations are keyed by language ("cs"), the locale may be "cs-CZ"
+    const language = locale?.split("-")[0];
+    const i18nService = new I18nService(page, locators, language, translations);
     await use(i18nService);
   },
 
-  loginService: async ({ config, page, locators, availablePages }, use) => {
-    const loginService = new LocalLoginService(config, page, locators, availablePages);
-    await use(loginService);
-  },
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  defaultUserLoggedIn: async ({ loginService, homePage, loginPage }, use) => {
-    // this fixture logs in the default user
+  defaultUserLoggedIn: async ({ homePage }, use) => {
+    // this fixture logs in the default user (unless the stored session already did)
     await homePage.openPage();
-    await loginService.login(homePage);
+    if (!(await homePage.isUserLoggedIn())) {
+      await homePage.login();
+    }
     await use(true);
   },
 
@@ -275,38 +161,38 @@ const _test = base.extend<{
     await use(defaultCommunityData);
   },
 
-  depositionData: async ({}, use) => {
-    await use(defaultDepositionData);
+  depositionData: async ({ model }, use) => {
+    await use(model.depositionData ?? defaultDepositionData);
   },
 
   recordsApiData: async ({}, use) => {
     await use(defaultRecordsApiData);
   },
 
-  roleUsers: async ({}, use) => {
-    await use(defaultRoleUsers);
+  defaultUser: ["user", { option: true }],
+
+  model: [defaultModel, { option: true }],
+
+  modelActive: [
+    async ({ model }, use) => {
+      setCurrentModel(model);
+      await use();
+    },
+    { auto: true },
+  ],
+
+  users: async ({}, use, testInfo) => {
+    await use(usersFor(testInfo.parallelIndex));
   },
 
-  formService: async ({ config }, use) => {
-    const formService = new FormService(config);
-    await use(formService);
-  },
-
-  services: async ({ i18nService, loginService, formService }, use) => {
-    // services are used to interact with the application, for example,
-    // loginService is used to log in the user, i18nService is used to
-    // interact with the internationalization service.
-    await use({ i18n: i18nService, login: loginService, form: formService });
+  // tests start logged in as their worker's default user (override with `test.use`)
+  storageState: async ({ defaultUser }, use, testInfo) => {
+    await use(authFile(defaultUser, testInfo.parallelIndex));
   },
 
   expect: async ({ i18nService }, use) => {
     // TODO: find a type safe way to extend the expect multiple times
     await use(i18nService.extendExpect(playwrightExpect));
-  },
-
-  uploadHelper: async ({ page }, use) => {
-    const helper = new FileUploadHelper(page);
-    await use(helper);
   },
 
   createApiContext: async ({ playwright }, use) => {
@@ -318,7 +204,7 @@ const _test = base.extend<{
         extraHTTPHeaders: {
           "X-CSRFToken":
             authFile.cookies.find((cookie) => cookie.name === "csrftoken")?.value || "",
-          "Referer": testConfig.baseURL,
+          "Referer": appConfig.baseURL,
         },
         storageState: authFile,
       });
@@ -327,109 +213,38 @@ const _test = base.extend<{
     await use(createApiContext);
   },
 
+  loginAs: async ({ context }, use, testInfo) => {
+    await use((user) => switchUser(context, user, testInfo.parallelIndex));
+  },
+
+  apiAs: async ({ createApiContext }, use, testInfo) => {
+    const contexts = new Map<AuthUser, APIRequestContext>();
+    await use(async (user) => {
+      if (!contexts.has(user)) {
+        contexts.set(
+          user,
+          await createApiContext(authFile(user, testInfo.parallelIndex))
+        );
+      }
+      return contexts.get(user)!;
+    });
+    await Promise.all([...contexts.values()].map((c) => c.dispose()));
+  },
+
+  api: async ({ apiAs, defaultUser }, use) => {
+    await use(await apiAs(defaultUser));
+  },
+
+  mailbox: async ({ playwright }, use) => {
+    const request = await playwright.request.newContext();
+    await use(new Mailbox(request));
+    await request.dispose();
+  },
+
   // pages provide a set of methods to interact with a UI page, abstracting low-level
   // Playwright API calls. They are registered in the availablePages registry
   // so that they can be easily accessed from other pages and tests.
-  ...registerPage("homePage", HomePage),
-  ...registerPage("searchPage", SearchPage),
-  ...registerPage("depositPage", DepositPage),
-  ...registerPage("previewPage", PreviewPage),
-  ...registerPage("loginPage", LoginPage),
-  ...registerPage("communitiesPage", CommunitiesPage),
-  ...registerPage("communityDetailPage", CommunityDetailPage),
-  ...registerPage("communitySearchPage", CommunitySearchPage),
-  ...registerPage("myDashboardPage", MyDashboardPage),
-  ...registerPage("newCommunityPage", NewCommunityPage),
-  ...registerPage("recordDetailPage", RecordDetailPage),
-  ...registerPage("administrationPage", AdministrationPage),
+  ...pageFixtures(Object.keys(defaultPages)),
 });
 
-type _invenio_base_test = typeof _test;
-
-/*
- * Support for skipping tests based on a list of skipped tests.
- * As we can not replace the test implementation, we use a Proxy to intercept
- * the calls to the test object and skip tests based on the skipped tests list.
- *
- * To be type safe, we extend the base test type with our own InvenioTest type.
- */
-export interface InvenioTest extends _invenio_base_test {
-  __skipped_tests?: string[];
-
-  /**
-   * Call the callback function with the skipped tests list. If a test inside the callback
-   * has a title that is in the skipped tests list, it will be skipped.
-   * @param skippedTests a list of test titles to skip
-   * @param callback a callback function that contains the tests to run
-   */
-  skipTests: (skippedTests: string[], callback: () => void) => void;
-}
-
-/**
- * InvenioTest is a normal Playwright test object with additional functionality
- * to skip tests based on a list of skipped tests.
- * @augments _test
- * @see {@link https://playwright.dev/docs/api/class-test} for more information about the Playwright test object.
- */
-export const test: InvenioTest = new Proxy(_test as InvenioTest, {
-  /**
-   * Proxy getter to handle .describe and .skipTests methods.
-   */
-  get: (target, prop: keyof InvenioTest) => {
-    switch (prop) {
-      case "describe":
-        // return a wrapper around the describe method that can skip tests
-        return (title: string, details?: TestDetails, callback?: () => void) => {
-          const skippedTests = target.__skipped_tests || [];
-          if (skippedTests.includes(title)) {
-            return target.describe.skip(
-              title,
-              details as TestDetails,
-              callback || (() => {})
-            );
-          } else {
-            return target.describe(
-              title,
-              details as TestDetails,
-              callback || (() => {})
-            );
-          }
-        };
-      case "skipTests":
-        // implementation of the skipTests method. If this method is nested,
-        // the skip list will be extended with the new skipped tests for the
-        // duration of the callback function and restored after the callback.
-        return (skippedTests: string[], callback: () => void) => {
-          // save the original skipped tests list
-          const originalSkippedTests = target.__skipped_tests || [];
-          target.__skipped_tests = skippedTests.concat(originalSkippedTests);
-          try {
-            // run the test inside the callback
-            callback();
-          } finally {
-            // Restore the original skipped tests list
-            target.__skipped_tests = originalSkippedTests;
-          }
-        };
-      default:
-        return Reflect.get(target, prop);
-    }
-  },
-
-  /**
-   * Handles the case test("test title", ({fixtures}) => { test body }).
-   * If the test has a title that is in the skipped tests list, the test
-   * will be marked as .skip.
-   */
-  apply: (target, thisArg, args: Parameters<InvenioTest>) => {
-    const skippedTests = target.__skipped_tests || [];
-    // if the first argument is a string, it is a test title
-    if (typeof args[0] === "string" && skippedTests.includes(args[0])) {
-      // skip the test if it is in the skipped tests list
-      // @ts-expect-error - Skip method not properly typed on test function
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call
-      return (target as unknown).skip(...args);
-    }
-    return target.apply(thisArg, args);
-  },
-});
+export type InvenioTest = typeof test;
